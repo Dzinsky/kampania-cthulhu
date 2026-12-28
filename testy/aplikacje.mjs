@@ -21,9 +21,9 @@ await g.click('#p-nazwisko button');assert.equal(await g.inputValue('#nazwisko')
 await g.fill('#imie','Zofia');await g.fill('#nazwisko','<Ćma>');await dalej();
 await g.fill('#wiek','45');const rok=+await g.inputValue('#ur');assert.ok(rok==1880||rok==1879);await g.fill('#ud','2');await g.selectOption('#um','10');await g.fill('#ur','1880');assert.equal(await g.inputValue('#wiek'),'44');await g.fill('#ud','1');assert.equal(await g.inputValue('#wiek'),'45');
 await g.selectOption('#um','2');await g.fill('#ud','30');assert.match(await g.textContent('#wu'),/Nie ma/);await g.fill('#ud','3');await zdj('wiek');await dalej();
-await g.click('[data-a=los][data-k=occ]');for(const w of ['31','100','83','2'])await imie(w);const zw=()=>g.$$eval('#p-occ button',b=>b.map(x=>x.firstChild.textContent));assert.deepEqual(await zw(),['Farmer','Przywódca gangu']);await imie('99');assert.equal((await zw())[2],'Dżentelmen/dama');await zdj('zawod');
+await g.click('[data-a=los][data-k=occ]');for(const w of ['100','83','2'])await imie(w);const zw=()=>g.$$eval('#p-occ button',b=>b.map(x=>x.firstChild.textContent));assert.deepEqual(await zw(),['Farmer','Przywódca gangu']);await imie('99');assert.equal((await zw())[2],'Dżentelmen/dama');await zdj('zawod');
 await g.click('[data-a=los][data-k=occ]');await g.click('[data-a=rzuc]');await g.waitForTimeout(200);await czekaj();assert.equal(new Set(await zw()).size,3);
-{const zle=await g.evaluate(()=>{const z=DANE.zawody;return{kr:document.querySelectorAll('#zaw button').length,n:z.length,nr:new Set(z.map(o=>o.nr)).size,osiem:z.filter(o=>o.f.length+o.c.length!=8).map(o=>o.n)}});assert.deepEqual(zle,{kr:98,n:98,nr:98,osiem:[]})}
+{const zle=await g.evaluate(()=>{const z=DANE.zawody;return{kr:document.querySelectorAll('#zaw button').length,n:z.length,nr:new Set(z.map(o=>o.nr)).size,osiem:z.filter(o=>o.f.length+o.c.length!=8).map(o=>o.n)}});assert.deepEqual(zle,{kr:99,n:99,nr:99,osiem:[]})}
 await g.fill('#qz','farm');await g.click('#zaw >> text="Farmer"');await dalej();
 const cechy=()=>g.$$eval('[data-row]',x=>x.map(y=>+y.querySelector('.kaf')?.textContent||0));
 // prawdziwy dotyk przez CDP, a nie zdarzenia udawane w stronie

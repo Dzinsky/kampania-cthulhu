@@ -51,12 +51,12 @@ window.DANE = {
   miejsce: ['Szkoła albo inne miejsce nauki', 'Rodzinne strony', 'Miejsce pierwszej miłości', 'Miejsce cichych rozmyślań', 'Miejsce spotkań towarzyskich', 'Miejsce związane z wiarą lub przekonaniami', 'Grób bliskiej osoby', 'Dom rodzinny', 'Miejsce najszczęśliwszych chwil', 'Miejsce pracy'],
 
   /* Zawody z listy Strażnika.
-     nr: wynik k100 (31 i 100 oznaczają dodatkowy rzut), d: dział, n: nazwa, str: strona w podręczniku
+     nr: wynik k100 (100 oznacza dodatkowy rzut), d: dział, n: nazwa, str: strona w podręczniku
      a: brak = Wykształcenie ×4; inaczej Wykształcenie ×2 + najwyższa z tych cech ×2
      f: stałe umiejętności zawodowe
      c: umiejętności do wyboru: '*' dowolna, 'T' kontakty międzyludzkie, 'P' broń palna, 'W' walka wręcz, albo własna lista
      Umiejętności według Podręcznika Badacza (7. edycja), bez korzystania z komputerów i elektroniki.
-     Cechy z listy Strażnika. Reporter nie ma ich na liście, więc liczy się jak w podręczniku: Wykształcenie ×4. */
+     Cechy z listy Strażnika. Reporter i Artysta estradowy (31) według podręcznika, za zgodą Strażnika. */
   zawody: [
     { nr: 1, d: 'Własny', n: 'Własny zawód', wlasny: 1, a: ['WYK', 'S', 'ZR', 'WYG', 'MOC'], f: [], c: Array(8).fill('*') },
     { nr: 2, d: 'Przestępcy', n: 'Przywódca gangu', str: 68, a: ['WYG'], f: ['Nasłuchiwanie', 'Prawo', 'Psychologia', 'Spostrzegawczość'], c: ['P', 'W', 'T', 'T'] },
@@ -88,6 +88,7 @@ window.DANE = {
     { nr: 28, d: 'Sztuka', n: 'Aktor teatralny', str: 60, a: ['WYG'], f: ['Charakteryzacja', 'Historia', 'Psychologia', 'Sztuka/Rzemiosło (aktorstwo)'], c: ['W', 'T', 'T', '*'] },
     { nr: 29, d: 'Sztuka', n: 'Gwiazda filmowa', str: 60, a: ['WYG'], f: ['Charakteryzacja', 'Prowadzenie samochodu', 'Psychologia', 'Sztuka/Rzemiosło (aktorstwo)'], c: ['T', 'T', '*', '*'] },
     { nr: 30, d: 'Sztuka', n: 'Akrobata', str: 60, a: ['ZR'], f: ['Pływanie', 'Rzucanie', 'Skakanie', 'Spostrzegawczość', 'Unik', 'Wspinaczka'], c: ['*', '*'] },
+    { nr: 31, d: 'Sztuka', n: 'Artysta estradowy', str: 62, a: ['WYG'], f: ['Charakteryzacja', 'Nasłuchiwanie', 'Psychologia'], c: [['Sztuka/Rzemiosło'], 'T', 'T', '*', '*'] },
     { nr: 32, d: 'Sztuka', n: 'Artysta: malarz/rzeźbiarz', str: 62, a: ['ZR', 'MOC'], f: ['Psychologia', 'Spostrzegawczość'], c: [['Historia', 'Wiedza o naturze'], ['Język obcy'], ['Sztuka/Rzemiosło'], 'T', '*', '*'] },
     { nr: 33, d: 'Sztuka', n: 'Fotograf: artysta', str: 66, f: ['Nauka (chemia)', 'Psychologia', 'Spostrzegawczość', 'Sztuka/Rzemiosło (fotografia)', 'Ukrywanie'], c: ['T', '*', '*'] },
     { nr: 34, d: 'Sztuka', n: 'Muzyk', str: 73, a: ['WYG', 'ZR'], f: ['Nasłuchiwanie', 'Psychologia', 'Sztuka/Rzemiosło (gra na instrumencie)'], c: ['T', '*', '*', '*', '*'] },
