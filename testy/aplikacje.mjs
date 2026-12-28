@@ -1,0 +1,23 @@
+// Droga postaci: kreator -> tekst -> aplikacja Strażnika, a potem kopia zapasowa.
+import http from 'node:http';import {readFile} from 'node:fs/promises';import {createRequire} from 'node:module';import assert from 'node:assert/strict';
+const {chromium}=createRequire(process.env.PW||import.meta.url)('playwright');
+const root=new URL('../',import.meta.url),typ={html:'text/html',js:'text/javascript'};
+const srv=http.createServer(async(q,o)=>{let p=q.url.split('?')[0].slice(1);if(!p||p.endsWith('/'))p+='index.html';try{const b=await readFile(new URL(p,root));o.writeHead(200,{'content-type':typ[p.split('.').pop()]||'text/plain'});o.end(b)}catch{o.writeHead(404);o.end()}}).listen(0);
+await new Promise(r=>srv.once('listening',r));const base=`http://127.0.0.1:${srv.address().port}/`;
+const br=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{}),bl=[];
+const okno=async()=>{const c=await br.newContext({viewport:{width:360,height:780},hasTouch:true,acceptDownloads:true});await c.route(/googleapis|gstatic/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>bl.push(e.message));return p};
+const g=await okno();await g.goto(base);await g.waitForURL('**/gracz/');
+await g.fill('#name','Zofia <Ćma>');await g.fill('#player','Ania');await g.click('[data-a=auto]');await g.click('text=Historia');await g.fill('#s-ulica','Straciła dom.');await g.click('text=Dalej: Gotowe');
+const kod=await g.inputValue('#out');assert.match(kod,/BADACZ1:.+:KONIEC/);
+const s=await okno();await s.goto(base+'straznik/');const kasa=()=>s.textContent('.big');
+await s.click('text=Dodaj badacza');await s.fill('#im',kod);await s.click('text=Wczytaj postać');await s.waitForSelector('.big');assert.equal(await s.textContent('#ttl'),'Zofia <Ćma>');
+await s.fill('#pc','1,55');await s.click('#p1');await s.fill('#pc','0,30');await s.click('#p-1');assert.equal(await kasa(),'1,25 $');
+await s.fill('#notes','tajne');await s.waitForTimeout(800);await s.reload();await s.waitForSelector('.big');assert.equal(await kasa(),'1,25 $');assert.equal(await s.inputValue('#notes'),'tajne');
+assert.match(await s.textContent('main'),/Straciła dom/);
+await s.click('#n2');const [d]=await Promise.all([s.waitForEvent('download'),s.click('#kz')]);const plik=await d.path();
+const n=await okno();await n.goto(base+'straznik/#sesje');
+const wczytaj=async f=>{const [c]=await Promise.all([n.waitForEvent('filechooser'),n.click('#kw')]);await c.setFiles(f)};
+await wczytaj({name:'x.json',mimeType:'application/json',buffer:Buffer.from('{"a":1}')});await n.waitForSelector('text=To nie jest plik');
+await wczytaj(plik);await n.click('#toast button');await n.click('#n1');await n.click('text=Zofia');await n.waitForSelector('.big');assert.equal(await n.textContent('.big'),'1,25 $');
+for(const p of [g,s,n])assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+assert.deepEqual(bl,[]);console.log('aplikacje: OK');await br.close();srv.close();

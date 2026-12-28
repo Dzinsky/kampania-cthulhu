@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notes Strażnika</title>
+<meta name="claude:search" content="Notes Strażnika Tajemnic do kampanii Zew Cthulhu: karty badaczy, sakiewki liczone co do grosza, rozwój umiejętności i dziennik sesji. Prowadzący zaznacza, kto jest przy stole, dopisuje pieniądze i rzuca na rozwój, a karty graczy wczytuje z przysłanego tekstu. Wygląda jak tekturowe tabliczki pisane markerem. Inaczej: campaign tracker, menedżer drużyny RPG.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#c39868,#191715);--card:light-dark(#dcb988,#3a2c1f);--in:light-dark(#efd9b7,#251d16);--ink:light-dark(#1b130c,#f1dfc4);--soft:light-dark(#44301c,#cbb08a);--line:light-dark(#8a643a,#6b5138);--red:light-dark(#86181b,#ff9c86);--on:light-dark(#fff3e0,#24110b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,.m{font-family:"Caveat Brush","Comic Sans MS",cursive;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:40px}h2{font-size:27px;margin:0 0 10px}p{margin:0}
+main,header{max-width:1100px;margin:auto;padding:16px}main{padding-bottom:110px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;border:2px solid var(--ink);background:none;border-radius:5px;padding:6px 14px;font-weight:600;cursor:pointer}
+.main{background:var(--red);border-color:var(--red);color:var(--on)}
+.link{border:0;padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
+input,textarea{width:100%;min-height:44px;font-size:16px;background:var(--in);border:1.5px solid var(--line);border-radius:5px;padding:9px 11px}
+textarea{min-height:110px;resize:vertical;display:block}::placeholder{color:var(--soft);opacity:1}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label{display:block;font-weight:600}
+nav{position:fixed;inset:auto 0 0;background:var(--ink);display:flex;justify-content:center;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));gap:8px;z-index:2}
+nav a{color:var(--bg);text-decoration:none;font-size:17px;font-weight:600;flex:1;max-width:240px;text-align:center;padding:11px;border-radius:5px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px;margin-top:16px}
+.card{background:var(--card);padding:16px 18px 14px;clip-path:polygon(0 3px,18% 0,41% 4px,67% 1px,100% 4px,calc(100% - 3px) 38%,100% 71%,calc(100% - 4px) 100%,72% calc(100% - 3px),38% 100%,12% calc(100% - 4px),2px 100%,4px 55%)}
+.card>a{color:inherit;text-decoration:none;display:block}.card .m{font-size:31px;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cash{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.big{font-size:52px;line-height:1.1}
+.soft{color:var(--soft)}.neg{color:var(--red)}
+.st{display:flex;gap:18px;margin:8px 0 10px;flex-wrap:wrap}.st b{font-size:19px}
+.here{width:100%}.here[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+section{border-top:2px solid var(--line);padding:20px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));column-gap:40px}
+.step{display:grid;grid-template-columns:1fr 48px 74px 48px;gap:6px;align-items:center;margin-bottom:8px}.step input{text-align:center;padding:9px 4px;font-weight:700}.step button{font-size:22px;padding:0}
+.pay{display:grid;grid-template-columns:110px 1fr;gap:8px;margin:10px 0}.pay button{width:100%}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-column:1/-1}
+ul{list-style:none;margin:8px 0;padding:0}li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0}li>span:first-child{flex:1;overflow-wrap:anywhere}
+li b{white-space:nowrap}li small{display:block;font-size:14px;color:var(--soft)}
+.chs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.chs input{text-align:center;padding:4px;font-weight:700;font-size:20px}.chs label{text-align:center}.chs small{color:var(--soft);font-weight:500}h3{font-size:16px;margin:12px 0 2px}
+.tick{display:flex;align-items:center;gap:10px;flex:1;min-height:44px;font-weight:500}.tick input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--red)}
+.x{border:0;padding:0}
+#note{background:var(--ink);color:var(--bg);padding:9px 16px;text-align:center}#note:empty{display:none}
+#toast{position:fixed;left:16px;right:16px;bottom:80px;margin:auto;max-width:460px;background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:5px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:3;min-height:52px}#toast[hidden]{display:none}#toast button{border-color:var(--bg)}
+form{margin:0}.new{display:grid;gap:10px;max-width:520px;margin-top:16px}.sess{background:var(--card);padding:16px;margin-top:16px}
+</style></head><body>
+<div id="note" role="status"></div>
+<header><h1 id="ttl">Notes Strażnika</h1><span id="hd"></span></header>
+<main id="v"><p>Otwieram notes…</p></main>
+<nav><a href="#druzyna" id="n1">Drużyna</a><a href="#sesje" id="n2">Sesje</a></nav>
+<div id="toast" role="status" hidden></div>
+<script src="zapis.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const K=['badacze','kasa','postepy','sesje'],S={};K.forEach(k=>S[k]=new Map());
+const fresh=new Set(),dirty=new Map(),busy=new Set();
+let db=null,live=false,D={},stale=false,tt,arm='';
+const num=n=>Number.isFinite(+n)?+n:0;
+const zl=c=>(c<0?'−':'')+Math.floor(Math.abs(c)/100).toLocaleString('pl')+','+String(Math.abs(c)%100).padStart(2,'0')+' $';
+const parse=s=>{s=String(s||'').trim().replace(/\s/g,'').replace(',','.');return /^\d{1,7}(\.\d{1,2})?$/.test(s)?Math.round(s*100):0};
+const day=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
+const pd=s=>/^\d{4}-\d\d-\d\d$/.test(s)?new Date(s+'T12:00').toLocaleDateString('pl',{day:'numeric',month:'long',year:'numeric'}):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const all=k=>[...S[k]].map(([id,d])=>({...d,id}));
+const of=(k,b)=>all(k).filter(x=>x.b===b).sort((a,z)=>num(z.at)-num(a.at));
+const cash=b=>of('kasa',b).reduce((s,x)=>s+num(x.c),0);
+const open=()=>all('sesje').filter(s=>s.open).sort((a,z)=>num(z.no)-num(a.no))[0];
+const here=s=>s&&Array.isArray(s.present)?s.present:[];
+const skills=b=>Array.isArray(b.skills)?b.skills:[];
+
+function toast(t,label,fn){clearTimeout(tt);const o=$('toast');o.hidden=false;o.textContent='';const s=document.createElement('span');s.textContent=t;o.append(s);
+ if(fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{o.hidden=true;fn()};o.append(b)}tt=setTimeout(()=>o.hidden=true,fn?9000:4000)}
+async function pump(p){if(busy.has(p)||!db||!dirty.has(p))return;busy.add(p);
+ const d=dirty.get(p);let ok=true;
+ try{d===null?await db.doc(p).delete():await db.doc(p).set(d)}catch(e){ok=false}
+ busy.delete(p);
+ if(ok&&dirty.get(p)===d)dirty.delete(p);
+ if(ok)dirty.size?dirty.has(p)&&pump(p):$('note').textContent==FAIL&&($('note').textContent='');
+ else{$('note').textContent=FAIL;toast('Nie udało się zapisać.','Ponów',()=>[...dirty.keys()].forEach(pump))}}
+const FAIL='Ostatnia zmiana nie jest zapisana. Nie zamykaj strony.';
+const timers={};
+function save(k,id,d,wait){d===null?S[k].delete(id):S[k].set(id,d);const p=k+'/'+id;if(db)dirty.set(p,d);clearTimeout(timers[p]);timers[p]=setTimeout(()=>pump(p),wait?600:0)}
+const edit=(k,id,ch,w)=>{const o=S[k].get(id);if(o)save(k,id,{...structuredClone(o),...ch},w)};
+const add=(k,d)=>{const id=uid();save(k,id,{...d,at:Date.now()});return id};
+const drop=(k,id,t)=>{const o=S[k].get(id);save(k,id,null);draw();toast(t,'Cofnij',()=>{save(k,id,o);draw()})};
+
+const route=()=>location.hash.slice(1)||'druzyna';
+const val=(id,ph,x='')=>`<input id="${id}" data-d value="${E(D[id])}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" ${x}>`;
+function team(){const s=open(),h=here(s),bs=all('badacze').sort((a,z)=>h.includes(z.id)-h.includes(a.id)||!!z.stale-!!a.stale||String(a.name).localeCompare(z.name,'pl'));
+ $('hd').innerHTML=bs.length?'<button id="new" data-a="go" data-v="nowy">Dodaj</button>':'';
+ if(!bs.length)return `<div class="card" style="max-width:520px;margin-top:16px"><div class="m">Nikogo tu jeszcze nie ma</div><p style="margin:10px 0 14px">Wczytaj postać przysłaną przez gracza albo załóż pustą kartę.</p><button id="new2" class="main" data-a="go" data-v="nowy">Dodaj badacza</button></div>`;
+ return `<div class="row"><p>${s?`Trwa sesja ${num(s.no)}. Przy stole: <b>${h.filter(i=>S.badacze.has(i)).length}</b>`:'Żadna sesja nie trwa.'}</p>${s?'':'<button id="start" class="main" data-a="start">Zacznij sesję</button>'}</div>
+ <div class="cards">${bs.map(b=>`<div class="card"><a href="#b-${E(b.id)}"><div class="row" style="flex-wrap:nowrap;align-items:start"><div class="m">${E(b.name)}</div><div class="cash ${cash(b.id)<0?'neg':''}">${zl(cash(b.id))}</div></div>
+ <p class="soft">${E(b.player||'Bez gracza')}, ${b.stale?'stały gracz':'dochodzący'}${b.sample?' (przykład)':''}</p><div class="st"><span>Wytrzymałość <b>${num(b.hp)}</b>/${num(b.hpM)}</span><span>Poczytalność <b>${num(b.san)}</b></span></div></a>
+ ${s?`<button class="here" id="h-${E(b.id)}" data-a="here" data-v="${E(b.id)}" aria-pressed="${h.includes(b.id)}">${h.includes(b.id)?'Jest przy stole':'Dziś nieobecny'}</button>`:''}</div>`).join('')}</div>
+ ${all('badacze').some(b=>b.sample)?`<p style="margin-top:20px">Postacie z dopiskiem „przykład” są zmyślone. <button id="clr" class="link" data-a="clear">${arm=='clear'?'Na pewno usunąć przykłady?':'Usuń przykłady'}</button></p>`:''}`}
+const URLK='../gracz/';
+const fresh0=()=>`<section style="border:0"><h2>Postać od gracza</h2><p>Gracz tworzy badacza w <a href="${URLK}" style="color:inherit">Kreatorze badacza</a> i wysyła Ci gotowy tekst. Wklej go tu w całości.</p><form class="new" data-f="imp"><textarea id="im" data-d aria-label="Tekst od gracza" placeholder="Badacz: … BADACZ1:…">${E(D.im)}</textarea><button class="main">${arm&&arm.startsWith('imp')?'Zastąp istniejącą kartę':'Wczytaj postać'}</button></form></section><section><h2>Pusta karta</h2><form class="new" data-f="new"><label>Imię badacza${val('nn','np. Józef Wrona')}</label><label>Gracz${val('np','kto nim gra')}</label><label>Pieniądze na start${val('nc','0,00','inputmode="decimal"')}</label><label class="tick"><input type="checkbox" id="ns" data-d ${D.ns?'checked':''}>Stały gracz</label><button>Dodaj pustą kartę</button></form></section>`;
+const ST=[['hp','Wytrzymałość'],['san','Poczytalność'],['mp','Punkty Magii'],['luck','Szczęście']];
+function sheet(id){const b=S.badacze.get(id);if(!b)return '<p>Nie ma takiego badacza. <a href="#druzyna">Wróć do drużyny</a></p>';
+ const k=of('kasa',id),p=of('postepy',id),sk=skills(b),n=sk.filter(x=>x.t).length,c=cash(id);
+ $('hd').innerHTML='<button id="back" data-a="go" data-v="druzyna">Wróć</button>';
+ const ses=x=>{const s=S.sesje.get(x.s);return s?'sesja '+num(s.no):'poza sesją'};
+ return `<p class="soft" style="margin-bottom:16px">${b.occ?`${E(b.occ)}, ${num(b.age)} lat. Gra: `:''}${E(b.player||'Bez gracza')}, ${b.stale?'stały gracz':'dochodzący'}${b.sample?' (przykład)':''}</p><div class="cols"><div>
+ <section><h2>Pieniądze</h2><div class="cash big ${c<0?'neg':''}">${zl(c)}</div>
+ <form class="pay" data-f="pay">${val('pc','Kwota','inputmode="decimal"')}${val('pw','Za co?')}<div class="two"><button type="button" id="p-1" data-a="pay" data-v="-1">Wydaje</button><button type="button" id="p1" data-a="pay" data-v="1" class="main">Dostaje</button></div></form>
+ <ul>${k.slice(0,D.more?999:5).map(x=>`<li><span>${E(x.w||'Bez opisu')}<small>${ses(x)}</small></span><b class="${x.c<0?'neg':''}">${x.c>0?'+':''}${zl(num(x.c))}</b><button class="x" id="k-${E(x.id)}" data-a="dk" data-v="${E(x.id)}" aria-label="Usuń wpis">✕</button></li>`).join('')||'<li class="soft">Brak wpisów.</li>'}</ul>${k.length>5?`<button class="link" id="more" data-a="more">${D.more?'Pokaż ostatnie':'Pokaż wszystkie wpisy ('+k.length+')'}</button>`:''}</section>
+ <section><h2>Stan</h2>${ST.map(([f,t])=>`<div class="step"><label for="s-${f}">${t}${f=='hp'||f=='mp'?` <span class="soft">z ${num(b[f+'M'])}</span>`:''}</label><button id="m-${f}" data-a="st" data-v="${f},-1" aria-label="${t}, minus 1">−</button><input id="s-${f}" data-n="${f}" inputmode="numeric" value="${num(b[f])}"><button id="p-${f}" data-a="st" data-v="${f},1" aria-label="${t}, plus 1">+</button></div>`).join('')}</section>
+ ${b.ch?`<section><h2>Cechy</h2><div class="chs">${CH.map(k=>`<label>${k}<input id="c-${k}" data-c="${k}" inputmode="numeric" value="${num(b.ch[k])}"><small>${Math.floor(num(b.ch[k])/2)} / ${Math.floor(num(b.ch[k])/5)}</small></label>`).join('')}</div><p>Ruch <b>${num(b.mov)}</b>, modyfikator obrażeń <b>${E(b.db)}</b>, Krzepa <b>${num(b.bld)}</b></p>${b.how?`<p class="soft" style="margin-top:6px">${E(b.how)}</p>`:''}</section>`:''}</div><div>
+ <section><h2>Umiejętności</h2><p class="soft">Zaznacz te, których badacz użył z powodzeniem.</p>
+ <ul>${sk.map((x,i)=>x.z===false&&!x.t&&num(x.v)<=num(x.s)&&!D.sk?'':`<li><label class="tick"><input type="checkbox" id="t-${i}" data-t="${i}" ${x.t?'checked':''} ${/^(Majętność|Mity Cthulhu)$/.test(x.n)?'disabled':''}><span>${E(x.n)}${num(x.v)>num(x.s)?`<small>na początku ${num(x.s)}</small>`:''}</span></label><b style="font-size:20px">${num(x.v)}</b><button class="x" id="ds-${i}" data-a="ds" data-v="${i}" aria-label="Usuń umiejętność">✕</button></li>`).join('')}</ul>
+ ${sk.some(x=>x.z===false)?`<button class="link" id="allsk" data-a="allsk">${D.sk?'Pokaż tylko rozwinięte':'Pokaż wszystkie umiejętności'}</button>`:''}${n?`<button class="main" id="dev" data-a="dev" style="width:100%">Rzuć na rozwój (${n})</button>`:''}
+ <form class="pay" data-f="skill" style="grid-template-columns:1fr 70px auto">${val('sn','Umiejętność')}${val('sv','%','inputmode="numeric"')}<button>Dodaj</button></form></section>
+ <section><h2>Postępy</h2><form class="pay" data-f="prog" style="grid-template-columns:1fr auto">${val('pt','Zaklęcie, trop, przełom…')}<button>Dopisz</button></form><ul>${p.map(x=>`<li><span>${E(x.t)}<small>${ses(x)}</small></span><button class="x" id="g-${E(x.id)}" data-a="dp" data-v="${E(x.id)}" aria-label="Usuń postęp">✕</button></li>`).join('')||'<li class="soft">Jeszcze nic.</li>'}</ul></section></div></div>
+ ${b.story?`<section><h2>Historia</h2>${HI.filter(([k])=>b.story[k]).map(([k,t])=>`<h3>${t}</h3><p style="white-space:pre-wrap;max-width:68ch">${E(b.story[k])}</p>`).join('')||'<p class="soft">Gracz jeszcze jej nie napisał.</p>'}</section>`:''}
+ <section><h2>Dobytek i notatki</h2><div class="cols"><label>Co ma przy sobie<textarea id="items" data-x="items">${E(b.items)}</textarea></label><label>Notatki Strażnika<textarea id="notes" data-x="notes">${E(b.notes)}</textarea></label></div></section>
+ <section><h2>Dane badacza</h2><div class="cols"><label>Imię<input id="e-name" data-x="name" value="${E(b.name)}"></label><label>Gracz<input id="e-pl" data-x="player" value="${E(b.player)}"></label><label>Maks. Wytrzymałość<input id="e-hm" data-n="hpM" inputmode="numeric" value="${num(b.hpM)}"></label><label>Maks. Punkty Magii<input id="e-mm" data-n="mpM" inputmode="numeric" value="${num(b.mpM)}"></label></div>
+ <label class="tick" style="margin-top:8px"><input type="checkbox" id="e-st" data-s ${b.stale?'checked':''}>Stały gracz</label><button class="link neg" id="del" data-a="del">${arm=='del'?'Na pewno usunąć tego badacza?':'Usuń badacza'}</button></section>`}
+function sess(){const ss=all('sesje').sort((a,z)=>num(z.no)-num(a.no)),o=open();$('hd').innerHTML=o?'':'<button id="start" class="main" data-a="start">Zacznij sesję</button>';
+ return (window.kopia?`<section style="border:0;padding-bottom:0"><h2>Kopia zapasowa</h2><p>Dane są tylko w tej przeglądarce. Po każdej sesji zapisz kopię do pliku.</p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="kz" data-a="kopia">Zapisz kopię</button><button id="kw" data-a="wczytaj">Wczytaj kopię</button></div></section>`:'')+(ss.map(s=>{const h=here(s).filter(i=>S.badacze.has(i)),k=all('kasa').filter(x=>x.s===s.id),p=all('postepy').filter(x=>x.s===s.id),ids=[...new Set([...h,...k.map(x=>x.b),...p.map(x=>x.b)])].filter(i=>S.badacze.has(i));
+ return `<div class="sess"><div class="row"><h2 style="margin:0">Sesja ${num(s.no)}${s.open?', trwa':''}</h2><span class="soft">${pd(s.date)}</span></div><ul>${ids.map(i=>{const m=k.filter(x=>x.b===i).reduce((a,x)=>a+num(x.c),0);return `<li><span><a href="#b-${E(i)}" style="color:inherit;font-weight:600">${E(S.badacze.get(i).name)}</a>${h.includes(i)?'':' (nieobecny)'}${p.filter(x=>x.b===i).map(x=>`<small>${E(x.t)}</small>`).join('')}</span><b class="${m<0?'neg':''}">${m>0?'+':''}${zl(m)}</b></li>`}).join('')||'<li class="soft">Nikt nie jest zaznaczony. Obecność ustawisz w zakładce Drużyna.</li>'}</ul>
+ <label>Co się wydarzyło<textarea id="n-${E(s.id)}" data-sn="${E(s.id)}">${E(s.note)}</textarea></label>${s.open?`<button class="main" id="end" data-a="end" data-v="${E(s.id)}" style="margin-top:10px">Zakończ sesję</button>`:`<button class="link" id="ds${E(s.id)}" data-a="dses" data-v="${E(s.id)}">Usuń sesję</button>`}</div>`}).join('')||'<p style="margin-top:16px">Pierwsza sesja jeszcze przed Wami. Po jej rozpoczęciu zaznaczysz w Drużynie, kto przyszedł, a pieniądze i postępy same się tu zbiorą.</p>')}
+function draw(){if(!live)return;stale=false;const r=route(),f=document.activeElement?.id;
+ const b=r.startsWith('b-')&&S.badacze.get(r.slice(2));
+ $('ttl').textContent=r=='sesje'?'Sesje':r=='nowy'?'Nowy badacz':b?b.name:'Drużyna';$('hd').innerHTML='';
+ $('v').innerHTML=r=='sesje'?sess():r=='nowy'?fresh0():r.startsWith('b-')?sheet(r.slice(2)):team();
+ $('n1').toggleAttribute('aria-current',r!='sesje');$('n2').toggleAttribute('aria-current',r=='sesje');
+ if(f&&$(f)&&!/^(INPUT|TEXTAREA)$/.test($(f).tagName))$(f).focus({preventScroll:true})}
+const typing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)&&document.activeElement.type!='checkbox';
+const me=()=>route().slice(2),sid=()=>open()?.id||'';
+function wybierz(){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{const k=kopia.sprawdz(await f.files[0].text());
+ if(!k)return toast('To nie jest plik z kopią kampanii.');toast(`Kopia ma postaci: ${k.ile}. Zastąpi wszystko, co jest teraz.`,'Zastąp',()=>{const o=kopia.wczytaj(k.dane);draw();toast('Kopia wczytana.','Cofnij',()=>{kopia.wczytaj(o);draw()})})};f.click()}
+const A={go:v=>location.hash=v,kopia(){kopia.zapisz()},wczytaj:wybierz,more(){D.more=!D.more},allsk(){D.sk=!D.sk},
+ start(){if(open())return;const no=Math.max(0,...all('sesje').map(s=>num(s.no)))+1;add('sesje',{no,date:day(),present:[],note:'',open:true});location.hash='druzyna';toast('Zaczęta sesja '+no+'. Zaznacz, kto przyszedł.')},
+ here(v){const s=open(),h=here(s);edit('sesje',s.id,{present:h.includes(v)?h.filter(x=>x!=v):[...h,v]})},
+ end(v){edit('sesje',v,{open:false});toast('Sesja zakończona.','Cofnij',()=>{if(!open())edit('sesje',v,{open:true});draw()})},
+ st(v){const [f,d]=v.split(','),b=S.badacze.get(me()),m=f=='hp'||f=='mp'?num(b[f+'M'])||99:99;edit('badacze',me(),{[f]:Math.max(0,Math.min(m,num(b[f])+ +d))},1)},
+ pay(v){const c=parse(D.pc);if(!c)return toast('Wpisz kwotę, np. 1,50.');add('kasa',{b:me(),s:sid(),c:c*v,w:(D.pw||'').trim()});D.pc=D.pw=''},
+ dk:v=>drop('kasa',v,'Wpis usunięty.'),dp:v=>drop('postepy',v,'Postęp usunięty.'),dses:v=>drop('sesje',v,'Sesja usunięta.'),
+ ds(v){const id=me(),o=skills(S.badacze.get(id));edit('badacze',id,{skills:o.filter((_,i)=>i!=v)});toast('Umiejętność usunięta.','Cofnij',()=>{edit('badacze',id,{skills:o});draw()})},
+ dev(){const id=me(),out=[],o=structuredClone(skills(S.badacze.get(id)));for(const x of o)if(x.t){x.t=false;const r=1+Math.floor(Math.random()*100),v=num(x.v);if(r>v||r>95){const g=1+Math.floor(Math.random()*10);x.v=v+g;out.push(`${x.n}: ${v} → ${v+g} (rzut ${r})`)}else out.push(`${x.n}: bez zmian (rzut ${r})`)}
+  edit('badacze',id,{skills:o});add('postepy',{b:id,s:sid(),t:out.join(', ')});toast(out.join(', '))},
+ del(){if(arm!='del'){arm='del';return}arm='';wipe([me()]);location.hash='druzyna'},
+ clear(){if(arm!='clear'){arm='clear';return}arm='';wipe(all('badacze').filter(b=>b.sample).map(b=>b.id));all('sesje').filter(s=>s.sample).forEach(s=>save('sesje',s.id,null))}};
+function wipe(ids){for(const k of ['kasa','postepy'])all(k).filter(x=>ids.includes(x.b)).forEach(x=>save(k,x.id,null));ids.forEach(i=>save('badacze',i,null))}
+const str=(x,n)=>typeof x=='string'?x.slice(0,n):'',lim=(x,m)=>Math.max(-9,Math.min(m,Math.round(num(x))));
+const CH=['S','KON','BC','ZR','WYG','INT','MOC','WYK'],HI=[['ulica','Jak trafił na ulicę'],['wyglad','Wygląd'],['wiara','W co wierzy'],['ktos','Ważna osoba'],['miejsce','Ważne miejsce'],['rzecz','Najcenniejsza rzecz'],['cecha','Cecha charakteru']];
+function read(t){const m=/BADACZ1:([A-Za-z0-9+/=\s]+):KONIEC/.exec(t||'');if(!m)return null;
+ try{const o=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(m[1].replace(/\s/g,'')),c=>c.charCodeAt())));const name=str(o.name,80).trim();if(!name||!Array.isArray(o.skills))return null;
+ return{src:str(o.id,40),name,player:str(o.player,80),age:lim(o.age,120),occ:str(o.occ,80),ch:Object.fromEntries(CH.map(k=>[k,lim(o.ch?.[k],99)])),hp:lim(o.hp,99),hpM:lim(o.hp,99),san:lim(o.san,99),mp:lim(o.mp,99),mpM:lim(o.mp,99),luck:lim(o.luck,99),mov:lim(o.mov,20),db:str(o.db,8),bld:lim(o.bld,9),how:str(o.how,900),
+ skills:o.skills.slice(0,150).filter(Array.isArray).map(([n,v,z])=>({n:str(n,90),v:lim(v,99),s:lim(v,99),t:false,z:!!z})).filter(x=>x.n),story:Object.fromEntries(HI.map(([k])=>[k,str(o.story?.[k],3000)])),items:str(o.story?.dobytek,800)}}catch(e){return null}}
+const F={imp(){const b=read(D.im);if(!b)return toast('Nie widzę tu całego kodu karty. Skopiuj wiadomość od słowa „Badacz” do „KONIEC”.');
+ const old=b.src&&all('badacze').find(x=>x.src==b.src);
+ if(old&&arm!='imp'+b.src){arm='imp'+b.src;return toast(old.name+' już jest w drużynie. Zastąpienie cofnie umiejętności i stan do tych od gracza. Pieniądze, postępy i Twoje notatki zostaną.')}
+ arm='';let id;if(old){id=old.id;const o=S.badacze.get(id);save('badacze',id,{...o,...b});toast('Karta zastąpiona.','Cofnij',()=>{save('badacze',id,o);draw()})}else{id=add('badacze',{...b,stale:false,notes:''});toast('Wczytano: '+b.name)}
+ D={};location.hash='b-'+id},
+ pay(){toast('Wybierz: wydaje czy dostaje.')},
+  skill(){const n=(D.sn||'').trim(),v=parseInt(D.sv);if(!n||!(v>=0&&v<=999))return toast('Podaj nazwę i wartość umiejętności.');edit('badacze',me(),{skills:[...skills(S.badacze.get(me())),{n,v,s:v,t:false}]});D.sn=D.sv=''},
+ prog(){const t=(D.pt||'').trim();if(!t)return;add('postepy',{b:me(),s:sid(),t});D.pt=''},
+ new(){const name=(D.nn||'').trim(),c=parse(D.nc);if(!name)return toast('Badacz potrzebuje imienia.');if((D.nc||'').trim()&&!c&&!/^0+([.,]0+)?$/.test(D.nc.trim()))return toast('Wpisz kwotę, np. 1,50.');
+  const id=add('badacze',{name,player:(D.np||'').trim(),stale:!!D.ns,hp:10,hpM:10,san:50,mp:10,mpM:10,luck:50,skills:[],items:'',notes:''});if(c)add('kasa',{b:id,s:sid(),c,w:'Na start'});D={};location.hash='b-'+id}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!live)return;if(!['del','clear'].includes(b.dataset.a))arm='';A[b.dataset.a](b.dataset.v);draw()});
+document.addEventListener('submit',e=>{e.preventDefault();if(!live)return;F[e.target.dataset.f](e);document.activeElement?.blur();draw()});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if('d' in d)D[t.id]=t.type=='checkbox'?t.checked:t.value;
+ else if(d.x)edit('badacze',me(),{[d.x]:t.value},1);
+ else if(d.n){const v=parseInt(t.value);if(v>=0&&v<=999)edit('badacze',me(),{[d.n]:v},1)}
+ else if(d.c){const v=parseInt(t.value);if(v>=0&&v<=999)edit('badacze',me(),{ch:{...S.badacze.get(me()).ch,[d.c]:v}},1)}
+ else if(d.sn)edit('sesje',d.sn,{note:t.value},1);
+ else if('s' in d)edit('badacze',me(),{stale:t.checked});
+ else if(d.t){const o=structuredClone(skills(S.badacze.get(me())));o[d.t].t=t.checked;edit('badacze',me(),{skills:o},1);draw()}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
+let last=route();addEventListener('hashchange',()=>{arm='';if(route()!=last){last=route();D={};scrollTo(0,0)}draw()});
+addEventListener('pagehide',()=>[...dirty.keys()].forEach(pump));
+function start(d){D=d?.D||{};draw()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({D}));hot?.ready?hot.ready(start):start(hot?.data);
+const lost=()=>{$('note').textContent=live?'Brak połączenia z zapisem. Dane mogą być nieaktualne.':'Nie mogę teraz odczytać notesu. Czekam na połączenie.'};
+(async()=>{db=await(window.claude?.use?.('db')??null);
+ if(!db){live=true;$('note').textContent='Zapis jest tu niedostępny. Zmiany znikną po zamknięciu strony.';return draw()}
+ const t=setTimeout(lost,10000);
+ K.forEach(k=>db.collection(k).onSnapshot(q=>{if(!live&&q.metadata.fromCache)return;
+  const m=new Map(q.docs.map(x=>[x.id,x.data()]));for(const [p,d] of dirty)if(p.startsWith(k+'/')){const i=p.slice(k.length+1);d===null?m.delete(i):m.set(i,d)}
+  S[k]=m;if(!q.metadata.fromCache)fresh.add(k);
+  if(fresh.size==K.length){if(!live)clearTimeout(t),$('note').textContent='';live=true;typing()?stale=true:draw()}},lost))})();
+}
+</script></body></html>

@@ -1,0 +1,28 @@
+import {baza,U,K,KOD} from './baza.mjs';
+const {jako}=await baza();let zle=0,n=0;
+const ok=(t,w)=>{n++;if(!w){zle++;console.log('ŹLE:',t)}};
+const odm=async(t,...a)=>{let r;try{r=await jako(...a)}catch(e){return ok(t,true)}ok(t,(r.affectedRows??0)===0&&r.rows.length===0)};
+const ile=async(u,tab)=>{try{return (await jako(u,`select * from public.${tab}`)).rows.length}catch{return -1}};
+const nowy=(u,id,st='oddany',g=u)=>[u,`insert into public.badacze(kampania,id,gracz,status,karta) values($1,$2,$3,$4,'{"name":"x"}')`,[K,id,g,st]];
+await odm('oddanie bez dołączenia',...nowy(U.ania,'a'));
+ok('zły kod',(await jako(U.ania,'select public.dolacz($1) k',['zlykod12'])).rows[0].k===null);
+for(const u of [U.ania,U.bartek])ok('dołącz',(await jako(u,'select public.dolacz($1) k',[KOD])).rows[0].k===K);
+await odm('niezalogowany dołącza',null,'select public.dolacz($1)',[KOD]);
+await jako(...nowy(U.ania,'a'));await jako(...nowy(U.bartek,'b'));
+await odm('gracz przyjmuje się sam',...nowy(U.ania,'c','przyjety'));await odm('gracz za kogoś',...nowy(U.ania,'c','oddany',U.bartek));
+ok('gracz widzi 1',await ile(U.ania,'badacze')===1);ok('Strażnik widzi 2',await ile(U.straznik,'badacze')===2);ok('obcy widzi 0',await ile(U.obcy,'badacze')===0);ok('niezalogowany nic',await ile(null,'badacze')<=0);
+ok('gracz poprawia',(await jako(U.ania,`update public.badacze set karta='{"name":"y"}' where id='a'`)).affectedRows===1);
+await odm('gracz zmienia cudzą',U.ania,`update public.badacze set karta='{}' where id='b'`);await odm('gracz podnosi status',U.ania,`update public.badacze set status='przyjety' where id='a'`);
+await jako(U.straznik,`update public.badacze set status='przyjety' where id='a'`);
+await odm('zmiana po przyjęciu',U.ania,`update public.badacze set karta='{}' where id='a'`);await odm('gracz usuwa',U.ania,`delete from public.badacze where id='a'`);
+await odm('zmiana właściciela',U.bartek,`update public.badacze set gracz=$1 where id='b'`,[U.ania]);
+await jako(U.straznik,`insert into public.kasa values($1,'k1','a',null,150,'x',1),($1,'k2','b',null,-25,'x',1)`,[K]);
+await jako(U.straznik,`insert into public.postepy values($1,'p1','a',null,'x',1)`,[K]);await jako(U.straznik,`insert into public.notatki values($1,'badacz','a','TAJNE')`,[K]);
+await jako(U.straznik,`insert into public.sesje values($1,'s1',1,'2026-12-28',true,'{a}',1)`,[K]);
+ok('swoja kasa',await ile(U.ania,'kasa')===1);ok('swoje postępy',await ile(U.ania,'postepy')===1);ok('cudze postępy',await ile(U.bartek,'postepy')===0);
+for(const u of [U.ania,U.obcy,null]){ok('notatki ukryte',await ile(u,'notatki')<=0);ok('sesje ukryte',await ile(u,'sesje')<=0);ok('kod kampanii ukryty',await ile(u,'kampanie')<=0)}
+await odm('gracz dopisuje kasę',U.ania,`insert into public.kasa values($1,'k3','a',null,9999,'x',1)`,[K]);await odm('gracz zmienia kasę',U.ania,`update public.kasa set kwota=9999`);await odm('gracz pisze notatkę',U.ania,`insert into public.notatki values($1,'badacz','b','x')`,[K]);
+await odm('gracz przywłaszcza kampanię',U.ania,`update public.kampanie set straznik=$1`,[U.ania]);await odm('obcy zakłada kampanię',U.obcy,`insert into public.kampanie(nazwa,straznik,kod) values('x',$1,'12345678')`,[U.obcy]);
+await odm('gracz dopisuje się bez kodu',U.obcy,`insert into public.uczestnicy(kampania,gracz) values($1,$2)`,[K,U.obcy]);
+await jako(U.straznik,`delete from public.badacze where id='a'`);ok('kasa znika z postacią',await ile(U.straznik,'kasa')===1);
+console.log(`reguły: ${n-zle}/${n}`);process.exit(zle?1:0);
