@@ -2,7 +2,7 @@
 <html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kreator badacza</title>
-<meta name="claude:search" content="Kreator postaci do Zewu Cthulhu 7. edycji dla graczy. Krok po kroku: cechy z rzutów, zestawu lub punktów, wiek, zawód, umiejętności i historia trafienia na ulicę, a na końcu tekst do wysłania Strażnikowi. Wygląda jak tekturowe tabliczki pisane markerem. Inaczej: character creator, generator badacza, karta postaci RPG.">
+<meta name="claude:search" content="Kreator postaci do Zewu Cthulhu 7. edycji dla graczy, krok po kroku: płeć, imię i nazwisko z rzutem k100, wiek, zawód, cechy z szybkiego zestawu, umiejętności, ideologia, ważna osoba i miejsce. Na końcu powstaje tekst do wysłania Strażnikowi. Wygląda jak tekturowe tabliczki pisane markerem. Inaczej: character creator, generator badacza.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#c39868,#191715);--card:light-dark(#dcb988,#3a2c1f);--in:light-dark(#efd9b7,#251d16);--ink:light-dark(#1b130c,#f1dfc4);--soft:light-dark(#44301c,#cbb08a);--line:light-dark(#8a643a,#6b5138);--red:light-dark(#86181b,#ff9c86);--on:light-dark(#fff3e0,#24110b)}
@@ -52,9 +52,17 @@ select{width:100%;min-height:44px;font-size:16px;background:var(--in);border:1.5
 nav button{flex:1;max-width:240px;border-color:var(--bg);color:var(--bg)}nav .main{color:var(--on);border-color:var(--red)}
 .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.sum div{background:var(--card);padding:8px 10px}.sum b{display:block;font-size:24px;line-height:1.2}
 .sum.der{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.tor{height:6px;background:var(--card);margin-top:12px}#pas{height:100%;background:var(--red);width:0}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}.pick button{text-align:left;background:var(--card);border-color:transparent;min-height:52px}.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.los .row button{flex:none}.los{background:var(--card);padding:14px;display:grid;gap:10px;max-width:560px}.data{display:grid;grid-template-columns:76px 1fr 92px;gap:8px;margin-top:4px}
+#dice{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-content:center;justify-items:center;gap:18px}#dice[hidden]{display:none}#dice>div{display:flex;gap:22px}#dice p{font:400 64px/1 "Caveat Brush",cursive;min-height:64px}
+.die{width:120px;height:132px;background:var(--red);color:var(--on);clip-path:polygon(50% 0,100% 36%,100% 62%,50% 100%,0 62%,0 36%);display:grid;place-items:center;font:700 44px/1 Barlow,sans-serif;animation:tocz 1.1s cubic-bezier(.2,.6,.3,1)}.die+.die{background:var(--ink);color:var(--bg);animation-direction:reverse}
+@keyframes tocz{0%{transform:translateY(-60vh) rotate(-720deg)}55%{transform:translateY(0) rotate(-140deg)}70%{transform:translateY(-34px) rotate(-70deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.die{animation:none}}
 </style></head><body>
 <div id="note" role="status"></div>
-<header><h1 id="ttl">Kreator badacza</h1></header>
+<header style="display:block"><p class="soft" id="krok">Kreator badacza</p><h1 id="ttl">Kreator badacza</h1><div class="tor"><div id="pas"></div></div></header>
 <main id="v"></main>
 <nav id="nv"></nav><div id="toast" role="status" hidden></div>
-<script src="kreator.js"></script></body></html>
+<div id="dice" hidden></div>
+<script src="dane.js"></script><script src="kreator.js"></script></body></html>

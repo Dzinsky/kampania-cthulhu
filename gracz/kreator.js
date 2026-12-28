@@ -1,146 +1,134 @@
 {
-const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),W=window.DANE;
 const CH={S:'Siła',KON:'Kondycja',BC:'Budowa Ciała',ZR:'Zręczność',WYG:'Wygląd',INT:'Inteligencja',MOC:'Moc',WYK:'Wykształcenie'},CK=Object.keys(CH);
-const SET=[80,70,60,60,50,50,50,40];
-/* Wartości bazowe umiejętności */
-const BASE={'Antropologia':1,'Archeologia':1,'Broń palna (karabin/strzelba)':25,'Broń palna (krótka)':20,'Charakteryzacja':5,'Elektryka':10,'Gadanina':5,'Historia':5,'Jeździectwo':5,'Język ojczysty':0,'Korzystanie z bibliotek':20,'Księgowość':5,'Majętność':0,'Mechanika':10,'Medycyna':1,'Nasłuchiwanie':20,'Nawigacja':10,'Obsługa ciężkiego sprzętu':1,'Okultyzm':5,'Perswazja':10,'Pierwsza pomoc':30,'Pilotowanie':1,'Pływanie':20,'Prawo':5,'Prowadzenie samochodu':20,'Psychoanaliza':1,'Psychologia':10,'Rzucanie':20,'Skakanie':20,'Spostrzegawczość':25,'Ślusarstwo':1,'Tropienie':10,'Ukrywanie':20,'Unik':0,'Urok osobisty':15,'Walka wręcz (bijatyka)':25,'Wiedza o naturze':10,'Wspinaczka':20,'Wycena':5,'Zastraszanie':15,'Zręczne palce':10};
+const SET=[80,70,60,60,50,50,50,40],MIES=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const BASE={'Antropologia':1,'Archeologia':1,'Broń palna (karabin/strzelba)':25,'Broń palna (krótka)':20,'Charakteryzacja':5,'Elektryka':10,'Gadanina':5,'Historia':5,'Jeździectwo':5,'Język ojczysty':0,'Korzystanie z bibliotek':20,'Księgowość':5,'Mechanika':10,'Medycyna':1,'Nasłuchiwanie':20,'Nawigacja':10,'Obsługa ciężkiego sprzętu':1,'Okultyzm':5,'Perswazja':10,'Pierwsza pomoc':30,'Pilotowanie':1,'Pływanie':20,'Prawo':5,'Prowadzenie samochodu':20,'Psychoanaliza':1,'Psychologia':10,'Rzucanie':20,'Skakanie':20,'Spostrzegawczość':25,'Ślusarstwo':1,'Tropienie':10,'Ukrywanie':20,'Unik':0,'Urok osobisty':15,'Walka wręcz (bijatyka)':25,'Wiedza o naturze':10,'Wspinaczka':20,'Wycena':5,'Zastraszanie':15,'Zręczne palce':10};
 const CAT={'Język obcy':1,'Nauka':1,'Sztuka/Rzemiosło':5,'Sztuka przetrwania':10},SP={'Język obcy':'np. niemiecki','Nauka':'np. chemia','Sztuka/Rzemiosło':'np. śpiew','Sztuka przetrwania':'np. miasto'};
-const T=['Gadanina','Perswazja','Urok osobisty','Zastraszanie'],BP=['Broń palna (krótka)','Broń palna (karabin/strzelba)'],any='*',
- sz=x=>`Sztuka/Rzemiosło (${x})`,na=x=>`Nauka (${x})`,Z='Język obcy',P='Psychologia',SPO='Spostrzegawczość',HI='Historia',BI='Korzystanie z bibliotek',WW='Walka wręcz (bijatyka)';
-/* n: nazwa, m: zakres Majętności, a: cechy do wyboru przy wzorze WYK×2 + cecha×2 (brak = WYK×4), f: stałe, c: do wyboru */
-const OCC=[
-{n:'Włóczęga',m:[0,5],a:['WYG','ZR','S'],f:['Wspinaczka','Skakanie','Nasłuchiwanie','Nawigacja','Ukrywanie'],c:[T,any,any]},
-{n:'Antykwariusz',m:[30,70],f:['Wycena',HI,BI,SPO],c:[['Sztuka/Rzemiosło'],[Z],T,any]},
-{n:'Dyletant',m:[50,99],a:['WYG'],f:['Jeździectwo'],c:[['Sztuka/Rzemiosło'],BP,[Z],T,any,any,any]},
-{n:'Duchowny',m:[9,60],f:['Księgowość',HI,BI,'Nasłuchiwanie',P],c:[[Z],T,any]},
-{n:'Dziennikarz',m:[9,30],f:[sz('fotografia'),HI,BI,'Język ojczysty',P],c:[T,any,any]},
-{n:'Farmer',m:[9,30],a:['ZR','S'],f:[sz('uprawa roli'),'Prowadzenie samochodu','Mechanika','Wiedza o naturze','Obsługa ciężkiego sprzętu','Tropienie'],c:[T,any]},
-{n:'Inżynier',m:[30,60],f:[sz('rysunek techniczny'),BI,'Mechanika','Obsługa ciężkiego sprzętu',na('inżynieria'),na('fizyka')],c:[any,any]},
-{n:'Lekarz',m:[30,80],f:['Pierwsza pomoc','Język obcy (łacina)','Medycyna',P,na('biologia'),na('farmacja')],c:[any,any]},
-{n:'Muzyk',m:[9,30],a:['ZR','MOC'],f:['Nasłuchiwanie',P],c:[['Sztuka/Rzemiosło'],T,any,any,any,any]},
-{n:'Pisarz',m:[9,30],f:[sz('literatura'),HI,BI,'Język ojczysty',P],c:[['Wiedza o naturze','Okultyzm'],[Z],any]},
-{n:'Prawnik',m:[30,80],f:['Księgowość','Prawo',BI,P],c:[T,T,any,any]},
-{n:'Prywatny detektyw',m:[9,30],a:['ZR','S'],f:[sz('fotografia'),'Charakteryzacja','Prawo',BI,P,SPO],c:[T,any]},
-{n:'Przestępca',m:[5,65],a:['ZR','S'],f:[P,SPO,'Ukrywanie'],c:[T,...Array(4).fill(['Wycena','Charakteryzacja',WW,...BP,'Ślusarstwo','Mechanika','Zręczne palce'])]},
-{n:'Śledczy policyjny',m:[20,50],a:['ZR','S'],f:['Prawo','Nasłuchiwanie',P,SPO],c:[[sz('aktorstwo'),'Charakteryzacja'],BP,T,any]},
-{n:'Wykładowca',m:[20,70],f:[BI,'Język ojczysty',P],c:[[Z],any,any,any,any]},
-{n:'Żołnierz',m:[9,30],a:['ZR','S'],f:['Unik',WW,'Ukrywanie'],c:[['Wspinaczka','Pływanie'],BP,['Sztuka przetrwania'],...Array(2).fill(['Pierwsza pomoc','Mechanika',Z])]},
-{n:'Własny zawód',own:1,m:[0,99],a:['WYK','ZR','S','WYG','MOC'],f:[],c:Array(8).fill(any)}];
-const ST=[['ulica','Jak trafił na ulicę','Kim był wcześniej i co się stało?',3000],['wyglad','Wygląd','Co widać na pierwszy rzut oka?',800],['wiara','W co wierzy','Zasada, wiara albo przekonanie',800],['ktos','Ważna osoba','Kto i dlaczego?',800],['miejsce','Ważne miejsce','Gdzie wraca, choćby myślami?',800],['rzecz','Najcenniejsza rzecz','Czego nie odda za nic?',800],['cecha','Cecha charakteru','Jaki jest dla innych?',800],['dobytek','Co ma przy sobie','Drobiazgi, ubranie, narzędzia',800]];
-const STEPS=[['osoba','Osoba'],['cechy','Cechy'],['zawod','Zawód'],['zainteresowania','Zainteresowania'],['ulica','Historia'],['gotowe','Gotowe']];
-const nowy=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:'',player:'',age:30,mode:'rzut',st:{},luck:null,rolls:0,ded:{},edu:[],occ:'Włóczęga',own:'',fa:'',slots:{},oz:{},oi:{},ex:[],story:{}});
-let d=nowy(),q='',stale=false,arm='',tt,spec={k:'Język obcy',t:''};
-const KEY='badacz-v1';
+const GR={T:['Gadanina','Perswazja','Urok osobisty','Zastraszanie'],P:['Broń palna (krótka)','Broń palna (karabin/strzelba)']};
+const STEPS=[['plec','Płeć'],['imie','Imię'],['wiek','Wiek'],['zawod','Zawód'],['cechy','Cechy'],['umiejetnosci','Umiejętności zawodowe'],['hobby','Hobby'],['ideologia','Ideologia'],['osoba','Ważna osoba'],['miejsce','Ważne miejsce'],['gotowe','Gotowe']];
+const LOS={ideologia:['Ideologia','W co wierzy Twój badacz?'],osoba:['Ważna osoba','Kto jest dla niego najważniejszy?'],miejsce:['Ważne miejsce','Dokąd wraca, choćby myślami?']};
+const num=n=>Number.isFinite(+n)?+n:0,rnd=n=>1+Math.floor(Math.random()*n);
+const nowy=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),plec:'',imie:'',nazwisko:'',player:'',ur:{},occ:'',trzy:[],map:[0,1,2,3,4,5,6,7],luck:(rnd(6)+rnd(6)+rnd(6))*5,slots:{},oz:{},oi:{},ex:[],ideologia:{},osoba:{},miejsce:{},ulica:''});
+let d=nowy(),q='',stale=false,arm='',tt,spec={k:'Język obcy',t:''},los='',wyn='';
+const KEY='badacz-v2';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d));$('note').textContent=''}catch(e){$('note').textContent='Ta przeglądarka nie zapamięta postaci. Dokończ ją bez zamykania strony.'}};
-const num=n=>Number.isFinite(+n)?+n:0,rnd=n=>1+Math.floor(Math.random()*n),r3=()=>(rnd(6)+rnd(6)+rnd(6))*5,r2=()=>(rnd(6)+rnd(6)+6)*5;
-/* t: testy WYK, r: punkty do odjęcia, k: od czego, w: spadek Wyglądu, u: spadek Ruchu */
-const band=a=>a<20?{t:0,r:5,k:['S','BC'],w:0,u:0,wyk:5}:a<40?{t:1,r:0,k:[],w:0,u:0}:a<50?{t:2,r:5,w:5,u:1}:a<60?{t:3,r:10,w:10,u:2}:a<70?{t:4,r:20,w:15,u:3}:a<80?{t:4,r:40,w:20,u:4}:{t:4,r:80,w:25,u:5};
-const ageOk=()=>d.age>=15&&d.age<=89;
-const B=()=>{const b=band(num(d.age));return{k:['S','KON','ZR'],...b}};
-const full=()=>CK.every(k=>num(d.st[k])>0);
-const fin=()=>{const b=B(),c={};CK.forEach(k=>c[k]=Math.max(0,num(d.st[k])-num(d.ded[k])));c.WYG=Math.max(0,c.WYG-b.w);c.WYK=Math.max(0,c.WYK-(b.wyk||0));for(const e of d.edu)c.WYK=Math.min(99,c.WYK+e.g);return c};
-const der=()=>{const c=fin(),s=c.S+c.BC,t=s<65?['−2',-2]:s<85?['−1',-1]:s<125?['0',0]:s<165?['+1K4',1]:s<205?['+1K6',2]:s<285?['+2K6',3]:['+3K6',4];
- const m=(c.S<c.BC&&c.ZR<c.BC?7:c.S>c.BC&&c.ZR>c.BC?9:8)-B().u;return{hp:Math.floor((c.KON+c.BC)/10),mp:Math.floor(c.MOC/5),san:c.MOC,mov:m,db:t[0],bld:t[1]}};
-const O=()=>OCC.find(o=>o.n==d.occ)||OCC[0];
-const opts=c=>c==any?[...Object.keys(BASE),...Object.keys(CAT)].filter(k=>k!='Majętność').sort((a,b)=>a.localeCompare(b,'pl')):c;
+
+/* wiek */
+const dniM=(m,y)=>new Date(y||2000,m,0).getDate(),C=W.czas;
+const urOk=()=>{const u=d.ur;return u.r>0&&u.m>=1&&u.m<=12&&u.d>=1&&u.d<=dniM(u.m,u.r)};
+const poDniu=u=>u.m>C.miesiac||u.m==C.miesiac&&u.d>C.dzien;
+const wiek=()=>urOk()?C.rok-d.ur.r-(poDniu(d.ur)?1:0):null;
+const ustawWiek=a=>{const u=d.ur;if(!u.m)losDzien();u.r=C.rok-a-(poDniu(u)?1:0);if(u.d>dniM(u.m,u.r))u.d=dniM(u.m,u.r)};
+const losDzien=()=>{const u=d.ur,a=wiek();u.m=rnd(12);u.d=rnd(dniM(u.m,u.r||2001));if(a!=null)u.r=C.rok-a-(poDniu(u)?1:0)};
+/* cechy i statystyki pochodne */
+const st=()=>Object.fromEntries(CK.map((k,i)=>[k,SET[d.map[i]]]));
+const der=()=>{const c=st(),s=c.S+c.BC,t=s<65?['−2',-2]:s<85?['−1',-1]:s<125?['0',0]:s<165?['+1K4',1]:['+1K6',2];
+ return{hp:Math.floor((c.KON+c.BC)/10),mp:Math.floor(c.MOC/5),san:c.MOC,mov:c.S<c.BC&&c.ZR<c.BC?7:c.S>c.BC&&c.ZR>c.BC?9:8,db:t[0],bld:t[1]}};
+/* umiejętności */
+const O=()=>W.zawody.find(o=>o.n==d.occ);
+const opts=c=>c=='*'?[...Object.keys(BASE),...Object.keys(CAT)].sort((a,b)=>a.localeCompare(b,'pl')):GR[c]||c;
 const slotKey=i=>{const c=opts(O().c[i]),s=d.slots[i]||{},k=c.includes(s.k)?s.k:c.length==1?c[0]:'';return !k?'':k in CAT?`${k} (${(s.t||'').trim()||'do ustalenia'})`:k};
-const occKeys=()=>[...new Set([...O().f,...O().c.map((_,i)=>slotKey(i)).filter(Boolean),'Majętność'])];
-const base=k=>k=='Unik'?Math.floor(fin().ZR/2):k=='Język ojczysty'?fin().WYK:k in BASE?BASE[k]:CAT[k.split(' (')[0]]||1;
-const fa=()=>O().a?.includes(d.fa)?d.fa:O().a?.[0];
-const pool=w=>w=='oz'?(O().a?fin().WYK*2+fin()[fa()]*2:fin().WYK*4):fin().INT*2;
-const used=w=>Object.values(d[w]).reduce((a,b)=>a+num(b),0),left=w=>pool(w)-used(w);
-const val=k=>base(k)+num(d.oz[k])+num(d.oi[k]);
+const occKeys=()=>O()?[...new Set([...O().f,...O().c.map((_,i)=>slotKey(i)).filter(Boolean)])]:[];
+const base=k=>k=='Unik'?Math.floor(st().ZR/2):k=='Język ojczysty'?st().WYK:k in BASE?BASE[k]:CAT[k.split(' (')[0]]||1;
+const naj=()=>O()?.a?.reduce((a,k)=>st()[k]>st()[a]?k:a);
+const pool=w=>w=='oz'?(naj()?st().WYK*2+st()[naj()]*2:st().WYK*4):st().INT*2;
+const left=w=>pool(w)-Object.values(d[w]).reduce((a,b)=>a+num(b),0),val=k=>base(k)+num(d.oz[k])+num(d.oi[k]);
 const allKeys=()=>[...new Set([...Object.keys(BASE),...occKeys(),...d.ex,...Object.keys(d.oi)])].sort((a,b)=>a.localeCompare(b,'pl'));
 const prune=()=>{const k=occKeys();for(const x in d.oz)if(!k.includes(x))delete d.oz[x]};
 const setP=(w,k,n)=>{n=Math.max(0,Math.min(Math.round(num(n)),num(d[w][k])+Math.max(0,left(w)),99-base(k)-num(d[w=='oz'?'oi':'oz'][k])));if(n>0)d[w][k]=n;else delete d[w][k]};
 
-const rollAll=()=>{CK.forEach(k=>d.st[k]=['BC','INT','WYK'].includes(k)?r2():r3());d.ded={};d.edu=[];d.rolls++;luck()};
-const luck=()=>{d.luck=num(d.age)<20?Math.max(r3(),r3()):r3()};
-const eduRoll=()=>{d.edu=[];for(let i=0;i<B().t;i++){const c=fin().WYK,r=rnd(100);d.edu.push({r,g:r>c?Math.min(rnd(10),99-c):0})}};
-const spread=(w,ks,n)=>{for(let i=0;left(w)>0&&i<400;i++){const k=ks[rnd(ks.length)-1];if(val(k)<75)setP(w,k,num(d[w][k])+Math.min(5,left(w)))}};
-const auto=()=>{rollAll();d.mode='rzut';const b=B();let r=b.r;while(r>0){const k=b.k.filter(k=>num(d.st[k])-num(d.ded[k])>5);if(!k.length)break;const x=k[rnd(k.length)-1];d.ded[x]=num(d.ded[x])+5;r-=5}eduRoll();
- d.oz={};d.oi={};O().c.forEach((c,i)=>{const h=occKeys();if(slotKey(i)&&!slotKey(i).includes('do ustalenia'))return;const o=opts(c).filter(k=>!h.includes(k)&&(c!=any||!(k in CAT)));const k=(d.slots[i]||{}).k||(o.length?o[rnd(o.length)-1]:opts(c)[0]);d.slots[i]={k,t:k in CAT?(d.slots[i]?.t||{'Język obcy':'niemiecki','Nauka':'chemia','Sztuka/Rzemiosło':'śpiew','Sztuka przetrwania':'miasto'}[k]):''}});
- if(O().m[0])setP('oz','Majętność',O().m[0]);spread('oz',occKeys().filter(k=>k!='Majętność'),0);
- const i=allKeys().filter(k=>k!='Majętność').sort(()=>Math.random()-.5).slice(0,6);spread('oi',i,0)};
+/* losowanie z listy: k10 dla krótkich list opisów, k100 dla imion */
+const lista=f=>f=='imie'?W.imiona[d.plec]||[]:f=='nazwisko'?(Array.isArray(W.nazwiska)?W.nazwiska:W.nazwiska[d.plec]||[]):W[f];
+const kosc=f=>f in LOS&&lista(f).length<=10?10:100;
+const wez=(f,r)=>{const l=lista(f);return l[Math.min(l.length,Math.ceil(r*l.length/kosc(f)))-1]};
+const wpisz=(f,r)=>{const x=wez(f,r);if(!x)return;f in LOS?d[f]={...d[f],w:x}:d[f]=x;los='';wyn='';save();draw();if(f in LOS)document.querySelector('.pick [aria-pressed=true]')?.scrollIntoView({block:'center'});toast(`Wynik ${r}: ${x}`)};
+/* Rzut na ekranie: k100 to dwie kości dziesięciościenne, 00 i 0 razem dają 100. */
+function rzut(n,cb){const r=rnd(n),o=$('dice'),two=n==100,ks=two?[String(Math.floor(r%100/10)*10).padStart(2,'0'),String(r%10)]:[String(r)];
+ o.innerHTML=`<div>${ks.map(()=>'<div class="die"><span></span></div>').join('')}</div><p role="status"></p>`;o.hidden=false;const s=[...o.querySelectorAll('span')];
+ const los=()=>s.forEach((x,i)=>x.textContent=two?(i?rnd(10)-1:String((rnd(10)-1)*10).padStart(2,'0')):rnd(n));
+ const slow=!matchMedia('(prefers-reduced-motion: reduce)').matches;los();const t=slow&&setInterval(los,80);
+ setTimeout(()=>{clearInterval(t);s.forEach((x,i)=>x.textContent=ks[i]);o.classList.add('stop');o.querySelector('p').textContent=r;setTimeout(()=>{o.hidden=true;o.classList.remove('stop');cb(r)},1000)},slow?1100:0)}
 function toast(t,label,fn){clearTimeout(tt);const o=$('toast');o.hidden=false;o.textContent='';const s=document.createElement('span');s.textContent=t;o.append(s);if(fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{o.hidden=true;fn()};o.append(b)}tt=setTimeout(()=>o.hidden=true,fn?9000:4000)}
-const undo=(t,fn)=>{const o=structuredClone(d);fn();toast(t,'Cofnij',()=>{d=o;save();draw()})};
 
 const opt=(l,s)=>l.map(x=>`<option ${x==s?'selected':''}>${E(x)}</option>`).join('');
-const skill=(w,k)=>{const i=E(k);return `<div class="sk"><span>${i}</span><b data-val="${i}">${val(k)}</b><button data-a="pt" data-w="${w}" data-k="${i}" data-n="-5" aria-label="${i}, minus 5">−</button><input data-p="${w}" data-k="${i}" inputmode="numeric" value="${num(d[w][k])||''}" placeholder="0" aria-label="${i}, dodane punkty"><button data-a="pt" data-w="${w}" data-k="${i}" data-n="5" aria-label="${i}, plus 5">+</button></div>`};
+const pick=(l,s,a)=>`<div class="pick">${l.map(x=>`<button data-a="${a}" data-k="${E(x)}" aria-pressed="${x==s}">${E(x)}</button>`).join('')}</div>`;
+const panel=f=>los==f?`<div class="los"><button class="main" data-a="rzuc" data-k="${f}">Rzuć k${kosc(f)} tutaj</button><p>albo rzuć własną kostką i wpisz wynik:</p><div class="row" style="flex-wrap:nowrap"><input id="wyn" inputmode="numeric" value="${E(wyn)}" placeholder="1–${kosc(f)}" aria-label="Wynik k${kosc(f)}"><button data-a="wynik" data-k="${f}">Użyj</button></div></div>`:`<button data-a="los" data-k="${f}">Losowe</button>`;
+const skill=(w,k)=>{const i=E(k);return `<div class="sk"><span>${i.replace('/','/<wbr>')}</span><b>${val(k)}</b><button data-a="pt" data-w="${w}" data-k="${i}" data-n="-5" aria-label="${i}, minus 5">−</button><input data-p="${w}" data-k="${i}" inputmode="numeric" value="${num(d[w][k])||''}" placeholder="0" aria-label="${i}, dodane punkty"><button data-a="pt" data-w="${w}" data-k="${i}" data-n="5" aria-label="${i}, plus 5">+</button></div>`};
 const poolT=w=>{const l=left(w);return l<0?`Rozdano o ${-l} za dużo. Odejmij punkty.`:`Zostało ${l} z ${pool(w)} punktów`};
-const need='<p class="lead">Najpierw potrzebne są cechy, bo od nich zależy liczba punktów.</p><button class="main" data-a="go" data-v="cechy">Przejdź do cech</button>';
+const opis=f=>()=>`<p class="lead">${LOS[f][1]} Wybierz z listy albo wylosuj.</p>${panel(f)}<div style="height:14px"></div>${pick(W[f],d[f].w,f)}<div class="f" style="margin-top:18px"><label>Szczegóły, jeśli chcesz<textarea id="t-${f}" data-o="${f}" maxlength="800">${E(d[f].t)}</textarea></label></div>`;
 const V={
-osoba:()=>`<p class="lead">Stwórz badacza, który żyje na ulicy. Zajmie to kilka minut, a strona zapamięta postać w tej przeglądarce. Na końcu wyślesz ją Strażnikowi.</p><div class="f"><label>Imię badacza<input id="name" data-t maxlength="80" value="${E(d.name)}" autocomplete="off"></label><label>Kto nim gra<input id="player" data-t maxlength="80" value="${E(d.player)}" autocomplete="off"></label><label>Wiek (15 do 89 lat)<input id="age" inputmode="numeric" value="${E(d.age)}"></label>
- <label>Zawód, zanim trafił na ulicę<select id="occ">${opt(OCC.map(o=>o.n),d.occ)}</select></label>${O().own?`<label>Nazwa zawodu<input id="own" data-t maxlength="80" value="${E(d.own)}"></label>`:''}</div>
- <section style="margin-top:26px"><h2>Szybka postać</h2><p class="lead">Wchodzisz do gry w ostatniej chwili? Kreator rzuci cechy i sam rozda punkty. Wszystko potem zmienisz.</p><button data-a="auto">Wylosuj resztę za mnie</button></section>`,
-cechy(){const b=B(),m=d.mode,s=CK.reduce((a,k)=>a+num(d.st[k]),0),dd=b.k.reduce((a,k)=>a+num(d.ded[k]),0);
- return `<div class="f"><label>Skąd wziąć cechy<select id="mode"><option value="rzut" ${m=='rzut'?'selected':''}>Rzuty kośćmi</option><option value="zestaw" ${m=='zestaw'?'selected':''}>Gotowy zestaw liczb do rozdania</option><option value="punkty" ${m=='punkty'?'selected':''}>460 punktów do rozdania</option><option value="wlasne" ${m=='wlasne'?'selected':''}>Wpiszę rzuty zrobione przy stole</option></select></label></div>
- ${m=='rzut'?`<div class="row" style="justify-content:flex-start;margin-top:14px"><button class="main" data-a="roll">${d.rolls?'Rzuć wszystko jeszcze raz':'Rzuć kośćmi'}</button><span class="soft">${d.rolls?`Losowano: ${d.rolls}. `:''}Strażnik zobaczy liczbę losowań.</span></div>`:m=='punkty'?`<p id="sum" style="margin-top:12px">Rozdane: <b>${s}</b> z 460. Każda cecha od 15 do 90.</p>`:''}
- <div class="ch">${CK.map((k,i)=>`<label>${CH[k]} (${k})${m=='zestaw'?`<select data-set="${k}">${SET.map((v,j)=>`<option value="${j}" ${(d.map||[])[i]==j?'selected':''}>${v}</option>`).join('')}</select>`:`<input data-c="${k}" inputmode="numeric" ${m=='rzut'?'readonly':''} value="${num(d.st[k])||''}" placeholder="–">`}<small>${full()&&fin()[k]!=num(d.st[k])?'z wiekiem: '+fin()[k]:''}</small></label>`).join('')}
- <label>Szczęście<input id="luck" inputmode="numeric" ${m=='wlasne'?'':'readonly'} value="${d.luck??''}" placeholder="–"><small></small></label></div>
- ${m!='wlasne'&&m!='rzut'?`<button data-a="luck">${d.luck==null?'Rzuć na Szczęście':'Rzuć Szczęście ponownie'}</button>`:''}
- ${full()?`<section style="margin-top:22px"><h2>Wiek: ${E(d.age)}</h2>${b.r?`<p>Odejmij łącznie <b>${b.r}</b> punktów. ${dd==b.r?'Gotowe.':`Zostało ${b.r-dd}.`}</p>${b.k.map(k=>`<div class="step"><span>${CH[k]}</span><button data-a="ded" data-k="${k}" data-n="-5" aria-label="${CH[k]}, odejmij mniej">−</button><b style="text-align:center">${num(d.ded[k])?'−'+d.ded[k]:0}</b><button data-a="ded" data-k="${k}" data-n="5" aria-label="${CH[k]}, odejmij więcej">+</button></div>`).join('')}`:''}
- ${b.w||b.wyk?`<p class="lead">Już uwzględnione: ${[b.w&&`Wygląd −${b.w}`,b.u&&`Ruch −${b.u}`,b.wyk&&`Wykształcenie −${b.wyk}, a z dwóch rzutów na Szczęście liczy się lepszy`].filter(Boolean).join(', ')}.</p>`:''}
- ${b.t?(d.edu.length?`<p>Testy Wykształcenia: ${d.edu.map(e=>`rzut ${e.r}, ${e.g?'+'+e.g:'bez zmian'}`).join('; ')}.</p>`:`<button class="main" data-a="edu">Rzuć ${b.t==1?'test':'testy ('+b.t+')'} Wykształcenia</button>`):''}</section>${sumH()}`:''}`},
-zawod(){if(!full())return need;const o=O();return `<p class="lead">${E(o.own?d.own||'Własny zawód':o.n)}. ${o.own?'Osiem umiejętności ustal ze Strażnikiem.':`W podręczniku Majętność tego zawodu to ${o.m[0]}–${o.m[1]}, ale o jej znaczeniu na ulicy decyduje Strażnik.`}</p>
- ${o.a?.length>1?`<label class="f">Punkty liczone z Wykształcenia ×2 oraz<select id="fa">${o.a.map(k=>`<option value="${k}" ${k==fa()?'selected':''}>${CH[k]} ×2</option>`).join('')}</select></label>`:''}
- ${o.c.length?`<section style="margin-top:18px"><h2>Do wyboru</h2><div class="cols">${o.c.map((c,i)=>{const s=d.slots[i]||{},k=opts(c),e=slotKey(i),ct=(k.length==1?k[0]:s.k);return `<div class="slot"><select data-slot="${i}" aria-label="Umiejętność do wyboru ${i+1}">${k.length>1?'<option value="">Wybierz umiejętność</option>':''}${opt(k,e?ct:'')}</select>${ct in CAT?`<input data-sp="${i}" maxlength="40" value="${E(s.t)}" placeholder="${SP[ct]}" aria-label="${ct}, jaka?">`:''}</div>`}).join('')}</div></section>`:''}
+plec:()=>`<p class="lead">Kim jest Twój badacz? Strona zapamięta postać w tej przeglądarce, więc możesz przerwać i wrócić.</p>${pick(Object.keys(W.imiona),d.plec,'plec')}`,
+imie:()=>`<div class="f"><label>Imię<input id="imie" data-t maxlength="40" value="${E(d.imie)}" autocomplete="off"></label>${d.plec?panel('imie'):'<p>Żeby wylosować imię, <a href="#plec" style="color:inherit">wybierz najpierw płeć</a>.</p>'}
+ <label style="margin-top:14px">Nazwisko<input id="nazwisko" data-t maxlength="40" value="${E(d.nazwisko)}" autocomplete="off"></label>${panel('nazwisko')}</div>`,
+wiek(){const u=d.ur,a=wiek();return `<p class="lead">Podaj wiek albo datę urodzenia, a kreator policzy resztę. W grze jest ${C.dzien} ${MIES[C.miesiac-1]} ${C.rok}.</p><div class="f"><label>Wiek<input id="wiek" inputmode="numeric" value="${a??''}" placeholder="15–89"></label>
+ <div><b>Data urodzenia</b><div class="data"><input id="ud" data-u="d" inputmode="numeric" value="${u.d||''}" placeholder="dzień" aria-label="Dzień"><select id="um" data-u="m" aria-label="Miesiąc"><option value="">miesiąc</option>${MIES.map((m,i)=>`<option value="${i+1}" ${u.m==i+1?'selected':''}>${m}</option>`).join('')}</select><input id="ur" data-u="r" inputmode="numeric" value="${u.r||''}" placeholder="rok" aria-label="Rok"></div></div>
+ <button data-a="dzien">Wylosuj dzień urodzin</button><p id="wu" class="neg">${uwaga()}</p></div>`},
+zawod:()=>`<p class="lead">Czym zajmował się badacz, zanim trafił na ulicę? Wylosuj trzy zawody i wybierz jeden z nich albo wybierz z całej listy.</p><button class="main" data-a="trzy">${d.trzy.length?'Wylosuj inne trzy':'Wylosuj trzy zawody'}</button>
+ ${d.trzy.length?`<h2 style="margin-top:22px">Wylosowane</h2>${pick(d.trzy,d.occ,'occ')}`:''}<h2 style="margin-top:22px">Wszystkie zawody</h2>${pick(W.zawody.map(o=>o.n),d.occ,'occ')}`,
+cechy:()=>{const x=der(),c=st();return `<p class="lead">Rozdaj liczby 80, 70, 60, 60, 50, 50, 50 i 40. Gdy zmienisz jedną cechę, zamieni się wartością z inną.</p><button data-a="mix">Rozdaj losowo</button>
+ <div class="ch">${CK.map((k,i)=>`<label>${CH[k]} (${k})<select data-set="${i}">${SET.map((v,j)=>[v,j]).filter(([v,j])=>j==d.map[i]||SET.indexOf(v)==j&&v!=SET[d.map[i]]).map(([v,j])=>`<option value="${j}" ${d.map[i]==j?'selected':''}>${v}</option>`).join('')}</select><small>połowa ${Math.floor(c[k]/2)}, piąta część ${Math.floor(c[k]/5)}</small></label>`).join('')}</div>
+ <h2>To liczy się samo</h2><div class="sum der">${[['Wytrzymałość',x.hp],['Poczytalność',x.san],['Szczęście',d.luck],['Ruch',x.mov],['Modyfikator obrażeń',x.db],['Krzepa',x.bld]].map(([t,v])=>`<div>${t}<b>${v}</b></div>`).join('')}</div><p class="soft">Szczęście kreator wylosował raz, 3k6 ×5. Zmiany związane z wiekiem wprowadzi Strażnik na pierwszej sesji.</p>`},
+umiejetnosci(){const o=O();if(!o)return '<p class="lead">Najpierw wybierz zawód, bo od niego zależą umiejętności.</p><button class="main" data-a="go" data-v="zawod">Przejdź do zawodu</button>';const n=naj();
+ return `<p class="lead">${E(o.n)}: ${pool('oz')} punktów, czyli Wykształcenie ${n?`×2 i ${CH[n]} ×2${o.a.length>1?`. ${CH[n]} jest tu najkorzystniejsza`:''}`:'×4'}.</p>
+ ${o.c.length?`<h2>Do wyboru</h2><div class="cols">${o.c.map((c,i)=>{const s=d.slots[i]||{},k=opts(c),ct=k.length==1?k[0]:s.k;return `<div class="slot"><select data-slot="${i}" aria-label="Umiejętność do wyboru ${i+1}">${k.length>1?'<option value="">Wybierz umiejętność</option>':''}${opt(k,slotKey(i)?ct:'')}</select>${ct in CAT?`<input data-sp="${i}" maxlength="40" value="${E(s.t)}" placeholder="${SP[ct]}" aria-label="${ct}, jaka?">`:''}</div>`}).join('')}</div>`:''}
  <div class="pool" id="pool">${poolT('oz')}</div>${occKeys().map(k=>skill('oz',k)).join('')}`},
-zainteresowania(){if(!full())return need;const l=allKeys().filter(k=>k.toLowerCase().includes(q.toLowerCase()));return `<p class="lead">To, czego badacz nauczył się poza pracą. Punkty dodasz do dowolnej umiejętności.</p><div class="pool" id="pool">${poolT('oi')}</div>
- <input id="q" value="${E(q)}" placeholder="Szukaj umiejętności" aria-label="Szukaj umiejętności"><div id="list">${l.map(k=>skill('oi',k)).join('')}</div>
- <section style="margin-top:22px"><h2>Dodaj własną odmianę</h2><div class="f"><select id="sk" aria-label="Rodzaj">${opt(Object.keys(CAT),spec.k)}</select><input id="sx" maxlength="40" value="${E(spec.t)}" placeholder="${SP[spec.k]}" aria-label="Jaka?"><button data-a="ex">Dodaj do listy</button></div></section>`},
-ulica:()=>`<p class="lead">Najważniejsze jest pierwsze pytanie. Resztę możesz zostawić na później.</p><div class="f">${ST.map(([k,t,p,m])=>`<label>${t}<textarea data-s="${k}" id="s-${k}" maxlength="${m}" placeholder="${p}" style="min-height:${k=='ulica'?170:80}px">${E(d.story[k])}</textarea></label>`).join('')}</div>`,
-gotowe(){const w=warn(),ok=full()&&d.name.trim();return `<h2>${E(d.name||'Badacz bez imienia')}</h2><p>${E(occN())}, ${E(d.age)} lat. Gra: ${E(d.player||'?')}</p>
- ${w.length?`<div class="card" style="margin:14px 0"><b>Do sprawdzenia</b><ul>${w.map(([t,s])=>`<li><span>${E(t)}</span><button class="link" data-a="go" data-v="${s}">Popraw</button></li>`).join('')}</ul></div>`:''}
- ${full()?`<div class="sum">${CK.map(k=>`<div>${k}<b>${fin()[k]}</b><small>${Math.floor(fin()[k]/2)} / ${Math.floor(fin()[k]/5)}</small></div>`).join('')}</div>${sumH()}<p>${trained().map(k=>`${E(k)} <b>${val(k)}</b>`).join(', ')}</p>`:''}
- ${ok?`<section style="margin-top:22px"><h2>Wyślij Strażnikowi</h2><p class="lead">Skopiuj całość i wklej w wiadomości do Strażnika. Kod na końcu pozwoli mu wczytać kartę.</p><button class="main" data-a="copy" style="width:100%;max-width:560px">Kopiuj postać</button><textarea id="out" readonly aria-label="Postać do wysłania" style="margin-top:12px;font-size:14px;max-width:560px">${E(out())}</textarea></section>`:''}
+hobby:()=>`<p class="lead">To, czego badacz nauczył się poza pracą: Inteligencja ×2. Punkty dodasz do dowolnej umiejętności.</p><div class="pool" id="pool">${poolT('oi')}</div>
+ <input id="q" value="${E(q)}" placeholder="Szukaj umiejętności" aria-label="Szukaj umiejętności"><div id="list">${hob()}</div>
+ <section style="margin-top:22px"><h2>Dodaj własną odmianę</h2><div class="f"><select id="sk" aria-label="Rodzaj">${opt(Object.keys(CAT),spec.k)}</select><input id="sx" maxlength="40" value="${E(spec.t)}" placeholder="${SP[spec.k]}" aria-label="Jaka?"><button data-a="ex">Dodaj do listy</button></div></section>`,
+ideologia:opis('ideologia'),osoba:opis('osoba'),miejsce:opis('miejsce'),
+gotowe(){const w=warn(),c=st(),x=der(),ok=d.imie.trim()&&O();return `<h2>${E(nazwa()||'Badacz bez imienia')}</h2><p>${E([d.plec,d.occ,wiek()!=null&&`${wiek()} lat (ur. ${uro()})`].filter(Boolean).join(', '))}</p>
+ ${w.length?`<div class="card" style="margin:14px 0"><b>Do uzupełnienia</b><ul>${w.map(([t,s])=>`<li><span>${E(t)}</span><button class="link" data-a="go" data-v="${s}">Popraw</button></li>`).join('')}</ul></div>`:''}
+ <div class="sum">${CK.map(k=>`<div>${k}<b>${c[k]}</b></div>`).join('')}</div><p>Wytrzymałość <b>${x.hp}</b>, Poczytalność <b>${x.san}</b>, Szczęście <b>${d.luck}</b>, Ruch <b>${x.mov}</b>, modyfikator obrażeń <b>${x.db}</b>, Krzepa <b>${x.bld}</b></p>
+ <p style="margin-top:10px">${trained().map(k=>`${E(k)} <b>${val(k)}</b>`).join(', ')}</p>
+ <div class="f" style="margin-top:20px"><label>Jak badacz trafił na ulicę?<textarea id="ulica" data-t maxlength="3000" placeholder="Możesz dopisać teraz albo opowiedzieć na sesji">${E(d.ulica)}</textarea></label><label>Kto nim gra<input id="player" data-t maxlength="80" value="${E(d.player)}" autocomplete="off"></label></div>
+ ${ok?`<section style="margin-top:22px"><h2>Wyślij Strażnikowi</h2><p class="lead">Skopiuj całość i wklej w wiadomości do Strażnika. Korekty wieku i pakiety doda na pierwszej sesji.</p><button class="main" data-a="copy" style="width:100%;max-width:560px">Kopiuj postać</button><textarea id="out" readonly aria-label="Postać do wysłania" style="margin-top:12px;font-size:14px;max-width:560px">${E(out())}</textarea></section>`:''}
  <button class="link neg" data-a="reset">${arm?'Na pewno skasować tę postać?':'Zacznij nową postać'}</button>`}};
-const sumH=()=>{const x=der();return `<div class="sum der">${[['Wytrzymałość',x.hp],['Poczytalność',x.san],['Punkty Magii',x.mp],['Ruch',x.mov],['Mod. obrażeń',x.db],['Krzepa',x.bld],['Szczęście',d.luck??'–']].map(([t,v])=>`<div>${t}<b>${v}</b></div>`).join('')}</div>`};
-const occN=()=>O().own?d.own||'Własny zawód':d.occ,trained=()=>allKeys().filter(k=>num(d.oz[k])+num(d.oi[k])>0);
-const warn=()=>{const w=[],b=B();if(!d.name.trim())w.push(['Brakuje imienia.','osoba']);if(!ageOk())w.push(['Wiek musi być od 15 do 89 lat.','osoba']);if(!full()){w.push(['Brakuje cech.','cechy']);return w}
- const s=CK.reduce((a,k)=>a+num(d.st[k]),0);if(d.mode=='punkty'&&(s!=460||CK.some(k=>d.st[k]<15||d.st[k]>90)))w.push([`Suma cech to ${s}, a powinna być 460, każda od 15 do 90.`,'cechy']);
- if(d.luck==null)w.push(['Brakuje rzutu na Szczęście.','cechy']);if(b.k.reduce((a,k)=>a+num(d.ded[k]),0)!=b.r)w.push(['Odejmij punkty za wiek.','cechy']);if(d.edu.length!=b.t)w.push(['Brakuje testu Wykształcenia.','cechy']);
- if(O().c.some((_,i)=>!slotKey(i)))w.push(['Wybierz wszystkie umiejętności zawodowe.','zawod']);if(left('oz'))w.push(['Punkty zawodowe: '+poolT('oz').toLowerCase()+(left('oz')<0?'':'.'),'zawod']);if(left('oi'))w.push(['Zainteresowania: '+poolT('oi').toLowerCase()+(left('oi')<0?'':'.'),'zainteresowania']);if(!(d.story.ulica||'').trim())w.push(['Napisz, jak badacz trafił na ulicę.','ulica']);return w};
-function out(){const x=der(),c=fin(),w=warn();const how={rzut:`rzuty w kreatorze, losowano: ${d.rolls}`,zestaw:'gotowy zestaw',punkty:'460 punktów',wlasne:'wpisane ręcznie'}[d.mode];
- const b={id:d.id,name:d.name.trim(),player:d.player.trim(),age:num(d.age),occ:occN(),ch:c,...x,luck:num(d.luck),skills:allKeys().map(k=>[k,val(k),num(d.oz[k])+num(d.oi[k])>0?1:0]),story:d.story,how:`Cechy: ${how}.`+(w.length?' Do sprawdzenia: '+w.map(y=>y[0]).join(' '):'')};
+const hob=()=>allKeys().filter(k=>k.toLowerCase().includes(q.toLowerCase())).map(k=>skill('oi',k)).join('');
+const nazwa=()=>`${d.imie.trim()} ${d.nazwisko.trim()}`.trim(),uro=()=>urOk()?`${d.ur.d} ${MIES[d.ur.m-1]} ${d.ur.r}`:'',trained=()=>allKeys().filter(k=>num(d.oz[k])+num(d.oi[k])>0);
+const uwaga=()=>{const u=d.ur,a=wiek();return u.r&&u.m&&u.d&&!urOk()?'Nie ma takiej daty.':a!=null&&(a<15||a>89)?'Badacz musi mieć od 15 do 89 lat.':''};
+const warn=()=>{const w=[];if(!d.plec)w.push(['Wybierz płeć.','plec']);if(!d.imie.trim())w.push(['Podaj imię.','imie']);if(!d.nazwisko.trim())w.push(['Podaj nazwisko.','imie']);if(wiek()==null||uwaga())w.push([uwaga()||'Podaj wiek i datę urodzenia.','wiek']);
+ if(!O())w.push(['Wybierz zawód.','zawod']);else{if(O().c.some((_,i)=>!slotKey(i)))w.push(['Wybierz wszystkie umiejętności zawodowe.','umiejetnosci']);if(left('oz'))w.push(['Umiejętności zawodowe: '+poolT('oz').toLowerCase()+(left('oz')<0?'':'.'),'umiejetnosci'])}
+ if(left('oi'))w.push(['Hobby: '+poolT('oi').toLowerCase()+(left('oi')<0?'':'.'),'hobby']);for(const f in LOS)if(!d[f].w)w.push([`Wybierz: ${LOS[f][0].toLowerCase()}.`,f]);return w};
+function out(){const c=st(),w=warn(),op=f=>[d[f].w,(d[f].t||'').trim()].filter(Boolean).join('. ');
+ const b={id:d.id,name:nazwa(),player:d.player.trim(),sex:d.plec,born:uro(),age:wiek()||0,occ:d.occ,ch:c,...der(),luck:d.luck,skills:[...allKeys().map(k=>[k,val(k),num(d.oz[k])+num(d.oi[k])>0?1:0]),['Majętność',0,0]],story:{ulica:d.ulica,wiara:op('ideologia'),ktos:op('osoba'),miejsce:op('miejsce')},how:w.length?'Do uzupełnienia: '+w.map(y=>y[0]).join(' '):''};
  const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(b))));
- return `Badacz: ${b.name} (gra: ${b.player||'?'})\n${b.occ}, ${b.age} lat\n${CK.map(k=>k+' '+c[k]).join(', ')}\n${trained().map(k=>k+' '+val(k)).join(', ')}\n\nKod karty:\nBADACZ1:${code}:KONIEC`}
-const route=()=>STEPS.some(s=>s[0]==location.hash.slice(1))?location.hash.slice(1):'osoba';
-function draw(){stale=false;const r=route(),i=STEPS.findIndex(s=>s[0]==r),y=scrollY,a=document.activeElement,f=a?.dataset?.a&&`[data-a="${a.dataset.a}"]`+(a.dataset.k?`[data-k="${CSS.escape(a.dataset.k)}"]`:'')+(a.dataset.n?`[data-n="${a.dataset.n}"]`:'');
- const sl=document.querySelector('.steps')?.scrollLeft||0;
- $('v').innerHTML=`<div class="steps">${STEPS.map(s=>`<a href="#${s[0]}" ${s[0]==r?'aria-current="step"':''}>${s[1]}</a>`).join('')}</div>`+V[r]();
- $('nv').innerHTML=(i?`<button data-a="go" data-v="${STEPS[i-1][0]}">Wstecz</button>`:'')+(i<5?`<button class="main" data-a="go" data-v="${STEPS[i+1][0]}">Dalej: ${STEPS[i+1][1]}</button>`:'');
- const st=document.querySelector('.steps'),cu=st.querySelector('[aria-current]');st.scrollLeft=sl;if(cu.offsetLeft<sl||cu.offsetLeft+cu.offsetWidth>sl+st.clientWidth)st.scrollLeft=cu.offsetLeft-st.offsetLeft-20;
+ return `Badacz: ${b.name} (gra: ${b.player||'?'})\n${[b.occ,b.age&&`${b.age} lat`,b.born&&`ur. ${b.born}`].filter(Boolean).join(', ')}\n${CK.map(k=>k+' '+c[k]).join(', ')}\n${trained().map(k=>k+' '+val(k)).join(', ')}\n\nKod karty:\nBADACZ1:${code}:KONIEC`}
+
+const route=()=>STEPS.some(s=>s[0]==location.hash.slice(1))?location.hash.slice(1):'plec';
+function draw(){stale=false;const r=route(),i=STEPS.findIndex(s=>s[0]==r),y=scrollY,a=document.activeElement,f=a?.dataset?.a&&['a','k','n'].filter(k=>a.dataset[k]).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('');
+ $('ttl').textContent=STEPS[i][1];$('krok').textContent=`Krok ${i+1} z ${STEPS.length}`;$('pas').style.width=(i+1)/STEPS.length*100+'%';
+ $('v').innerHTML=V[r]();
+ $('nv').innerHTML=(i?`<button data-a="go" data-v="${STEPS[i-1][0]}">Wstecz</button>`:'')+(i<STEPS.length-1?`<button class="main" data-a="go" data-v="${STEPS[i+1][0]}">Dalej</button>`:'');
  scrollTo(0,y);if(f)document.querySelector(f)?.focus({preventScroll:true})}
 const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-const ageReset=()=>{d.ded={};d.edu=[]};
-const setMap=()=>{d.map=d.map||[2,3,4,5,6,1,0,7];CK.forEach((k,i)=>d.st[k]=SET[d.map[i]])};
-const A={go:b=>{location.hash=b.dataset.v},roll(){d.rolls?undo('Nowe rzuty.',()=>{const n=d.rolls;rollAll();d.rolls=n+1}):rollAll()},luck,edu:eduRoll,
- ded(b){const k=b.dataset.k,n=+b.dataset.n,s=B().k.reduce((a,x)=>a+num(d.ded[x]),0);if(n>0&&(s>=B().r||num(d.st[k])-num(d.ded[k])<=5))return;d.ded[k]=Math.max(0,num(d.ded[k])+n)},
+const A={go:b=>{location.hash=b.dataset.v},plec(b){d.plec=b.dataset.k},occ(b){if(d.occ!=b.dataset.k){d.occ=b.dataset.k;d.slots={};d.oz={}}},
+ trzy(){const l=W.zawody.map(o=>o.n),t=[];while(t.length<Math.min(3,l.length))t.push(l.splice(rnd(l.length)-1,1)[0]);d.trzy=t},
+ mix(){d.map=d.map.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])},dzien:losDzien,
+ los(b){los=b.dataset.k;wyn=''},rzuc(b){const f=b.dataset.k;rzut(kosc(f),r=>wpisz(f,r))},
+ wynik(b){const f=b.dataset.k,s=wyn.trim(),r=s=='00'&&kosc(f)==100?100:/^\d+$/.test(s)?+s:0;if(r<1||r>kosc(f))return toast(`Wpisz wynik od 1 do ${kosc(f)}.`);wpisz(f,r)},
  pt(b){const {w,k,n}=b.dataset;setP(w,k,num(d[w][k])+ +n)},
  ex(){const t=spec.t.trim();if(!t)return toast('Wpisz, jaka to odmiana.');const k=`${spec.k} (${t})`;if(!d.ex.includes(k))d.ex.push(k);spec.t='';q=k;toast('Dodane. Teraz rozdaj punkty.');scrollTo(0,0)},
- auto(){if(!ageOk())return toast('Podaj wiek od 15 do 89 lat.');undo('Postać wylosowana.',auto);location.hash='gotowe'},
- reset(){if(!arm){arm='1';return}arm='';undo('Zaczynasz od nowa.',()=>{const p=d.player;d=nowy();d.player=p});location.hash='osoba'},
+ reset(){if(!arm){arm='1';return}arm='';const o=d;d={...nowy(),player:o.player};location.hash='plec';toast('Zaczynasz od nowa.','Cofnij',()=>{d=o;save();draw()})},
  copy(){const t=$('out'),bad=()=>{t.focus();t.select();toast('Zaznaczyłem tekst. Skopiuj go z menu telefonu.')};try{navigator.clipboard.writeText(t.value).then(()=>toast('Skopiowane. Wklej w wiadomości do Strażnika.'),bad)}catch(e){bad()}}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a!='reset')arm='';A[a](b);if(a=='copy'||a=='go')return;save();draw()});
+for(const f in LOS)A[f]=b=>{d[f]={...d[f],w:b.dataset.k}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!$('dice').hidden)return;const a=b.dataset.a;if(a!='reset')arm='';A[a](b);if(['copy','go','rzuc'].includes(a))return;save();draw();if(a=='los')$('wyn')?.scrollIntoView({block:'nearest'})});
 document.addEventListener('input',e=>{const t=e.target,s=t.dataset;
- if('t' in s)d[t.id]=t.value;else if(s.s)d.story[s.s]=t.value;
- else if(t.id=='age'){const o=JSON.stringify(band(num(d.age)));d.age=parseInt(t.value)||'';if(JSON.stringify(band(num(d.age)))!=o)ageReset()}
- else if(t.id=='luck')d.luck=t.value?Math.min(99,num(parseInt(t.value))):null;
- else if(s.c){d.st[s.c]=Math.min(99,num(parseInt(t.value)));ageReset();stale=true;if($('sum'))$('sum').querySelector('b').textContent=CK.reduce((a,k)=>a+num(d.st[k]),0)}
+ if('t' in s){d[t.id]=t.value;if($('out'))$('out').value=out()}
+ else if(s.o)d[s.o]={...d[s.o],t:t.value};
+ else if(t.id=='wyn'){wyn=t.value;return}
+ else if(t.id=='wiek'){const a=parseInt(t.value);if(a>=15&&a<=89){ustawWiek(a);$('ud').value=d.ur.d;$('um').value=d.ur.m;$('ur').value=d.ur.r;$('wu').textContent=''}else $('wu').textContent=t.value.length>1?'Badacz musi mieć od 15 do 89 lat.':''}
+ else if(s.u){d.ur[s.u]=parseInt(t.value)||0;const rok=d.ur.r>=1000;$('wiek').value=rok?wiek()??'':'';$('wu').textContent=rok?uwaga():''}
  else if(s.p){setP(s.p,s.k,parseInt(t.value));const n=num(d[s.p][s.k]);if(t.value&&num(t.value)!=n)t.value=n||'';$('pool').textContent=poolT(s.p);t.parentNode.querySelector('b').textContent=val(s.k)}
- else if(t.id=='q'){q=t.value;$('list').innerHTML=allKeys().filter(k=>k.toLowerCase().includes(q.toLowerCase())).map(k=>skill('oi',k)).join('')}
- else if(t.id=='sx')spec.t=t.value;else return;save()});
+ else if(t.id=='q'){q=t.value;$('list').innerHTML=hob();return}
+ else if(t.id=='sx'){spec.t=t.value;return}else return;save()});
 document.addEventListener('change',e=>{const t=e.target,s=t.dataset;
- if(t.id=='occ'){d.occ=t.value;d.slots={};d.oz={}}
- else if(t.id=='mode'){d.mode=t.value;ageReset();if(d.mode=='zestaw')setMap();else if(d.mode!='wlasne')d.st={}}
- else if(t.id=='fa')d.fa=t.value;else if(t.id=='sk')spec.k=t.value;
- else if(s.set){const i=CK.indexOf(s.set),j=+t.value,o=d.map.indexOf(j);[d.map[i],d.map[o]]=[d.map[o],d.map[i]];setMap();ageReset()}
+ if(t.id=='sk')spec.k=t.value;
+ else if(s.set){const i=+s.set,j=+t.value,o=d.map.indexOf(j);[d.map[i],d.map[o]]=[d.map[o],d.map[i]]}
  else if(s.slot){d.slots[s.slot]={k:t.value,t:''};prune()}
  else if(s.sp){const a=slotKey(s.sp);d.slots[s.sp]={k:d.slots[s.sp]?.k||opts(O().c[s.sp])[0],t:t.value.trim()};const b=slotKey(s.sp);if(a!=b&&d.oz[a]){d.oz[b]=num(d.oz[b])+d.oz[a];delete d.oz[a]}prune()}
  else return;save();s.sp?stale=true:draw()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
-addEventListener('hashchange',()=>{arm='';draw();scrollTo(0,0)});
+addEventListener('hashchange',()=>{arm='';los='';$('toast').hidden=true;draw();scrollTo(0,0)});
 const start=x=>{let o=x?.d;try{o=o||JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o?.id)d={...nowy(),...o};draw()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({d}));hot?.ready?hot.ready(start):start(hot?.data);
 }
