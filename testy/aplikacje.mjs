@@ -44,12 +44,12 @@ assert.match(await g.textContent('.lead'),/Farmer: 240 punktów.*Zręczność ×
 const wybor=['Gadanina','Pływanie'];for(let i=0;i<2;i++)await g.selectOption(`[data-slot="${i}"]`,wybor[i]);
 const daj=async()=>{for(const k of await g.$$eval('[data-p]',a=>a.slice(0,8).map(x=>x.dataset.k)))await g.fill(`[data-p][data-k="${k}"]`,'35')};
 await daj();assert.match(await g.textContent('#pool'),/Zostało 0 z 240/);await zdj('umiej');await dalej();await daj();assert.match(await g.textContent('#pool'),/Zostało 0 z 100/);await dalej();
-await g.click('[data-a=los]');await g.fill('#wyn','10');await g.click('[data-a=wynik]');await zdj('ideologia');await dalej();await g.click('text=Dawna miłość');await dalej();await g.click('[data-a=los]');await g.click('[data-a=rzuc]');await g.waitForTimeout(200);await czekaj();await dalej();
+await g.click('[data-a=los]');await g.fill('#wyn','10');await g.click('[data-a=wynik]');await zdj('ideologia');await dalej();await g.click('text=Mąż, żona albo ukochana osoba');await dalej();await g.click('[data-a=los]');await g.click('[data-a=rzuc]');await g.waitForTimeout(200);await czekaj();await dalej();
 await g.fill('#ulica','Straciła dom.');await g.fill('#player','Ania');assert.equal(await g.locator('.card li').count(),0);await zdj('gotowe');
 assert.doesNotMatch((await g.inputValue('#out')).split('Kod')[0],/Magii|MAG/);await g.reload();
 const kod=await g.inputValue('#out');assert.match(kod,/BADACZ1:.+:KONIEC/);
 const s=await okno();await s.goto(base+'straznik/');const kasa=()=>s.textContent('.big');
-await s.click('text=Dodaj badacza');await s.fill('#im',kod);await s.click('text=Wczytaj postać');await s.waitForSelector('.big');assert.equal(await s.textContent('#ttl'),'Zofia <Ćma>');assert.match(await s.textContent('main'),/Kobieta, Farmer, 45 lat \(ur\. 3 lutego 1880\)/);assert.match(await s.textContent('main'),/Dawna miłość/);
+await s.click('text=Dodaj badacza');await s.fill('#im',kod);await s.click('text=Wczytaj postać');await s.waitForSelector('.big');assert.equal(await s.textContent('#ttl'),'Zofia <Ćma>');assert.match(await s.textContent('main'),/Kobieta, Farmer, 45 lat \(ur\. 3 lutego 1880\)/);assert.match(await s.textContent('main'),/Mąż, żona albo ukochana osoba/);
 const kon=+await s.inputValue('#c-KON'),hp=+await s.inputValue('#s-hp');await s.fill('#c-KON',String(kon-10));await s.click('#kor');assert.equal(+await s.inputValue('#s-hp'),hp-1);assert.match(await s.textContent('main'),/Korekty wieku wprowadzone/);
 await s.fill('#pc','1,55');await s.click('#p1');await s.fill('#pc','0,30');await s.click('#p-1');assert.equal(await kasa(),'1,25 $');
 await s.fill('#notes','tajne');await s.waitForTimeout(800);await s.reload();await s.waitForSelector('.big');assert.equal(await kasa(),'1,25 $');assert.equal(await s.inputValue('#notes'),'tajne');
