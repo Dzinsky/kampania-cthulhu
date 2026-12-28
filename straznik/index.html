@@ -122,7 +122,8 @@ function sess(){const ss=all('sesje').sort((a,z)=>num(z.no)-num(a.no)),o=open();
  return (window.kopia?`<section style="border:0;padding-bottom:0"><h2>Kopia zapasowa</h2><p>Dane są tylko w tej przeglądarce. Po każdej sesji zapisz kopię do pliku.</p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="kz" data-a="kopia">Zapisz kopię</button><button id="kw" data-a="wczytaj">Wczytaj kopię</button></div></section>`:'')+(ss.map(s=>{const h=here(s).filter(i=>S.badacze.has(i)),k=all('kasa').filter(x=>x.s===s.id),p=all('postepy').filter(x=>x.s===s.id),ids=[...new Set([...h,...k.map(x=>x.b),...p.map(x=>x.b)])].filter(i=>S.badacze.has(i));
  return `<div class="sess"><div class="row"><h2 style="margin:0">Sesja ${num(s.no)}${s.open?', trwa':''}</h2><span class="soft">${pd(s.date)}</span></div><ul>${ids.map(i=>{const m=k.filter(x=>x.b===i).reduce((a,x)=>a+num(x.c),0);return `<li><span><a href="#b-${E(i)}" style="color:inherit;font-weight:600">${E(S.badacze.get(i).name)}</a>${h.includes(i)?'':' (nieobecny)'}${p.filter(x=>x.b===i).map(x=>`<small>${E(x.t)}</small>`).join('')}</span><b class="${m<0?'neg':''}">${m>0?'+':''}${zl(m)}</b></li>`}).join('')||'<li class="soft">Nikt nie jest zaznaczony. Obecność ustawisz w zakładce Drużyna.</li>'}</ul>
  <label>Co się wydarzyło<textarea id="n-${E(s.id)}" data-sn="${E(s.id)}">${E(s.note)}</textarea></label>${s.open?`<button class="main" id="end" data-a="end" data-v="${E(s.id)}" style="margin-top:10px">Zakończ sesję</button>`:`<button class="link" id="ds${E(s.id)}" data-a="dses" data-v="${E(s.id)}">Usuń sesję</button>`}</div>`}).join('')||'<p style="margin-top:16px">Pierwsza sesja jeszcze przed Wami. Po jej rozpoczęciu zaznaczysz w Drużynie, kto przyszedł, a pieniądze i postępy same się tu zbiorą.</p>')}
-function draw(){if(!live)return;stale=false;const r=route(),f=document.activeElement?.id;
+let last=route();
+function draw(){if(route()!=last){last=route();D={};scrollTo(0,0)}if(!live)return;stale=false;const r=route(),f=document.activeElement?.id;
  const b=r.startsWith('b-')&&S.badacze.get(r.slice(2));
  $('ttl').textContent=r=='sesje'?'Sesje':r=='nowy'?'Nowy badacz':b?b.name:'Drużyna';$('hd').innerHTML='';
  $('v').innerHTML=r=='sesje'?sess():r=='nowy'?fresh0():r.startsWith('b-')?sheet(r.slice(2)):team();
@@ -178,7 +179,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if('d' in d)D
  else if('s' in d)edit('badacze',me(),{stale:t.checked});
  else if(d.t){const o=structuredClone(skills(S.badacze.get(me())));o[d.t].t=t.checked;edit('badacze',me(),{skills:o},1);draw()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
-let last=route();addEventListener('hashchange',()=>{arm='';if(route()!=last){last=route();D={};scrollTo(0,0)}draw()});
+addEventListener('hashchange',()=>{arm='';draw()});
 addEventListener('pagehide',()=>[...dirty.keys()].forEach(pump));
 function start(d){D=d?.D||{};draw()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({D}));hot?.ready?hot.ready(start):start(hot?.data);
