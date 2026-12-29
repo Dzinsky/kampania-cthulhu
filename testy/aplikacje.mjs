@@ -46,19 +46,19 @@ const daj=async()=>{for(const k of await g.$$eval('[data-p]',a=>a.slice(0,8).map
 await daj();assert.match(await g.textContent('#pool'),/Zostało 0 z 240/);await zdj('umiej');await dalej();await daj();assert.match(await g.textContent('#pool'),/Zostało 0 z 100/);await dalej();
 await g.click('[data-a=los]');await g.fill('#wyn','10');await g.click('[data-a=wynik]');await zdj('ideologia');await dalej();await g.click('text=Mąż, żona albo ukochana osoba');await dalej();await g.click('[data-a=los]');await g.click('[data-a=rzuc]');await g.waitForTimeout(200);await czekaj();await dalej();
 {const w=r=>g.locator(`.sh[data-r="${r}"]`),kup=async(r,n=1)=>{for(;n--;)await w(r).first().locator('button').last().click()},dz=t=>g.click(`summary >> text=${t}`),pula=t=>g.textContent('#pool').then(x=>assert.match(x,t));
-await pula(/Zostało 10,00 \$ z 10,00/);await zdj('sklep0');assert.match(await g.textContent('#reszta'),/najwyżej 2,00 \$.*8,00 \$ przepadnie/);
+await pula(/Zostało 10,00 \$ z 10,00/);await zdj('sklep0');
 await dz('Broń');await kup('Stary derringer .25 z 5 nabojami');await pula(/2,50/);assert.ok(await w('Bagnet').locator('button').last().isDisabled());await w('Stary derringer .25 z 5 nabojami').locator('button').first().click();await pula(/10,00 \$ z/);
 await dz('Kosmetyki');await dz('Środki medyczne');await kup('Igła z nićmi');assert.deepEqual(await w('Igła z nićmi').locator('b').allTextContents(),['1','1']);
-await dz('Ubrania');await kup('Ciepły płaszcz');await dz('Bagaż');await kup('Plecak');await dz('Jedzenie');await kup('Puszka fasoli',3);await pula(/Zostało 2,60 \$/);assert.match(await g.textContent('#reszta'),/0,60 \$ przepadnie/);await zdj('sklep');
+await dz('Ubrania');await kup('Ciepły płaszcz');await dz('Bagaż');await kup('Plecak');await dz('Jedzenie');await kup('Puszka fasoli',3);await pula(/Zostało 2,60 \$/);await zdj('sklep');
 assert.equal(await g.evaluate(()=>{const c={};return DANE.sklep.dzialy.flatMap(x=>x[1]).filter(([n,z])=>n in c?c[n]!=z:(c[n]=z,0)).length}),0)}
-await dalej();assert.match(await g.textContent('main'),/3 × Puszka fasoli.*W kieszeni: 2,00 \$/s);
+await dalej();assert.match(await g.textContent('main'),/3 × Puszka fasoli.*W kieszeni: 2,60 \$/s);
 await g.fill('#ulica','Straciła dom.');await g.fill('#player','Ania');assert.equal(await g.locator('.card li').count(),0);await zdj('gotowe');
 assert.doesNotMatch((await g.inputValue('#out')).split('Kod')[0],/Magii|MAG/);await g.reload();
 const kod=await g.inputValue('#out');assert.match(kod,/BADACZ1:.+:KONIEC/);
 const s=await okno();await s.goto(base+'straznik/');const kasa=()=>s.textContent('.big');
-await s.click('text=Dodaj badacza');await s.fill('#im',kod);await s.click('text=Wczytaj postać');await s.waitForSelector('.big');assert.equal(await kasa(),'2,00 $');assert.match(await s.inputValue('#items'),/Mydło\n[^]*Ciepły płaszcz\n[^]*3 × Puszka fasoli/);
-const ponow=async()=>{await s.evaluate(()=>location.hash='nowy');await s.fill('#im',kod);await s.click('text=Wczytaj postać');await s.click('text=Zastąp istniejącą kartę');await s.waitForSelector('.big')};await ponow();assert.equal(await kasa(),'2,00 $');
-await s.fill('#pc','2');await s.click('#p-1');await s.fill('#items','Tylko koc');await ponow();assert.equal(await kasa(),'0,00 $');assert.equal(await s.inputValue('#items'),'Tylko koc');assert.equal(await s.textContent('#ttl'),'Zofia <Ćma>');assert.match(await s.textContent('main'),/Kobieta, Farmer, 45 lat \(ur\. 3 lutego 1880\)/);assert.match(await s.textContent('main'),/Mąż, żona albo ukochana osoba/);
+await s.click('text=Dodaj badacza');await s.fill('#im',kod);await s.click('text=Wczytaj postać');await s.waitForSelector('.big');assert.equal(await kasa(),'2,60 $');assert.match(await s.inputValue('#items'),/Mydło\n[^]*Ciepły płaszcz\n[^]*3 × Puszka fasoli/);
+const ponow=async()=>{await s.evaluate(()=>location.hash='nowy');await s.fill('#im',kod);await s.click('text=Wczytaj postać');await s.click('text=Zastąp istniejącą kartę');await s.waitForSelector('.big')};await ponow();assert.equal(await kasa(),'2,60 $');
+await s.fill('#pc','2,60');await s.click('#p-1');await s.fill('#items','Tylko koc');await ponow();assert.equal(await kasa(),'0,00 $');assert.equal(await s.inputValue('#items'),'Tylko koc');assert.equal(await s.textContent('#ttl'),'Zofia <Ćma>');assert.match(await s.textContent('main'),/Kobieta, Farmer, 45 lat \(ur\. 3 lutego 1880\)/);assert.match(await s.textContent('main'),/Mąż, żona albo ukochana osoba/);
 const kon=+await s.inputValue('#c-KON'),hp=+await s.inputValue('#s-hp');await s.fill('#c-KON',String(kon-10));await s.click('#kor');assert.equal(+await s.inputValue('#s-hp'),hp-1);assert.match(await s.textContent('main'),/Korekty wieku wprowadzone/);
 await s.fill('#pc','1,55');await s.click('#p1');await s.fill('#pc','0,30');await s.click('#p-1');assert.equal(await kasa(),'1,25 $');
 await s.fill('#notes','tajne');await s.waitForTimeout(800);await s.reload();await s.waitForSelector('.big');assert.equal(await kasa(),'1,25 $');assert.equal(await s.inputValue('#notes'),'tajne');

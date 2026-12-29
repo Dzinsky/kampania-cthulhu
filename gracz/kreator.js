@@ -41,11 +41,10 @@ const setP=(w,k,n)=>{n=Math.max(0,Math.min(Math.round(num(n)),num(d[w][k])+Math.
 
 /* sklep: kwoty w centach, koszyk to nazwa rzeczy i liczba sztuk */
 const SK=W.sklep,RZ=new Map(SK.dzialy.flatMap(x=>x[1]).map(r=>[r[0],r])),zl=c=>(c<0?'−':'')+Math.floor(Math.abs(c)/100)+','+String(Math.abs(c)%100).padStart(2,'0')+' $';
-const kosz=()=>[...RZ.values()].filter(r=>d.eq[r[0]]>0).map(r=>[...r.slice(0,2),d.eq[r[0]],r[2]]),zost=()=>SK.budzet-kosz().reduce((a,[,c,n])=>a+c*n,0),kiesz=()=>Math.max(0,Math.min(SK.reszta,zost()));
+const kosz=()=>[...RZ.values()].filter(r=>d.eq[r[0]]>0).map(r=>[...r.slice(0,2),d.eq[r[0]],r[2]]),zost=()=>SK.budzet-kosz().reduce((a,[,c,n])=>a+c*n,0),kiesz=()=>Math.max(0,zost());
 const poolE=()=>{const z=zost();return z<0?`Wydane o ${zl(-z)} za dużo. Oddaj coś.`:`Zostało ${zl(z)} z ${zl(SK.budzet)}`};
-const resztaT=()=>{const p=zost()-kiesz();return p>0?`Do kieszeni weźmiesz najwyżej ${zl(SK.reszta)}. Jeśli nic więcej nie kupisz, ${zl(p)} przepadnie.`:`Do kieszeni trafi ${zl(kiesz())}.`};
 const ileW=l=>l.reduce((a,r)=>a+num(d.eq[r[0]]),0),rzecz=([n,,s,o])=>(s>1?s+' × ':'')+n+(o?` (${o})`:'');
-const sklepOdswiez=()=>{const z=zost();$('pool').textContent=poolE();$('reszta').textContent=resztaT();document.querySelectorAll('.sh').forEach(e=>{const n=num(d.eq[e.dataset.r]);e.querySelector('b').textContent=n;e.classList.toggle('mam',n>0);const [m,p]=e.querySelectorAll('button');m.disabled=!n;p.disabled=RZ.get(e.dataset.r)[1]>z||n>=99});
+const sklepOdswiez=()=>{const z=zost();$('pool').textContent=poolE();document.querySelectorAll('.sh').forEach(e=>{const n=num(d.eq[e.dataset.r]);e.querySelector('b').textContent=n;e.classList.toggle('mam',n>0);const [m,p]=e.querySelectorAll('button');m.disabled=!n;p.disabled=RZ.get(e.dataset.r)[1]>z||n>=99});
  document.querySelectorAll('[data-dz]').forEach(e=>{const n=ileW(SK.dzialy[e.dataset.dz][1]);e.textContent=n?`w koszyku: ${n}`:''})};
 
 /* losowanie z listy: k10 dla krótkich list opisów, k100 dla imion */
@@ -97,7 +96,7 @@ hobby:()=>!full()?brak:`<p class="lead">To, czego badacz nauczył się poza prac
  <input id="q" value="${E(q)}" placeholder="Szukaj umiejętności" aria-label="Szukaj umiejętności"><div id="list">${hob()}</div>
  <section style="margin-top:22px"><h2>Dodaj własną odmianę</h2><div class="f"><select id="sk" aria-label="Rodzaj">${opt(Object.keys(CAT),spec.k)}</select><input id="sx" maxlength="40" value="${E(spec.t)}" placeholder="${SP[spec.k]}" aria-label="Jaka?"><button data-a="ex">Dodaj do listy</button></div></section>`,
 ideologia:opis('ideologia'),osoba:opis('osoba'),miejsce:opis('miejsce'),
-ekwipunek:()=>`<p class="lead">Masz ${zl(SK.budzet)} na zakupy. ${SK.darmo.length?'Za darmo dostajesz: '+E(SK.darmo.map(x=>x[0].toLowerCase()+x.slice(1)).join('; '))+'.':''}</p><div class="pool" id="pool"></div><p id="reszta" style="margin:8px 0 14px"></p>
+ekwipunek:()=>`<p class="lead">Masz ${zl(SK.budzet)} na zakupy. Czego nie wydasz, zostaje w kieszeni. ${SK.darmo.length?'Za darmo dostajesz: '+E(SK.darmo.map(x=>x[0].toLowerCase()+x.slice(1)).join('; '))+'.':''}</p><div class="pool" id="pool"></div>
  ${SK.dzialy.map(([t,l],i)=>`<details><summary>${E(t)}<small data-dz="${i}"></small></summary>${l.map(([n,c,o])=>`<div class="sh" data-r="${E(n)}"><span>${E(n)}<small>${zl(c)}${o?`, ${E(o)}`:''}</small></span><button data-a="kup" data-k="${E(n)}" data-n="-1" aria-label="${E(n)}, oddaj">−</button><b></b><button data-a="kup" data-k="${E(n)}" data-n="1" aria-label="${E(n)}, kup">+</button></div>`).join('')}</details>`).join('')}`,
 gotowe(){const w=warn(),c=st(),x=der(),ok=d.imie.trim()&&O()&&full();return `<h2>${E(nazwa()||'Badacz bez imienia')}</h2><p>${E([d.plec,occN(),wiek()!=null&&`${wiek()} lat (ur. ${uro()})`].filter(Boolean).join(', '))}</p>
  ${w.length?`<div class="card" style="margin:14px 0"><b>Do uzupełnienia</b><ul>${w.map(([t,s])=>`<li><span>${E(t)}</span><button class="link" data-a="go" data-v="${s}">Popraw</button></li>`).join('')}</ul></div>`:''}
@@ -112,7 +111,7 @@ const occN=()=>O()?.wlasny?d.wlasny.trim()||'Własny zawód':d.occ,nazwa=()=>`${
 const uwaga=()=>{const u=d.ur,a=wiek();return u.r&&u.m&&u.d&&!urOk()?'Nie ma takiej daty.':a!=null&&(a<15||a>90)?'Badacz musi mieć od 15 do 90 lat.':''};
 const warn=()=>{const w=[];if(!d.plec)w.push(['Wybierz płeć.','plec']);if(!d.imie.trim())w.push(['Podaj imię.','imie']);if(!d.nazwisko.trim())w.push(['Podaj nazwisko.','imie']);if(wiek()==null||uwaga())w.push([uwaga()||'Podaj wiek i datę urodzenia.','wiek']);
  if(!O())w.push(['Wybierz zawód.','zawod']);else if(O().wlasny&&!d.wlasny.trim())w.push(['Podaj nazwę własnego zawodu.','zawod']);if(!full()){w.push(['Rozdaj wszystkie wartości cech.','cechy'])}else if(O()){if(O().c.some((_,i)=>!slotKey(i)))w.push(['Wybierz wszystkie umiejętności zawodowe.','umiejetnosci']);if(left('oz'))w.push(['Umiejętności zawodowe: '+poolT('oz').toLowerCase()+(left('oz')<0?'':'.'),'umiejetnosci'])}
- if(full()&&left('oi'))w.push(['Hobby: '+poolT('oi').toLowerCase()+(left('oi')<0?'':'.'),'hobby']);for(const f in LOS)if(!d[f].w)w.push([`Wybierz: ${LOS[f][0].toLowerCase()}.`,f]);if(zost()<0)w.push([poolE(),'ekwipunek']);else if(!kosz().length)w.push(['Zrób zakupy.','ekwipunek']);return w};
+ if(full()&&left('oi'))w.push(['Hobby: '+poolT('oi').toLowerCase()+(left('oi')<0?'':'.'),'hobby']);for(const f in LOS)if(!d[f].w)w.push([`Wybierz: ${LOS[f][0].toLowerCase()}.`,f]);if(zost()<0)w.push([poolE(),'ekwipunek']);return w};
 function out(){const c=st(),w=warn(),op=f=>[d[f].w,(d[f].t||'').trim()].filter(Boolean).join('. ');
  const b={id:d.id,name:nazwa(),player:d.player.trim(),sex:d.plec,born:uro(),age:wiek()||0,occ:occN(),ch:c,...der(),luck:d.luck,skills:[...allKeys().filter(k=>!(k in BRON)||num(d.oz[k])+num(d.oi[k])).map(k=>[k,val(k),num(d.oz[k])+num(d.oi[k])>0?1:0]),['Majętność',0,0]],story:{ulica:d.ulica,wiara:op('ideologia'),ktos:op('osoba'),miejsce:op('miejsce')},items:[...SK.darmo,...kosz().map(rzecz)].join('\n'),cash:kiesz(),how:w.length?'Do uzupełnienia: '+w.map(y=>y[0]).join(' '):''};
  const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(b))));

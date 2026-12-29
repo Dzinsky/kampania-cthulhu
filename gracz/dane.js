@@ -51,12 +51,10 @@ window.DANE = {
   miejsce: ['Szkoła albo inne miejsce nauki', 'Rodzinne strony', 'Miejsce pierwszej miłości', 'Miejsce cichych rozmyślań', 'Miejsce spotkań towarzyskich', 'Miejsce związane z wiarą lub przekonaniami', 'Grób bliskiej osoby', 'Dom rodzinny', 'Miejsce najszczęśliwszych chwil', 'Miejsce pracy'],
 
   /* Sklep przy tworzeniu postaci. Kwoty w centach: 1000 to 10,00 $.
-     budzet i reszta są TYMCZASOWE, czekają na decyzję Strażnika.
-     reszta: tyle niewydanych pieniędzy najwyżej zostaje w kieszeni.
+     budzet jest TYMCZASOWY, czeka na decyzję Strażnika. Cała niewydana reszta zostaje badaczowi.
      dzialy: [nazwa działu, [[rzecz, cena, opis], ...]]. Ta sama nazwa w dwóch działach to jedna rzecz. */
   sklep: {
     budzet: 1000,
-    reszta: 200,
     darmo: ['Znoszone ubranie, buty i czapka', 'Mydło', 'Szczoteczka do zębów', 'Blaszany kubek i łyżka', 'Worek na plecy'],
     dzialy: [
       ['Ubrania (używane)', [['Wełniany kaszkiet', 40], ['Płaszcz przeciwdeszczowy', 200], ['Skórzane buty robocze', 250], ['Ciepły płaszcz', 500]]],
