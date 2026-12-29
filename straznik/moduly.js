@@ -140,9 +140,9 @@ window.MODULY = {
     }
     function rozlicz() {
       const s = open(); if (!s) return '<p>Żadna sesja nie trwa.</p>';
-      return `<p>Policzcie papierowe pieniądze i wpisz, ile każdy ma przy sobie. Puste pole zostawia kwotę z karty bez zmian.</p><form data-f="rozlicz">${grajacy().map(b => { const z = suma(zakupyS(s.id, b.id));
-        return `<div class="gotowka"><label for="g-${E(b.id)}">${E(pelne(b))}<small class="soft" style="display:block;font-weight:500">Na karcie ${zl(reka(b.id))}${z ? `, zakupy za ${zl(z)}` : ''}</small></label><input id="g-${E(b.id)}" data-d value="${E(D['g-' + b.id])}" inputmode="decimal" autocomplete="off" placeholder="${zl(reka(b.id) - z).replace(' $', '')}"></div>`; }).join('')}
-        <p class="soft" style="margin:10px 0">Szara liczba to podpowiedź: kwota z karty minus zakupy ze sklepu.</p><button class="main">Zapisz i zakończ sesję</button> <button type="button" class="link" data-a="bezRozl" data-v="${E(s.id)}">Zakończ bez rozliczenia</button></form>`;
+      return `<p>Policzcie papierowe pieniądze i wpisz, ile każdy ma przy sobie. Puste pole zostawia kwotę z karty bez zmian.</p><form data-f="rozlicz">${grajacy().map(b => { const z = suma(zakupyS(s.id, b.id).filter(z => !z.pob));
+        return `<div class="gotowka"><label for="g-${E(b.id)}">${E(pelne(b))}<small class="soft" style="display:block;font-weight:500">Na karcie ${zl(reka(b.id))}${z ? `, niezapłacone zakupy za ${zl(z)}` : ''}</small></label><input id="g-${E(b.id)}" data-d value="${E(D['g-' + b.id])}" inputmode="decimal" autocomplete="off" placeholder="${zl(reka(b.id) - z).replace(' $', '')}"></div>`; }).join('')}
+        <p class="soft" style="margin:10px 0">Szara liczba to podpowiedź: kwota z karty minus zakupy, za które sklep nie pobrał pieniędzy.</p><button class="main">Zapisz i zakończ sesję</button> <button type="button" class="link" data-a="bezRozl" data-v="${E(s.id)}">Zakończ bez rozliczenia</button></form>`;
     }
 
     /* ---------- walka ---------- */
@@ -346,6 +346,7 @@ window.MODULY = {
     }
     /* ---------- koszyk: osobny dla każdego gracza, przetrwa odświeżenie strony ---------- */
     try { W.kosz = JSON.parse(localStorage['straznik-kosz'] || '{}'); } catch { W.kosz = {}; }
+    for (const id in W.kosz) W.kosz[id] = W.kosz[id].map(({ c0, ...x }) => c0 == null ? x : { ...x, c: c0 }); /* koszyk z wyzerowanymi cenami ze starszej wersji */
     const kosz = () => W.kosz[klient()] || [], ustawK = (id, l) => { l.length ? W.kosz[id] = l : delete W.kosz[id]; try { localStorage['straznik-kosz'] = JSON.stringify(W.kosz); } catch {} };
     const wKoszu = id => kosz().filter(x => x.id === id).reduce((a, x) => a + (parseInt(x.ile) || 0), 0);
     /* Wiersz zakupu: nazwa, liczba i cena jako tekst do poprawienia, obok to, co rzecz ma zachować po zmianie nazwy (statystyki, kaliber, naboje w zestawie). */
@@ -356,27 +357,31 @@ window.MODULY = {
     const kwotaK = x => { const c = kwota(x.c), i = parseInt(x.ile); return c == null || !(i > 0) ? null : x.pk ? Math.round(c * i / x.pk) : c * i; };
     const sumaK = l => l.reduce((a, x) => a + (kwotaK(x) || 0), 0);
     const ileR = l => `${l.length} ${l.length === 1 ? 'pozycja' : l.length % 10 > 1 && l.length % 10 < 5 && !(l.length % 100 > 11 && l.length % 100 < 15) ? 'pozycje' : 'pozycji'}`;
+    /* Pieniądze są zwykle papierowe, więc sklep pobiera je z karty tylko po włączeniu przełącznika (W.pob, do odświeżenia strony). */
+    const stanP = (id, s) => { if (!W.pob) return 'Pieniądze na karcie zostają bez zmian.'; if (!S.badacze.has(id)) return ''; const po = reka(id) - s; return po < 0 ? `<b class="neg">Brakuje ${zl(-po)}.</b> Na karcie ${zl(reka(id))}.` : `Na karcie ${zl(reka(id))}, zostanie ${zl(po)}.`; };
+    const pokazP = (id, s) => { const q = document.getElementById('stanp'); if (q) q.innerHTML = stanP(id, s); };
+    const sumaP = () => kwotaK({ ...W.poj, ile: D.ki, c: D.kc }) || 0;
     const tloO = '<div class="tlo" data-a="zamknijP" role="presentation"></div>';
     function oknoP() {
       const x = W.poj, g = grajacy(); if (!x) return '';
       return `${tloO}<form class="okno" role="dialog" aria-modal="true" aria-label="Dodaj: ${E(x.n)}" data-f="kupF"><h2>${E(x.n)}</h2>
         ${x.kosz ? `<p class="soft">Do koszyka: ${E(S.badacze.get(klient())?.name)}</p>` : `<div><p>Dla kogo?</p><div class="chipy" style="margin-bottom:0">${g.map(b => guzik('dla', b.id, E(b.name), `type="button" aria-pressed="${W.dla === b.id}"`)).join('') || '<span class="soft">Nie ma badaczy przy stole.</span>'}</div></div>`}
         <div class="two">${pole('kc', x.pk ? `Cena za ${x.pk} szt., $` : 'Cena za sztukę, $', 'inputmode="decimal"')}${pole('ki', x.pk ? 'Ile naboi' : 'Ile sztuk', 'inputmode="numeric" maxlength="4"')}</div>${pole('kn', 'Nazwa na karcie', 'maxlength="120"')}
+        ${x.kosz ? '' : `<p class="soft" id="stanp" role="status">${stanP(W.dla, sumaP())}</p>`}
         <div class="two"><button type="button" data-a="zamknijP">Anuluj</button><button class="main">${x.kosz ? 'Do koszyka' : 'Dodaj'}</button></div>${x.id && !x.kosz ? '<button type="button" class="link" data-a="cenaNaStale">Zapisz tę cenę w cenniku</button>' : ''}</form>`;
     }
     function oknoK(kto) {
       const l = kosz(); if (!W.koniecK || !kto || !l.length) return '';
       return `${tloO}<form class="okno" role="dialog" aria-modal="true" aria-label="Podsumowanie zakupów" data-f="koszyk"><h2>Zakupy: ${E(S.badacze.get(kto).name)}</h2>
         <div class="rach"><span class="soft">Nazwa</span><span class="soft">Szt.</span><span class="soft">Cena, $</span><span></span>${l.map((x, i) => `<div><textarea rows="1" maxlength="120" data-ks="${i}|n" aria-label="Nazwa, pozycja ${i + 1}">${E(x.n)}</textarea>${x.pk ? `<small class="soft">cena za ${x.pk} szt.</small>` : ''}${x.dod.length ? `<small class="soft">w zestawie ${E(x.dod.join(', '))}</small>` : ''}</div><input data-ks="${i}|ile" value="${E(x.ile)}" inputmode="numeric" maxlength="4" aria-label="Sztuki, pozycja ${i + 1}"><input data-ks="${i}|c" value="${E(x.c)}" inputmode="decimal" maxlength="9" aria-label="Cena za sztukę, pozycja ${i + 1}">${guzik('zK', i, '✕', `type="button" class="x" aria-label="Usuń z koszyka: ${E(x.n)}"`)}`).join('')}</div>
-        ${guzik('zeroC', '', l.some(x => x.c0 != null) ? 'Przywróć ceny' : 'Wyzeruj ceny', 'type="button"')}
-        <p class="razem">Do zapłaty: <b id="sumak">${zl(sumaK(l))}</b><small>Aplikacja nie odejmie tego z karty gracza.</small></p>
+        <p class="razem">Do zapłaty: <b id="sumak">${zl(sumaK(l))}</b><small id="stanp" role="status">${stanP(kto, sumaK(l))}</small></p>
         <div class="two"><button type="button" data-a="zamknijP">Wróć</button><button class="main">Zatwierdź</button></div></form>`;
     }
     function sklep() {
       const g = grajacy(), kto = klient(), s = open(), z = kto ? zakupyS(s?.id || '', kto) : [], l = kosz();
-      return `<div class="chipy"><button data-a="klient" data-v="" aria-pressed="${!kto}">Pojedynczo</button>${g.map(b => `<button data-a="klient" data-v="${E(b.id)}" aria-pressed="${kto === b.id}">${E(b.name)}${W.kosz[b.id] ? ` (${W.kosz[b.id].length})` : ''}</button>`).join('')}</div>
+      return `<label class="tick"><input type="checkbox" data-a="pob" ${W.pob ? 'checked' : ''}>Pobieraj pieniądze</label><div class="chipy"><button data-a="klient" data-v="" aria-pressed="${!kto}">Pojedynczo</button>${g.map(b => `<button data-a="klient" data-v="${E(b.id)}" aria-pressed="${kto === b.id}">${E(b.name)}${W.kosz[b.id] ? ` (${W.kosz[b.id].length})` : ''}</button>`).join('')}</div>
         ${kto ? `<p>Na karcie: <b>${zl(reka(kto))}</b>. ${s ? 'Zakupy w tej sesji' : 'Zakupy poza sesją'}: <b>${zl(suma(z))}</b>.</p>` : ''}
-        <p class="soft">${kto ? 'Po „Dodaj” poprawisz nazwę, liczbę i cenę. „Zakończ” pokaże cały koszyk.' : 'Po „Dodaj” wybierzesz cenę i gracza. Żeby zrobić większe zakupy, wybierz gracza powyżej.'} Gotówka na karcie się nie zmienia.</p>
+        <p class="soft">${kto ? 'Po „Dodaj” poprawisz nazwę, liczbę i cenę. „Zakończ” pokaże cały koszyk.' : 'Po „Dodaj” wybierzesz cenę i gracza. Żeby zrobić większe zakupy, wybierz gracza powyżej.'} ${W.pob ? 'Zapłata zejdzie z gotówki na karcie.' : 'Gotówka na karcie się nie zmienia.'}</p>
         <div class="row" style="flex-wrap:nowrap;margin-top:12px"><div style="flex:1">${szukaj('Szukaj w cenniku')}</div><label style="width:120px">Ceny w %<input id="proc" data-d inputmode="numeric" maxlength="4" value="${E(D.proc ?? '100')}"></label></div>
         ${W.wsp || cennik().some(p => p.e === 'w') ? przW() : ''}${polki(false)}<section style="border:0"><h2>Spoza cennika</h2><form class="pay" data-f="spozaC" style="grid-template-columns:1fr 100px">${val('on', 'Nazwa', 'maxlength="120"')}${val('oc', 'Cena', 'inputmode="decimal"')}<label class="tick" style="grid-column:1/-1"><input type="checkbox" id="oz" data-d ${D.oz ? 'checked' : ''}>Zapisz też w cenniku</label><button class="main" style="grid-column:1/-1">${kto ? 'Dodaj do koszyka' : 'Dodaj'}</button></form></section>
         ${l.length ? `<div class="kosz"><span>Koszyk: ${ileR(l)}<b>${zl(sumaK(l))}</b></span>${guzik('koniecK', '', 'Zakończ', 'class="main" id="koniecK"')}</div>` : ''}${oknoP()}${oknoK(kto)}`;
@@ -391,18 +396,20 @@ window.MODULY = {
     function sprzedaj(id, l, cofnij) {
       const b = S.badacze.get(id), czysc = t => String(t || '').replace(/[[\]|]/g, '').replace(/\s+/g, ' ').trim(); if (!b) { toast('Wybierz, dla kogo.'); return false; }
       for (const x of l) { const n = czysc(x.n), i = parseInt(x.ile); if (!n) { toast('Wpisz nazwę.'); return false; } if (!(i > 0)) { toast(`${n}: wpisz liczbę sztuk.`); return false; } if (kwota(x.c) == null) { toast(`${n}: wpisz cenę, np. 1,50.`); return false; } }
+      const razem = sumaK(l), pob = W.pob && razem > 0; if (pob && razem > reka(id)) { toast(`${b.name}: brakuje ${zl(razem - reka(id))}.`); return false; }
       const byl = b.items || '', w = msc(byl), rzeczy = l.some(x => !x.u), wpisy = []; let po = byl;
       for (const x of l) {
         const n = czysc(x.n), ile = parseInt(x.ile);
         /* Naboje pod własną nazwą zachowują kaliber w nawiasie, broń dostaje statystyki za nazwą. */
         const nz = x.am && n.toLowerCase() !== x.am.toLowerCase() ? `${n} (${x.am})` : n;
         if (!x.u) { const [m, t] = szt(nz); doloz(w[0].l, m * ile, x.b && !window.DANE?.bron?.[t] ? t + ' | ' + x.b : t); x.dod.forEach(d => { const [m, t] = szt(d); doloz(w[0].l, m * ile, t); }); }
-        wpisy.push(add('zakupy', { b: id, s: open()?.id || '', n: duza(nz), ile, c: kwotaK(x) }));
+        wpisy.push(add('zakupy', { b: id, s: open()?.id || '', n: duza(nz), ile, c: kwotaK(x), ...(pob ? { pob: true } : {}) }));
       }
       if (rzeczy) { po = zloz(msc(zloz(w))); edit('badacze', id, { items: po }); }
-      toast(`${b.name}: ${l.length === 1 ? ileT(parseInt(l[0].ile), czysc(l[0].n)) : ileR(l)}, ${zl(sumaK(l))}`, 'Cofnij', () => {
+      const wyd = pob && add('kasa', { b: id, s: open()?.id || '', c: -razem, w: 'Zakupy: ' + l.map(x => czysc(x.n)).join(', ').slice(0, 120) });
+      toast(`${b.name}: ${l.length === 1 ? ileT(parseInt(l[0].ile), czysc(l[0].n)) : ileR(l)}, ${zl(razem)}${pob ? ' z karty' : ''}`, 'Cofnij', () => {
         const t = S.badacze.get(id); if (rzeczy && t && (t.items || '') !== po) return toast('Ekwipunek zdążył się zmienić. Popraw go na karcie.');
-        if (rzeczy && t) edit('badacze', id, { items: byl }); wpisy.forEach(z => save('zakupy', z, null)); cofnij?.(); draw();
+        if (rzeczy && t) edit('badacze', id, { items: byl }); wpisy.forEach(z => save('zakupy', z, null)); if (wyd) save('kasa', wyd, null); cofnij?.(); draw();
       });
       return true;
     }
@@ -550,9 +557,8 @@ window.MODULY = {
       /* sklep i ceny */
       klient(v) { W.kto = v; }, dzial(v) { W.dzial = W.dzial === v ? '' : v; },
       zamknijP() { W.poj = null; W.koniecK = false; }, dla(v) { W.dla = v; }, koniecK() { W.koniecK = true; },
+      pob() { W.pob = !W.pob; },
       doK(v) { const p = cennik().find(p => p.id === v); if (p && klient()) otworzP({ ...wierszK(p), kosz: true }); },
-      /* Płacą papierowymi pieniędzmi, więc ceny można wyzerować jednym dotknięciem i wrócić do poprzednich. */
-      zeroC() { const l = kosz(), po = l.some(x => x.c0 != null); ustawK(klient(), l.map(({ c0, ...x }) => po ? { ...x, c: c0 ?? x.c } : { ...x, c: '0,00', c0: x.c })); },
       zK(v) { ustawK(klient(), kosz().filter((_, i) => i !== +v)); if (!kosz().length) W.koniecK = false; },
       poz(v) { const p = cennik().find(p => p.id === v); if (!p) return; if (route() === 'sklep') return otworzP(wierszK(p)); D.poz = D.poz === v ? '' : v; Object.assign(D, { cn: p.n, cc: naPole(p.c), ck: p.k, co: p.o }); if (p.b) polaB(p.b).forEach((x, i) => { D['cb' + i] = x; }); },
       wsp() { W.wsp = !W.wsp; },
@@ -593,7 +599,7 @@ window.MODULY = {
       kupF() {
         if (W.poj?.kosz) {
           const { kosz: _, ...p } = W.poj, x = { ...p, n: (D.kn || '').trim(), ile: (D.ki || '').trim(), c: (D.kc || '').trim() }, id = klient(), l = [...kosz()], blad = !x.n ? 'Wpisz nazwę.' : !(parseInt(x.ile) > 0) ? 'Wpisz liczbę sztuk.' : kwota(x.c) == null ? 'Wpisz cenę, np. 1,50 albo 0.' : ''; if (blad) return toast(blad);
-          const i = l.findIndex(q => q.id && q.id === x.id && q.n === x.n && (q.c0 ?? q.c) === x.c); i < 0 ? l.push(x) : l[i] = { ...l[i], ile: String(Math.min(9999, (parseInt(l[i].ile) || 0) + parseInt(x.ile))) };
+          const i = l.findIndex(q => q.id && q.id === x.id && q.n === x.n && q.c === x.c); i < 0 ? l.push(x) : l[i] = { ...l[i], ile: String(Math.min(9999, (parseInt(l[i].ile) || 0) + parseInt(x.ile))) };
           ustawK(id, l); W.poj = null; return;
         }
         if (W.poj && sprzedaj(W.dla, [{ ...W.poj, n: D.kn, ile: D.ki, c: D.kc }])) W.poj = null;
@@ -606,7 +612,8 @@ window.MODULY = {
     };
 
     document.addEventListener('input', e => {
-      if (e.target.dataset.ks) { const [i, f] = roz(e.target.dataset.ks), l = kosz().map((x, j) => j === +i ? { ...x, [f]: e.target.value } : x); ustawK(klient(), l); const q = document.getElementById('sumak'); if (q) q.textContent = zl(sumaK(l)); return; }
+      if (W.poj && /^k[ci]$/.test(e.target.id)) { D[e.target.id] = e.target.value; if (!W.poj.kosz) pokazP(W.dla, sumaP()); return; }
+      if (e.target.dataset.ks) { const [i, f] = roz(e.target.dataset.ks), l = kosz().map((x, j) => j === +i ? { ...x, [f]: e.target.value } : x); ustawK(klient(), l); const q = document.getElementById('sumak'); if (q) q.textContent = zl(sumaK(l)); pokazP(klient(), sumaK(l)); return; }
       const d = e.target.dataset, v = e.target.value;
       if ('szukaj' in d) return po();
       if (d.pole) {
