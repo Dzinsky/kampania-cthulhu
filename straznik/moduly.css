@@ -17,17 +17,24 @@ nav a{padding:11px 2px;font-size:clamp(14px,4vw,17px)}
 .pola{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;max-width:900px}
 .atak{display:grid;grid-template-columns:1fr 64px 1fr 44px;gap:6px;margin-bottom:8px}.atak button{padding:0}
 .lista-ucz{display:grid;gap:10px;margin-top:14px}
-.ucz{background:var(--card);border-radius:5px;padding:10px 12px;border-left:6px solid transparent}
-.ucz.teraz{border-left-color:var(--red);outline:2px solid var(--red)}
+.ucz{background:var(--card);border-radius:5px;padding:10px 12px;border-left:10px solid var(--kto)}
+/* Kolory stron wybrał Paweł. */
+.gracz{--kto:#1c4f8a}.sprzym{--kto:#2f6b2c}.wrog{--kto:var(--red)}.znak.str{background:var(--kto);color:#fff}.ucz .kto{color:var(--kto)}
+.ucz.teraz{outline:4px solid var(--kto)}
 .ucz.poza{opacity:.65}
-.ucz .gora{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center}
-.ucz .gora input{text-align:center;padding:6px 2px;font-weight:700}
+.ucz .gora{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center}
+.ucz .zr{min-width:0;padding:4px 2px;font-size:22px;font-weight:700;line-height:1.1;border-color:var(--kto);color:var(--kto)}.zr small{display:block;font-size:12px;font-weight:600;margin-top:2px}
+.ucz .zr[aria-pressed=true]{background:var(--kto);color:#fff}
+.poziomy{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.poziomy button{padding:4px 2px;font-size:14px;min-width:0}
+.poziomy button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.inic{margin-top:8px}.inic .row{font-size:15px;color:var(--soft)}
+.wynik{display:grid;gap:8px}.wynik p{margin:0}
 .ucz .kto{border:0;text-align:left;padding:4px 0;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
 .ucz .kto small{display:block;font-size:14px;color:var(--soft);font-weight:500}
 .ucz .pw{font-size:22px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ucz .wiecej{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:grid;gap:10px}
 .rzad{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rzad input{width:110px;flex:none}
-.znak{display:inline-block;background:var(--red);color:var(--on);border-radius:4px;padding:1px 8px;font-size:14px;font-weight:600;margin:4px 6px 0 0}
+.znak{display:inline-block;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 8px;font-size:14px;font-weight:600;margin:4px 6px 0 0}
 .pasek{position:sticky;top:0;z-index:1;background:var(--bg);padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}
 .pasek b{font-size:22px}
 .wynik{background:var(--in);padding:8px 10px;border-radius:5px}
