@@ -74,3 +74,15 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 .premia{border-left:5px solid var(--red);background:var(--in);padding:8px 10px;margin:8px 0;border-radius:3px}
 .razem small{display:block;font-size:14px;color:var(--soft)}
 #toast{z-index:30} /* nad okienkami */
+
+/* przełącznik: poza sesją albo w sesji */
+#widoki{display:flex;border:2px solid var(--ink);border-radius:5px;overflow:hidden;margin:12px 16px 0}#widoki[hidden]{display:none}
+#widoki a{flex:1;text-align:center;color:var(--ink);text-decoration:none;font-weight:600;padding:9px 6px}#widoki a[aria-current]{background:var(--ink);color:var(--bg)}
+/* scenariusz i ekran sesji */
+.akt{border-top:3px solid var(--ink)}.akt h2 small{font:500 16px/1 Barlow,sans-serif}.strz{display:flex;flex:none}.not{white-space:pre-wrap;max-width:68ch;margin:6px 0 10px}
+.wyd{background:var(--card);border-radius:5px;margin:8px 0;overflow:hidden}.wyd .tyt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;border-radius:0;text-align:left;font-size:18px;min-height:52px;padding:6px 14px}.wyd .tyt small{font-weight:500;color:var(--soft);flex:none}.wyd .tyt[aria-expanded=true]{background:var(--ink);color:var(--bg)}.wyd .tyt[aria-expanded=true] small{color:inherit}
+.wyd .tick{padding:4px 14px;font-weight:600;font-size:18px}.wyd .sr{padding:4px 14px 14px;display:grid;gap:10px}.wyd .sr>*{margin:0}.wyd.zr{opacity:.65}.wyd.zr .tick span{text-decoration:line-through}.wyd .sr>button{justify-self:start}
+.zbazy{border-top:2px solid var(--line);padding-top:10px}.wyd .zbazy [data-gr],.wyd .zbazy .ed{background:var(--bg)}
+.sklad{display:flex;flex-wrap:wrap;gap:8px}.sklad a{color:inherit;text-decoration:none;background:var(--card);border-left:6px solid #1c4f8a;border-radius:5px;padding:6px 10px;display:grid;font-size:14px;line-height:1.35}.sklad b{font-size:16px}
+/* cztery nazwy w dolnym pasku mieszczą się także na wąskim telefonie */
+#nav a{flex:1 1 auto;padding-left:6px;padding-right:6px}

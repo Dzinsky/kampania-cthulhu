@@ -10,7 +10,7 @@ window.MODULY = {
     const W = { sklad: null, kto: '', dzial: '', at: null, pw: '', san: '', otw: '', mies: '', dzien: '' };
     const idz = h => { location.hash = h; };
     const ustaw = (k, id, ch, wolno) => S[k].has(id) ? edit(k, id, ch, wolno) : save(k, id, ch, wolno);
-    /* Kopie zrobione na przygodę (pole przyg) mają własne karty, ale na listach bazy ich nie ma. */
+    /* Kopie zrobione na scenariusz (pole przyg) mają własne karty, ale na listach bazy ich nie ma. */
     const poNazwie = k => all(k).filter(o => !o.przyg).sort((a, z) => String(a.n || '').localeCompare(z.n || '', 'pl'));
     const badacze = () => all('badacze').sort((a, z) => !!z.stale - !!a.stale || String(a.name).localeCompare(z.name, 'pl'));
     /* W trakcie sesji wszystko dotyczy tylko osób przy stole. */
@@ -80,7 +80,7 @@ window.MODULY = {
     const STATUS = ['Żyje', 'Ranny', 'Zaginiony', 'Nie żyje'];
     /* Każde takie pole zapisuje się samo podczas pisania; ścieżka może wejść w listę, np. ataki.0.v */
     const poleB = (r, o, f, et, x = '') => `<label>${et}<input data-pole="${r}|${E(o.id)}|${f}" value="${E(f.split('.').reduce((a, q) => a?.[q], o))}" autocomplete="off" ${x}></label>`;
-    const tekstB = (r, o, f, et) => `<label>${et}<textarea data-pole="${r}|${E(o.id)}|${f}">${E(o[f])}</textarea></label>`;
+    const tekstB = (r, o, f, et) => `<label>${et}<textarea data-pole="${r}|${E(o.id)}|${f}">${E(f.split('.').reduce((a, q) => a?.[q], o))}</textarea></label>`;
     function listaKart(r) {
       const T = TYPY[r], l = poNazwie(r);
       return `<form class="pay" data-f="nowaKarta" data-r="${r}" style="grid-template-columns:1fr auto">${val('nk', T.ph, 'maxlength="80"')}<button class="main">${T.dodaj}</button></form>
@@ -100,7 +100,7 @@ window.MODULY = {
         ${(o.ataki || []).map((a, i) => `<div class="atak"><input data-pole="${r}|${E(id)}|ataki.${i}.n" value="${E(a.n)}" placeholder="Atak" aria-label="Nazwa ataku"><input data-pole="${r}|${E(id)}|ataki.${i}.v" value="${E(a.v)}" placeholder="%" aria-label="Szansa" ${n}><input data-pole="${r}|${E(id)}|ataki.${i}.o" value="${E(a.o)}" placeholder="1K6+MO" aria-label="Obrażenia">${guzik('usunAtak', [r, id, i].join('|'), '✕', 'aria-label="Usuń atak"')}</div>`).join('')}
         ${guzik('nowyAtak', r + '|' + id, 'Dodaj atak')}${bronPoz().length ? `<div class="rzad" style="margin-top:8px">${wyborB('brk')}${guzik('bronKarty', r + '|' + id, 'Dodaj tę broń')}</div>` : ''}<div style="max-width:900px;margin-top:12px">${poleB(r, o, 'ileAtakow', 'Ataki na rundę', 'maxlength="60"')}</div></section>
         <section><h2>Opis</h2><div class="pola">${tekstB(r, o, 'umiej', 'Umiejętności')}${T.teksty.map(([f, t]) => tekstB(r, o, f, t)).join('')}</div></section>
-        <section class="row" style="justify-content:flex-start">${guzik('kopiaKarty', r + '|' + id, 'Zrób kopię')}<button class="link neg" id="usunKarte" data-a="usunKarte" data-v="${r}|${E(id)}">${o.przyg ? 'Usuń z przygody' : 'Usuń z bazy'}</button></section>`;
+        <section class="row" style="justify-content:flex-start">${guzik('kopiaKarty', r + '|' + id, 'Zrób kopię')}<button class="link neg" id="usunKarte" data-a="usunKarte" data-v="${r}|${E(id)}">${o.przyg ? 'Usuń ze scenariusza' : 'Usuń z bazy'}</button></section>`;
     }
 
     /* ---------- tajne informacje o bohaterach ---------- */
@@ -127,16 +127,16 @@ window.MODULY = {
     /* ---------- sesja ---------- */
     function nowaSesja() {
       W.sklad ||= new Set(badacze().filter(b => b.stale).map(b => b.id));
-      return `<p>Zaznacz, kto dziś gra. Drużyna, walka i sklep pokażą tylko te postacie. Skład możesz zmienić w trakcie.</p>
-        <div class="chipy" style="flex-direction:column;align-items:stretch;max-width:520px">${badacze().map(b => `<button id="h-${E(b.id)}" data-a="zazn" data-v="${E(b.id)}" aria-pressed="${W.sklad.has(b.id)}" style="text-align:left">${W.sklad.has(b.id) ? '✓ ' : ''}${E(pelne(b))}<small style="display:block;font-weight:500">${E(b.player || 'Bez gracza')}</small></button>`).join('') || '<p class="soft">Najpierw dodaj badaczy w Drużynie.</p>'}</div>
+      return `<p>Zaznacz, kto dziś gra. Karty, walka i sklep pokażą tylko te postacie. Skład możesz zmienić w trakcie.</p>
+        <div class="chipy" style="flex-direction:column;align-items:stretch;max-width:520px">${badacze().map(b => `<button id="h-${E(b.id)}" data-a="zazn" data-v="${E(b.id)}" aria-pressed="${W.sklad.has(b.id)}" style="text-align:left">${W.sklad.has(b.id) ? '✓ ' : ''}${E(pelne(b))}<small style="display:block;font-weight:500">${E(b.player || 'Bez gracza')}</small></button>`).join('') || '<p class="soft">Najpierw dodaj badaczy w Bazach.</p>'}</div>
+        ${plany().length ? `<p style="margin-top:14px">Co gracie?</p><div class="chipy">${plany().map(w => guzik('gramy', w.id, (w.gra ? '✓ ' : '') + E(w.n || 'Bez nazwy'), `aria-pressed="${!!w.gra}"`)).join('')}</div>` : ''}
         <button id="zacznij" class="main" data-a="zacznij">Zacznij sesję</button>`;
     }
     const zakupyS = (s, b) => all('zakupy').filter(z => z.s === s && (!b || z.b === b)).sort((a, z) => num(a.at) - num(z.at));
     const suma = l => l.reduce((a, z) => a + num(z.c), 0);
     function wSesji(s) {
       const z = zakupyS(s.id).filter(z => S.badacze.has(z.b)), w = all('walki').filter(w => w.s === s.id && w.stan === 'koniec');
-      const g = s.open && grana(), l = g ? kopie(g.id) : [];
-      return (g ? `<h3>Przygoda: <a href="#w-${E(g.id)}" style="color:inherit">${E(g.n || 'Bez nazwy')}</a></h3>${l.length ? `<p>${l.map(({ r, id, o }) => `<a href="#${r}-${E(id)}" style="color:inherit">${E(o.n)}</a>${padl(id) ? ' (pokonany)' : ''}`).join(', ')}</p>` : ''}` : '') + (z.length ? `<h3>Zakupy</h3><ul>${z.map(x => `<li><span>${E(ileT(num(x.ile) || 1, x.n))}<small>${E(S.badacze.get(x.b).name)}</small></span><b>${zl(num(x.c))}</b></li>`).join('')}</ul>` : '') + (w.length ? `<h3>Walki</h3><p>${w.map(x => `${E(x.n || 'Walka')} (rundy: ${num(x.runda)})`).join(', ')}</p>` : '');
+      return (z.length ? `<h3>Zakupy</h3><ul>${z.map(x => `<li><span>${E(ileT(num(x.ile) || 1, x.n))}<small>${E(S.badacze.get(x.b).name)}</small></span><b>${zl(num(x.c))}</b></li>`).join('')}</ul>` : '') + (w.length ? `<h3>Walki</h3><p>${w.map(x => `${E(x.n || 'Walka')} (rundy: ${num(x.runda)})`).join(', ')}</p>` : '');
     }
     function rozlicz() {
       const s = open(); if (!s) return '<p>Żadna sesja nie trwa.</p>';
@@ -181,10 +181,11 @@ window.MODULY = {
       const juz = ucz.filter(u => u.r === r && u.id === id).length;
       return Array.from({ length: ile }, (_, i) => ({ k: uid(), r, id, n: (o.n || 'Bez nazwy') + (juz + ile > 1 ? ' ' + (juz + i + 1) : ''), ini: num(o.ZR), los: Math.random(), hp: pwOf(o), hpM: pwOf(o) }));
     }
-    /* ---------- przygody: scenariusz (walki, stan plan) i jego przeciwnicy, każdy z własną kartą ---------- */
+    /* ---------- scenariusze (walki, stan plan): akty, w nich wydarzenia, a przeciwnicy to kopie z własną kartą ----------
+       w.akty = [{ id, n, o, wyd: [{ id, n, o, zr }] }], kopia ma pole wyd, gdy czeka na konkretne wydarzenie; bez niego jest pod ręką przez cały scenariusz. */
     const kopie = id => ['potwory', 'npc'].flatMap(r => all(r).filter(o => o.przyg === id).map(o => ({ r, id: o.id, ile: 0, o }))).sort((a, z) => String(a.o.n).localeCompare(String(z.o.n), 'pl', { numeric: true }));
     const grana = () => all('walki').find(w => w.stan === 'plan' && w.gra);
-    /* Kto jest pod ręką: wybrani z bazy i wszystkie kopie z przygody. */
+    /* Kto jest pod ręką: wybrani z bazy i wszystkie kopie ze scenariusza. */
     const skl = w => { const l = (w.sklad || []).filter(x => S[x.r]?.has(x.id)); return [...l, ...kopie(w.stan === 'plan' ? w.id : w.p || '-').filter(k => !l.some(x => x.r === k.r && x.id === k.id)).map(({ r, id, ile }) => ({ r, id, ile }))]; };
     const padl = id => all('walki').some(w => w.stan !== 'plan' && (w.ucz || []).some(u => u.id === id && num(u.hp) <= 0));
     const ileKogo = w => { const m = new Map(); skl(w).forEach(x => { const o = S[x.r].get(x.id), n = o.przyg ? S[x.r].get(o.wzor)?.n || o.n : o.n; m.set(n, (m.get(n) || 0) + (o.przyg ? 1 : num(x.ile))); }); return [...m].map(([n, i]) => `${i} × ${n}`).join(', '); };
@@ -201,17 +202,54 @@ window.MODULY = {
     }
     const STATY = [...CECHY, 'pw', 'mo', 'krzepa', 'unik', 'ataki'];
     const cechyP = o => [...['S', 'KON', 'BC', 'ZR'].filter(c => num(o[c])).map(c => `${c} ${num(o[c])}`), `Wytrz. ${pwOf(o)}`, `MO ${moOf(o)}`].join(', ');
-    function przygoda(w) {
-      const l = kopie(w.id), st = (w.sklad || []).filter(x => S[x.r]?.has(x.id)), baza = ['potwory', 'npc'].flatMap(r => poNazwie(r).map(o => ({ r, o })));
-      return `<div class="pola">${poleB('walki', w, 'n', 'Nazwa przygody', 'maxlength="80"')}</div>
-        <div class="chipy">${guzik('gramy', w.id, (w.gra ? '✓ ' : '') + 'Teraz gramy tę przygodę', `aria-pressed="${!!w.gra}"`)}</div><p class="soft">Przeciwnicy z granej przygody są pod ręką w każdej nowej walce.</p>
-        <section><h2>Przeciwnicy</h2>${l.map(({ r, id, o }) => `<div class="wiersz"><div><a href="#${r}-${E(id)}">${E(o.n || 'Bez nazwy')}</a><small>${E(cechyP(o))}${padl(id) ? '. Pokonany' : ''}</small></div>${S[r].has(o.wzor) ? guzik('losujK', `${r}|${id}`, 'Losuj', `aria-label="Losuj cechy od nowa: ${E(o.n)}"`) : ''}${guzik('usunK', `${r}|${id}`, '✕', `class="x" aria-label="Usuń z przygody: ${E(o.n)}"`)}</div>`).join('') || (st.length ? '' : '<p>Wybierz kogoś z bazy poniżej i podaj, ile kopii zrobić.</p>')}
-        ${l.length ? '<p class="soft" style="margin-top:8px">Dotknij nazwy, żeby zmienić kartę. Wzór w bazie zostaje bez zmian.</p>' : ''}
-        ${st.map(x => { const o = S[x.r].get(x.id), v = `${w.id}|${x.r}|${x.id}`; return `<div class="wiersz"><div>${num(x.ile)} × ${E(o.n)}<small>Prosto z bazy, wszyscy tacy sami</small></div>${guzik('osobne', v, 'Zrób osobne karty')}${guzik('bezP', v, '✕', `class="x" aria-label="Usuń z przygody: ${E(o.n)}"`)}</div>`; }).join('')}</section>
-        <section><h2>Dodaj z bazy</h2><label class="row" style="justify-content:flex-start;gap:10px;margin-bottom:10px"><input type="checkbox" data-a="rowne" ${W.rowne ? '' : 'checked'} style="width:24px;height:24px;min-height:0">Każda kopia trochę inna</label>${baza.length > 5 ? szukaj('Szukaj potwora albo NPC') : ''}
-        ${grupy(baza, x => x.r === 'npc' ? 'NPC' : x.o.kim || 'Inne', ({ r, o }) => { const k = `${r}|${o.id}`, otw = W.dod === k; return `<div data-nz="${E(o.n + ' ' + (o.kim || ''))}"><div class="wiersz"><div>${E(o.n)}<small>${r === 'npc' ? 'NPC, ' : ''}${opisP(o)}</small></div>${guzik('dod', k, 'Dodaj', `aria-expanded="${otw}" aria-label="Dodaj do przygody: ${E(o.n)}"`)}</div>${otw ? `<form class="ed" data-f="kopie" data-v="${E(w.id)}|${E(k)}">${pole('ilk', 'Ile kopii', 'inputmode="numeric" maxlength="2"')}<button class="main">Dodaj do przygody</button></form>` : ''}</div>`; }) || '<p class="soft">Baza jest pusta. <a href="#baza" style="color:inherit">Otwórz bazę</a></p>'}</section>
-        <section><h2>Notatki do przygody</h2><textarea data-pole="walki|${E(w.id)}|notatki" aria-label="Notatki do przygody">${E(w.notatki)}</textarea></section>
-        <div class="row" style="justify-content:flex-start">${guzik('zPlanu', w.id, 'Zacznij walkę', 'class="main" id="zplanu"')}${guzik('usunPrzyg', w.id, 'Usuń przygodę', 'class="link neg"')}</div>`;
+    const atakiP = o => (o.ataki || []).filter(a => a.n || a.o).map(a => `${a.n || 'Atak'}${num(a.v) ? ` ${num(a.v)}%` : ''}${a.o ? ` (${a.o})` : ''}`).join(', ');
+    const ileP = n => `${n} ${n === 1 ? 'przeciwnik' : 'przeciwników'}`;
+    const wWyd = (w, e) => kopie(w.id).filter(k => (k.o.wyd || '') === e);
+    const kopiaR = ({ r, id, o }) => `<div class="wiersz"><div><a href="#${r}-${E(id)}">${E(o.n || 'Bez nazwy')}</a><small>${E(cechyP(o))}${padl(id) ? '. Pokonany' : ''}</small></div>${S[r].has(o.wzor) ? guzik('losujK', `${r}|${id}`, 'Losuj', `aria-label="Losuj cechy od nowa: ${E(o.n)}"`) : ''}${guzik('usunK', `${r}|${id}`, '✕', `class="x" aria-label="Usuń ze scenariusza: ${E(o.n)}"`)}</div>`;
+    /* Wybór z bazy jest otwarty tylko w jednym miejscu naraz: przy wydarzeniu albo przy przeciwnikach ogólnych. */
+    function zBazy(w, e) {
+      if (W.baz !== (e || '-')) return guzik('baz', e || '-', 'Dodaj przeciwników', 'style="margin-top:10px"');
+      const baza = ['potwory', 'npc'].flatMap(r => poNazwie(r).map(o => ({ r, o })));
+      return `<div class="zbazy"><div class="row"><h3 style="margin:0">Dodaj z bazy</h3>${guzik('baz', e || '-', 'Zamknij')}</div><label class="tick"><input type="checkbox" data-a="rowne" ${W.rowne ? '' : 'checked'}>Każda kopia trochę inna</label>${baza.length > 5 ? szukaj('Szukaj potwora albo NPC') : ''}
+        ${grupy(baza, x => x.r === 'npc' ? 'NPC' : x.o.kim || 'Inne', ({ r, o }) => { const k = `${r}|${o.id}`, otw = W.dod === k; return `<div data-nz="${E(o.n + ' ' + (o.kim || ''))}"><div class="wiersz"><div>${E(o.n)}<small>${r === 'npc' ? 'NPC, ' : ''}${opisP(o)}</small></div>${guzik('dod', k, 'Dodaj', `aria-expanded="${otw}" aria-label="Dodaj do scenariusza: ${E(o.n)}"`)}</div>${otw ? `<form class="ed" data-f="kopie" data-v="${E(w.id)}|${E(k)}|${E(e)}">${pole('ilk', 'Ile kopii', 'inputmode="numeric" maxlength="2"')}<button class="main">Dodaj</button></form>` : ''}</div>`; }) || '<p class="soft">Baza jest pusta. <a href="#baza" style="color:inherit">Otwórz bazy</a></p>'}</div>`;
+    }
+    const strzalki = (a, v, co) => `${guzik(a, v + '|-1', '↑', `class="x" aria-label="${co}: wyżej"`)}${guzik(a, v + '|1', '↓', `class="x" aria-label="${co}: niżej"`)}`;
+    function scenariusz(w) {
+      const l = wWyd(w, ''), st = (w.sklad || []).filter(x => S[x.r]?.has(x.id)), akty = w.akty || [];
+      return `<div class="pola">${poleB('walki', w, 'n', 'Nazwa scenariusza', 'maxlength="80"')}</div><div class="chipy">${guzik('gramy', w.id, (w.gra ? '✓ ' : '') + 'Teraz gramy ten scenariusz', `aria-pressed="${!!w.gra}"`)}</div>
+        <div class="pola" style="grid-template-columns:1fr">${tekstB('walki', w, 'notatki', 'Krótkie notatki do całości')}</div>
+        ${akty.map((a, i) => `<section class="akt"><div class="row" style="flex-wrap:nowrap;align-items:end"><div style="flex:1">${poleB('walki', w, `akty.${i}.n`, `Akt ${i + 1}`, 'maxlength="80" placeholder="Nazwa aktu"')}</div><span class="strz">${strzalki('aktRuch', `${w.id}|${i}`, `Akt ${i + 1}`)}${guzik('usunAkt', `${w.id}|${i}`, '✕', `class="x" aria-label="Usuń akt ${i + 1}"`)}</span></div>
+          <div style="margin-top:8px">${tekstB('walki', w, `akty.${i}.o`, 'Notatki do aktu')}</div>
+          <h3>Wydarzenia</h3>${(a.wyd || []).map((e, j) => { const q = wWyd(w, e.id), otw = W.wyd === e.id, f = `akty.${i}.wyd.${j}`; return `<div class="wyd"><button class="tyt" data-a="wyd" data-v="${E(e.id)}" aria-expanded="${otw}"><span>${E(e.n || 'Bez nazwy')}</span>${q.length ? `<small>${ileP(q.length)}</small>` : ''}</button>${otw ? `<div class="sr">${poleB('walki', w, f + '.n', 'Co się dzieje', 'maxlength="120"')}${tekstB('walki', w, f + '.o', 'Notatki do wydarzenia')}
+            <h3>Przeciwnicy</h3>${q.map(kopiaR).join('') || '<p class="soft">Jeśli to ma być walka, przygotuj tu przeciwników.</p>'}${zBazy(w, e.id)}
+            <div class="row" style="justify-content:flex-start">${strzalki('wydRuch', `${w.id}|${e.id}`, 'Wydarzenie')}${guzik('usunWydS', `${w.id}|${e.id}`, 'Usuń wydarzenie', 'class="link neg"')}</div></div>` : ''}</div>`; }).join('')}
+          <form class="pay" data-f="noweWyd" data-v="${E(w.id)}|${i}" style="grid-template-columns:1fr auto">${val('nw' + i, 'Nowe wydarzenie', 'maxlength="120"')}<button>Dodaj</button></form></section>`).join('')}
+        <section>${guzik('nowyAkt', w.id, akty.length ? 'Dodaj kolejny akt' : 'Dodaj akt', 'id="nowyakt"')}</section>
+        <section><h2>Pod ręką przez cały czas</h2><p class="soft">Ci przeciwnicy nie należą do żadnego wydarzenia. W każdej walce dołączysz ich jednym dotknięciem.</p>${l.map(kopiaR).join('')}
+        ${st.map(x => { const o = S[x.r].get(x.id), v = `${w.id}|${x.r}|${x.id}`; return `<div class="wiersz"><div>${num(x.ile)} × ${E(o.n)}<small>Prosto z bazy, wszyscy tacy sami</small></div>${guzik('osobne', v, 'Zrób osobne karty')}${guzik('bezP', v, '✕', `class="x" aria-label="Usuń ze scenariusza: ${E(o.n)}"`)}</div>`; }).join('')}${zBazy(w, '')}</section>
+        <section>${guzik('usunPrzyg', w.id, 'Usuń scenariusz', 'class="link neg"')}</section>`;
+    }
+    const plany = () => all('walki').filter(w => w.stan === 'plan').sort((a, z) => !!z.gra - !!a.gra || num(z.at) - num(a.at));
+    const listaSc = () => `<form class="pay" data-f="scenariusz" style="grid-template-columns:1fr auto">${val('scn', 'Nazwa scenariusza', 'maxlength="80"')}<button class="main">Nowy scenariusz</button></form>
+      ${plany().map(w => { const e = (w.akty || []).flatMap(a => a.wyd || []); return `<div class="wiersz"><div><a href="#w-${E(w.id)}">${E(w.n || 'Bez nazwy')}</a><small>${w.gra ? '<b>Teraz gramy.</b> ' : ''}${E([w.akty?.length && `akty: ${w.akty.length}`, e.length && `wydarzenia: ${e.length}`, ileKogo(w)].filter(Boolean).join(', ') || 'Jeszcze pusty')}</small></div></div>`; }).join('') || '<p class="soft" style="margin-top:14px">Scenariusz dzielisz na akty i wydarzenia. Do wydarzenia możesz przygotować przeciwników, a na sesji zaczniesz z nimi walkę jednym dotknięciem.</p>'}`;
+
+    /* ---------- widok w sesji: grany scenariusz, a karty, walka i sklep są zawsze w pasku na dole ---------- */
+    function naSesji(w, a, e) {
+      const q = wWyd(w, e.id), f = all('walki').filter(x => x.wyd === e.id), tr = f.find(x => x.stan === 'trwa' || x.stan === 'start'), byla = f.some(x => x.stan === 'koniec');
+      return `<div class="wyd ${e.zr ? 'zr' : ''}"><label class="tick"><input type="checkbox" data-a="zrob" data-v="${E(w.id)}|${E(e.id)}" ${e.zr ? 'checked' : ''}><span>${E(e.n || 'Bez nazwy')}</span></label>${e.zr && !tr ? '' : `<div class="sr">${e.o ? `<p class="not">${E(e.o)}</p>` : ''}
+        ${q.map(({ r, id, o }) => `<div class="wiersz"><div><a href="#${r}-${E(id)}">${E(o.n)}</a><small>${E(cechyP(o))}${num(o.pancerz) ? `, pancerz ${num(o.pancerz)}` : ''}${padl(id) ? '. Pokonany' : ''}</small>${atakiP(o) ? `<small>${E(atakiP(o))}</small>` : ''}</div></div>`).join('')}
+        ${tr ? guzik('go', 'w-' + tr.id, 'Wróć do walki', 'class="main"') : q.length ? guzik('walkaW', `${w.id}|${e.id}`, byla ? 'Rozpocznij walkę jeszcze raz' : 'Rozpocznij walkę', byla ? '' : 'class="main"') : ''}</div>`}</div>`;
+    }
+    function sesja() {
+      const s = open(), tr = all('walki').filter(w => w.stan === 'trwa' || w.stan === 'start').sort((a, z) => num(z.at) - num(a.at)), trH = tr.filter(w => !s || !w.wyd).map(w => `<div class="sess row"><span><b>${E(w.n || 'Walka')}</b> <span class="soft">${w.stan === 'trwa' ? 'runda ' + num(w.runda) : 'ustawianie'}</span></span>${guzik('go', 'w-' + w.id, 'Wróć do walki', 'class="main"')}</div>`).join('');
+      if (!s) return `<p>Żadna sesja nie trwa. Gdy ją zaczniesz, znajdziesz tu grany scenariusz, karty graczy, walkę i sklep.</p><button id="start" class="main" data-a="nowa">Nowa sesja</button>${trH}<p style="margin-top:20px"><a href="#sesje" style="color:inherit">Poprzednie sesje</a></p>`;
+      const w = grana(), pl = plany(), l = w ? wWyd(w, '') : [];
+      return `<div class="sklad">${grajacy().map(b => `<a href="#b-${E(b.id)}"><b>${E(b.name)}</b><span>PW ${num(b.hp)}/${num(b.hpM)}</span><span>Poczyt. ${num(b.san)}</span></a>`).join('')}</div>${trH}
+        ${pl.length ? `<label style="margin-top:14px">Grany scenariusz<select data-gram><option value="">Bez scenariusza</option>${pl.map(x => `<option value="${E(x.id)}" ${x.gra ? 'selected' : ''}>${E(x.n || 'Bez nazwy')}</option>`).join('')}</select></label>` : '<p style="margin-top:14px">Nie masz jeszcze scenariusza. <a href="#scenariusze" style="color:inherit">Przygotuj scenariusz</a></p>'}
+        ${w ? `${w.notatki ? `<p class="not">${E(w.notatki)}</p>` : ''}${(w.akty || []).map((a, i) => { const e = a.wyd || [], z = e.filter(x => x.zr).length; return `<section class="akt"><h2>${E(a.n || `Akt ${i + 1}`)}${e.length ? ` <small class="soft">${z} z ${e.length}</small>` : ''}</h2>${a.o ? `<p class="not">${E(a.o)}</p>` : ''}${e.map(x => naSesji(w, a, x)).join('')}</section>`; }).join('')}
+        ${l.length ? `<section><h2>Pod ręką</h2><p>${l.map(({ r, id, o }) => `<a href="#${r}-${E(id)}" style="color:inherit">${E(o.n)}</a>${padl(id) ? ' (pokonany)' : ''}`).join(', ')}</p></section>` : ''}<p style="margin-top:14px"><a href="#w-${E(w.id)}" style="color:inherit">Popraw scenariusz</a></p>` : ''}
+        <section><h2>Notatki z sesji ${num(s.no)}</h2><textarea id="n-${E(s.id)}" data-sn="${E(s.id)}" aria-label="Co się wydarzyło">${E(s.note)}</textarea>
+        <div class="row" style="justify-content:flex-start;margin-top:12px">${guzik('rozlicz', '', 'Zakończ sesję', 'id="end"')}<a href="#kalendarz" style="color:inherit">Kalendarz</a><a href="#sesje" style="color:inherit">Poprzednie sesje</a></div></section>`;
     }
     const opisP = o => [num(o.pw) || wzorPW(o) ? `Wytrz. ${pwOf(o)}` : 'bez statystyk, Wytrz. 10', num(o.ZR) && `ZR ${num(o.ZR)}`, num(o.pancerz) && `pancerz ${num(o.pancerz)}`].filter(Boolean).join(', ');
     function przygotuj(w) {
@@ -219,10 +257,10 @@ window.MODULY = {
       return `<div class="pola">${poleB('walki', w, 'n', 'Nazwa walki', 'maxlength="80"')}</div>
         ${w.stan === 'start' ? `<section><h2>Kto walczy</h2><div class="chipy">${grajacy().map(b => `<button data-a="walczy" data-v="${E(w.id)}|${E(b.id)}" aria-pressed="${(w.gracze || []).includes(b.id)}">${(w.gracze || []).includes(b.id) ? '✓ ' : ''}${E(b.name)}</button>`).join('') || '<p class="soft">Nie ma badaczy przy stole.</p>'}</div></section>` : ''}
         <section><h2>Przeciwnicy pod ręką</h2><p class="soft">Liczba mówi, ilu zaczyna walkę. Reszta czeka i dołączysz ją jednym dotknięciem.</p>
-        ${sk.map(x => { const o = S[x.r].get(x.id), v = `${w.id}|${x.r}|${x.id}|`; if (o.przyg) return `<div class="wiersz"><div>${E(o.n)}<small>${opisP(o)}${padl(o.id || x.id) ? '. Pokonany wcześniej' : ''}</small></div>${guzik('ileP', v + (num(x.ile) ? '-1' : '1'), num(x.ile) ? '✓ Walczy' : 'Czeka', `aria-pressed="${!!num(x.ile)}" class="here" style="width:auto" aria-label="${E(o.n)}: ${num(x.ile) ? 'walczy' : 'czeka'}"`)}</div>`; return `<div class="wiersz"><div>${E(o.n)}<small>${opisP(o)}</small></div>${guzik('ileP', v + '-1', '−', `aria-label="${E(o.n)}, minus 1"`)}<b class="ile">${num(x.ile)}</b>${guzik('ileP', v + '1', '+', `aria-label="${E(o.n)}, plus 1"`)}${guzik('bezP', v, '✕', `class="x" aria-label="Usuń z walki: ${E(o.n)}"`)}</div>`; }).join('') || '<p style="margin-top:8px">Dodaj kogoś z bazy poniżej.</p>'}</section>
+        ${sk.map(x => { const o = S[x.r].get(x.id), v = `${w.id}|${x.r}|${x.id}|`; if (o.przyg) return `<div class="wiersz"><div><a href="#${x.r}-${E(x.id)}">${E(o.n)}</a><small>${E(cechyP(o))}${padl(x.id) ? '. Pokonany wcześniej' : ''}</small></div>${guzik('ileP', v + (num(x.ile) ? '-1' : '1'), num(x.ile) ? '✓ Walczy' : 'Czeka', `aria-pressed="${!!num(x.ile)}" class="here" style="width:auto" aria-label="${E(o.n)}: ${num(x.ile) ? 'walczy' : 'czeka'}"`)}</div>`; return `<div class="wiersz"><div>${E(o.n)}<small>${opisP(o)}</small></div>${guzik('ileP', v + '-1', '−', `aria-label="${E(o.n)}, minus 1"`)}<b class="ile">${num(x.ile)}</b>${guzik('ileP', v + '1', '+', `aria-label="${E(o.n)}, plus 1"`)}${guzik('bezP', v, '✕', `class="x" aria-label="Usuń z walki: ${E(o.n)}"`)}</div>`; }).join('') || '<p style="margin-top:8px">Dodaj kogoś z bazy poniżej.</p>'}</section>
+        <div class="row" style="justify-content:flex-start;margin-top:14px">${guzik('rusz', w.id, 'Rozpocznij walkę', 'class="main" id="rusz"')}${guzik('usunWalke', w.id, 'Porzuć', 'class="link neg"')}</div>
         <section><h2>Dodaj z bazy</h2>${reszta.length > 5 ? szukaj('Szukaj potwora albo NPC') : ''}${grupy(reszta, x => x.r === 'npc' ? 'NPC' : x.o.kim || 'Inne', ({ r, o }) => `<div class="wiersz" data-nz="${E(o.n + ' ' + (o.kim || ''))}"><div>${E(o.n)}<small>${r === 'npc' ? 'NPC, ' : ''}${opisP(o)}</small></div>${guzik('ileP', `${w.id}|${r}|${o.id}|1`, 'Dodaj')}</div>`) || '<p class="soft">Wszystko z bazy jest już na liście albo baza jest pusta. <a href="#baza" style="color:inherit">Otwórz bazę</a></p>'}</section>
-        <section><h2>Notatki do sceny</h2><textarea data-pole="walki|${E(w.id)}|notatki" aria-label="Notatki do sceny">${E(w.notatki)}</textarea></section>
-        <div class="row" style="justify-content:flex-start">${guzik('rusz', w.id, 'Rozpocznij walkę', 'class="main" id="rusz"')}${guzik('usunWalke', w.id, 'Porzuć', 'class="link neg"')}</div>`;
+        <section><h2>Notatki do sceny</h2><textarea data-pole="walki|${E(w.id)}|notatki" aria-label="Notatki do sceny">${E(w.notatki)}</textarea></section>`;
     }
     const UMW = /^(Unik|Walka wręcz|Broń palna|Rzucanie)/;
     /* ---------- przebieg ataku: atak, cel, obrona, obrażenia (kolejność ustalił Paweł) ---------- */
@@ -302,11 +340,9 @@ window.MODULY = {
         <section><h2>Notatki do sceny</h2><textarea data-pole="walki|${E(w.id)}|notatki" aria-label="Notatki do sceny">${E(w.notatki)}</textarea></section>`;
     }
     function listaWalk() {
-      const l = all('walki').sort((a, z) => num(z.at) - num(a.at)), tr = l.filter(w => w.stan === 'trwa' || w.stan === 'start'), pl = l.filter(w => w.stan === 'plan'), ko = l.filter(w => w.stan === 'koniec');
+      const l = all('walki').sort((a, z) => num(z.at) - num(a.at)), tr = l.filter(w => w.stan === 'trwa' || w.stan === 'start'), ko = l.filter(w => w.stan === 'koniec');
       return `${tr.map(w => `<div class="sess"><div class="row"><h2 style="margin:0">${E(w.n || 'Walka')}</h2><span class="soft">${w.stan === 'trwa' ? 'Runda ' + num(w.runda) : 'Ustawianie'}</span></div>${guzik('go', 'w-' + w.id, w.stan === 'trwa' ? 'Wróć do walki' : 'Dokończ ustawianie', 'class="main" style="margin-top:10px"')}</div>`).join('')}
         <section style="border:0"><button class="main" id="nowaw" data-a="nowaWalka">Nowa walka</button></section>
-        <section><h2>Przygody</h2><form class="pay" data-f="scenariusz" style="grid-template-columns:1fr auto">${val('scn', 'Nazwa przygody', 'maxlength="80"')}<button>Przygotuj przygodę</button></form>
-        ${pl.sort((a, z) => !!z.gra - !!a.gra).map(w => `<div class="wiersz"><div><a href="#w-${E(w.id)}">${E(w.n || 'Bez nazwy')}</a><small>${w.gra ? '<b>Teraz gramy.</b> ' : ''}${E(ileKogo(w) || 'Jeszcze bez przeciwników')}</small></div>${guzik('zPlanu', w.id, 'Zacznij walkę')}</div>`).join('') || '<p class="soft">Przed sesją przygotujesz tu przeciwników, którzy będą pod ręką w walce.</p>'}</section>
         ${ko.length ? `<section><h2>Zakończone</h2>${ko.slice(0, 20).map(w => `<div class="wiersz"><div>${E(w.n || 'Walka')}<small>Rundy: ${num(w.runda)}</small></div>${guzik('usunWalke', w.id, '✕', 'class="x" aria-label="Usuń walkę"')}</div>`).join('')}</section>` : ''}`;
     }
     function rana(w, u, ile, bez) {
@@ -435,19 +471,35 @@ window.MODULY = {
     }
 
     /* ---------- widoki ---------- */
-    const baza = () => `<div class="kafle">${[['bohaterowie', 'Bohaterowie', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'karty postaci i notatki', poNazwie('npc').length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Ceny', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'wydarzenia w świecie gry', wydarzenia().length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
+    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'karty postaci i notatki', poNazwie('npc').length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'wydarzenia w świecie gry', wydarzenia().length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
+    /* Dwa widoki tych samych danych: poza sesją (bazy b, scenariusze c) i w sesji (s). Karta zostaje w tym widoku, z którego się ją otworzyło. */
+    const czescR = r => /^(sesj|rozlicz|nowa$|walk|sklep)/.test(r) ? 's' : r.startsWith('w-') ? (walka(r.slice(2))?.stan === 'plan' ? 'c' : 's') : r === 'scenariusze' ? 'c' : /^(baza|ceny|bronie|bohaterowie|npc|potwory)$/.test(r) ? 'b' : W.cz || (open() ? 's' : 'b');
+    /* „Wróć” z karty prowadzi tam, skąd się ją otworzyło: do sesji, walki albo scenariusza. */
+    const skad = inaczej => /^(sesja|walka|w-.+)$/.test(W.pop || '') ? W.pop : inaczej;
     function widok(r) {
+      if (r === route()) { if (r !== W.tr) { W.pop = W.tr; W.tr = r; } W.cz = czescR(r); }
       if (r !== 'sklep') { W.poj = null; W.koniecK = false; }
       const x = (t, h, hd = '') => ({ t, h, hd }), m = /^(npc|potwory|w)-(.+)$/.exec(r);
       if (m?.[1] === 'w') { const w = walka(m[2]); if (!w) return x('Walka', '<p>Tej walki już nie ma. <a href="#walki" style="color:inherit">Wróć do listy</a></p>');
-        return x(w.stan === 'plan' ? 'Przygoda' : w.n || 'Walka', w.stan === 'trwa' ? toczy(w) : w.stan === 'plan' ? przygoda(w) : w.stan === 'koniec' ? '<p>Ta walka się skończyła.</p>' : przygotuj(w), wroc('walki', 'Walki')); }
-      if (m) return x(S[m[1]].get(m[2])?.n || TYPY[m[1]].jeden, karta(m[1], m[2]), S.walki.has(S[m[1]].get(m[2])?.przyg) ? wroc('w-' + S[m[1]].get(m[2]).przyg, 'Przygoda') : wroc(m[1]));
+        if (w.stan === 'plan') return x('Scenariusz', scenariusz(w), wroc('scenariusze', 'Lista')); return x(w.n || 'Walka', w.stan === 'trwa' ? toczy(w) : w.stan === 'koniec' ? '<p>Ta walka się skończyła.</p>' : przygotuj(w), wroc('walki', 'Walki')); }
+      if (m) return x(S[m[1]].get(m[2])?.n || TYPY[m[1]].jeden, karta(m[1], m[2]), wroc(skad(S.walki.has(S[m[1]].get(m[2])?.przyg) ? 'w-' + S[m[1]].get(m[2]).przyg : m[1])));
       if (r === 'walka') { const w = trwajaca(); return w ? widok('w-' + w.id) : widok('walki'); }
-      return { baza: () => x('Baza', baza()), npc: () => x('NPC', listaKart('npc'), wroc('baza')), potwory: () => x('Potwory', listaKart('potwory'), wroc('baza')), bohaterowie: () => x('Bohaterowie', bohaterowie(), wroc('baza')), ceny: () => x('Ceny', ceny(), wroc('baza')), bronie: () => x('Broń', bronie(), wroc('baza')),
-        kalendarz: () => x('Kalendarz', kalendarz(), wroc('baza')),
-        nowa: () => open() ? x('Sesja trwa', '<p>Sesja już trwa. <a href="#druzyna" style="color:inherit">Przejdź do drużyny</a></p>') : x('Nowa sesja', nowaSesja(), wroc('druzyna')), rozlicz: () => x('Koniec sesji', rozlicz(), wroc('sesje')), walki: () => x('Walka', listaWalk()), sklep: () => x('Sklep', sklep()) }[r]?.() || null;
+      return { baza: () => x('Bazy', baza()), sesja: () => x(open() ? 'Sesja ' + num(open().no) : 'Sesja', sesja()), scenariusze: () => x('Scenariusze', listaSc()), npc: () => x('NPC', listaKart('npc'), wroc('baza')), potwory: () => x('Potwory', listaKart('potwory'), wroc('baza')), bohaterowie: () => x('Tajne o bohaterach', bohaterowie(), wroc('baza')), ceny: () => x('Przedmioty', ceny(), wroc('baza')), bronie: () => x('Broń', bronie(), wroc('baza')),
+        kalendarz: () => x('Kalendarz', kalendarz(), W.cz === 's' && open() ? wroc('sesja') : ''),
+        nowa: () => open() ? x('Sesja trwa', '<p>Sesja już trwa. <a href="#sesja" style="color:inherit">Przejdź do sesji</a></p>') : x('Nowa sesja', nowaSesja(), wroc('sesja')), rozlicz: () => x('Koniec sesji', rozlicz(), wroc('sesja')), walki: () => x('Walka', listaWalk()), sklep: () => x('Sklep', sklep()) }[r]?.() || null;
     }
-    const zakladka = r => /^(walk|w-)/.test(r) ? 'n3' : r === 'sklep' ? 'n4' : /^(baza|npc|potwory|bohaterowie|ceny|bronie|kalendarz)/.test(r) ? 'n5' : /^(sesje|rozlicz)/.test(r) ? 'n2' : 'n1';
+    /* Dolny pasek ma dwa zestawy: poza sesją bazy i przygotowania, w sesji tylko to, co potrzebne przy stole. */
+    const PASEK = {
+      poza: [['baza', 'Bazy', /./], ['scenariusze', 'Scenariusze', /^scenariusze$/], ['kalendarz', 'Kalendarz', /^kalendarz$/], ['sesja', 'Sesja', /^(sesj|nowa$|walk|w-)/]],
+      sesja: [['sesja', 'Scenariusz', /./], ['druzyna', 'Karty', /^(druzyna|b-)/], ['walka', 'Walka', /^(walk|w-)/], ['sklep', 'Sklep', /^sklep/]],
+    };
+    const wGrze = r => czescR(r) === 's' && !!open();
+    function pasek(r) {
+      const l = PASEK[wGrze(r) ? 'sesja' : 'poza'], c = czescR(r), akt = !wGrze(r) && c === 'c' ? 1 : !wGrze(r) && c === 'b' ? (r === 'kalendarz' ? 2 : 0) : Math.max(0, l.findLastIndex(x => x[2].test(r)));
+      return l.map(([h, t], i) => `<a href="#${h}" id="n${i + 1}" ${i === akt ? 'aria-current="page"' : ''}>${t}</a>`).join('');
+    }
+    /* Przełącznik widoku pokazuje się tylko podczas sesji, bo poza nią drugiego widoku nie potrzeba. */
+    const przelacznik = r => { const s = open(), g = wGrze(r); return s ? `<a href="#baza" id="v-poza" ${g ? '' : 'aria-current="true"'}>Poza sesją</a><a href="#sesja" id="v-sesja" ${g ? 'aria-current="true"' : ''}>Sesja ${num(s.no)}</a>` : ''; };
     /* Szukanie i zwijanie działów bez rysowania od nowa, żeby nie gubić kursora. */
     const bezOg = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
     function po() {
@@ -459,23 +511,29 @@ window.MODULY = {
     const roz = v => v.split('|');
     function otworzP(x) { const g = grajacy(); W.poj = x; W.dla = g.length === 1 ? g[0].id : ''; Object.assign(D, { kn: x.n, kc: x.c, ki: x.ile }); }
     const tejW = () => walka(route().slice(2)) || trwajaca();
-    function zrobKopie(id, r, p, ile) {
+    function zrobKopie(id, r, p, ile, wyd = '') {
       const o = S[r].get(p), juz = kopie(id).filter(k => k.o.wzor === p), nr = Math.max(juz.length, ...juz.map(k => num(/ (\d+)$/.exec(k.o.n)?.[1])));
-      for (let i = 1; i <= ile; i++) { const { id: _, at: __, ...k } = W.rowne || (r === 'npc' && ile === 1) ? structuredClone(o) : inna(o); add(r, { ...k, n: o.n + (ile > 1 || nr ? ' ' + (nr + i) : ''), wzor: p, przyg: id }); }
-      toast(`Dodane do przygody: ${ile} × ${o.n}.`);
+      for (let i = 1; i <= ile; i++) { const { id: _, at: __, ...k } = W.rowne || (r === 'npc' && ile === 1) ? structuredClone(o) : inna(o); add(r, { ...k, n: o.n + (ile > 1 || nr ? ' ' + (nr + i) : ''), wzor: p, przyg: id, wyd }); }
+      toast(`Dodane do scenariusza: ${ile} × ${o.n}.`);
     }
+    /* Usunięcie aktu albo wydarzenia zabiera też jego przeciwników, „Cofnij” przywraca wszystko. */
+    function usunZ(id, akty, wyd, t) {
+      const byl = walka(id).akty, l = kopie(id).filter(k => wyd.includes(k.o.wyd)).map(({ r, id: k }) => [r, k, S[r].get(k)]); l.forEach(([r, k]) => save(r, k, null)); edit('walki', id, { akty });
+      toast(t, 'Cofnij', () => { l.forEach(([r, k, o]) => save(r, k, o)); edit('walki', id, { akty: byl }); draw(); });
+    }
+    const gram = id => all('walki').forEach(w => { if (!!w.gra !== (w.id === id)) edit('walki', w.id, { gra: w.id === id }); });
     const akcje = {
       /* sesja */
       nowa() { W.sklad = null; idz('nowa'); }, zazn(v) { W.sklad.has(v) ? W.sklad.delete(v) : W.sklad.add(v); },
       zacznij() {
         if (open()) return; const present = badacze().filter(b => W.sklad.has(b.id)).map(b => b.id); if (!present.length) return toast('Zaznacz co najmniej jedną postać.');
-        const no = Math.max(0, ...all('sesje').map(s => num(s.no))) + 1; add('sesje', { no, date: day(), present, note: '', open: true }); present.forEach(nowaDoba); W.sklad = null; idz('druzyna'); toast('Zaczęta sesja ' + no + '.');
+        const no = Math.max(0, ...all('sesje').map(s => num(s.no))) + 1; add('sesje', { no, date: day(), present, note: '', open: true }); present.forEach(nowaDoba); W.sklad = null; idz('sesja'); toast('Zaczęta sesja ' + no + '.');
       },
       here(v) { const s = open(), h = here(s); if (!s) return; if (!h.includes(v) && tj(v).doba?.s !== s.id) nowaDoba(v); edit('sesje', s.id, { present: h.includes(v) ? h.filter(x => x !== v) : [...h, v] }); },
       nieob() { D.nb = !D.nb; }, rozlicz() { idz('rozlicz'); },
       bezRozl(v) { edit('sesje', v, { open: false }); idz('sesje'); toast('Sesja zakończona.', 'Cofnij', () => { if (!open()) edit('sesje', v, { open: true }); draw(); }); },
       /* karty */
-      usunKarte(v) { const [r, id] = roz(v), p = S[r].get(id)?.przyg; idz(p ? 'w-' + p : r); drop(r, id, p ? 'Usunięte z przygody.' : 'Karta usunięta z bazy.'); },
+      usunKarte(v) { const [r, id] = roz(v), p = S[r].get(id)?.przyg; idz(p ? skad('w-' + p) : r); drop(r, id, p ? 'Usunięte ze scenariusza.' : 'Karta usunięta z bazy.'); },
       kopiaKarty(v) { const [r, id] = roz(v), o = structuredClone(S[r].get(id)); idz(r + '-' + add(r, { ...o, n: (o.n || '') + ' (kopia)' })); toast('To jest kopia. Zmień nazwę i co trzeba.'); },
       nowyAtak(v) { const [r, id] = roz(v); edit(r, id, { ataki: [...(S[r].get(id).ataki || []), { n: '', v: '', o: '' }] }); },
       usunAtak(v) { const [r, id, i] = roz(v), o = S[r].get(id).ataki; edit(r, id, { ataki: o.filter((_, j) => j !== +i) }); toast('Atak usunięty.', 'Cofnij', () => { edit(r, id, { ataki: o }); draw(); }); },
@@ -486,13 +544,21 @@ window.MODULY = {
       usunWpis(v) { const [id, i] = roz(v), o = tj(id).wpisy || []; ustaw('bohaterowie', id, { wpisy: o.filter((_, j) => j !== +i) }); toast('Informacja usunięta.', 'Cofnij', () => { ustaw('bohaterowie', id, { wpisy: o }); draw(); }); },
       /* walka */
       nowaWalka() { idz('w-' + add('walki', { stan: 'start', n: '', p: grana()?.id || '', sklad: [], gracze: grajacy().map(b => b.id), notatki: '' })); },
-      gramy(id) { const ma = walka(id).gra; all('walki').forEach(w => { if (w.gra || w.id === id) edit('walki', w.id, { gra: w.id === id && !ma }); }); },
+      gramy(id) { gram(walka(id).gra ? '' : id); },
       rowne() { W.rowne = !W.rowne; }, dod(v) { W.dod = W.dod === v ? '' : v; D.ilk = '1'; setTimeout(() => document.getElementById('ilk')?.select(), 0); },
       losujK(v) { const [r, id] = roz(v), o = S[r].get(id), n = inna(S[r].get(o.wzor)), byl = Object.fromEntries(STATY.map(k => [k, o[k] ?? ''])); edit(r, id, Object.fromEntries(STATY.map(k => [k, n[k] ?? '']))); toast(`${o.n}: nowe cechy.`, 'Cofnij', () => { edit(r, id, byl); draw(); }); },
-      usunK(v) { const [r, id] = roz(v); drop(r, id, 'Usunięte z przygody.'); },
+      usunK(v) { const [r, id] = roz(v); drop(r, id, 'Usunięte ze scenariusza.'); },
       osobne(v) { const [id, r, p] = roz(v), x = walka(id).sklad.find(x => x.r === r && x.id === p); zrobKopie(id, r, p, Math.max(1, num(x.ile))); akcje.bezP(v); },
-      usunPrzyg(id) { const w = walka(id), l = kopie(id).map(({ r, id: k }) => [r, k, S[r].get(k)]); idz('walki'); l.forEach(([r, k]) => save(r, k, null)); save('walki', id, null); toast('Przygoda usunięta razem z jej przeciwnikami.', 'Cofnij', () => { save('walki', id, w); l.forEach(([r, k, o]) => save(r, k, o)); draw(); }); },
-      zPlanu(id) { const w = walka(id); idz('w-' + add('walki', { stan: 'start', n: w.n || '', p: id, sklad: structuredClone(w.sklad || []), gracze: grajacy().map(b => b.id), notatki: w.notatki || '' })); },
+      usunPrzyg(id) { const w = walka(id), l = kopie(id).map(({ r, id: k }) => [r, k, S[r].get(k)]); idz('scenariusze'); l.forEach(([r, k]) => save(r, k, null)); save('walki', id, null); toast('Scenariusz usunięty razem z przeciwnikami.', 'Cofnij', () => { save('walki', id, w); l.forEach(([r, k, o]) => save(r, k, o)); draw(); }); },
+      baz(v) { W.baz = W.baz === v ? '' : v; W.dod = ''; }, wyd(v) { W.wyd = W.wyd === v ? '' : v; W.baz = W.dod = ''; },
+      nowyAkt(id) { const l = walka(id).akty || []; edit('walki', id, { akty: [...l, { id: uid(), n: '', o: '', wyd: [] }] }); },
+      aktRuch(v) { const [id, i, d] = roz(v), l = [...walka(id).akty], j = +i + +d; if (!l[j]) return; [l[i], l[j]] = [l[j], l[i]]; edit('walki', id, { akty: l }); },
+      /* Na skraju aktu wydarzenie przechodzi do sąsiedniego. */
+      wydRuch(v) { const [id, e, d] = roz(v), l = structuredClone(walka(id).akty), i = l.findIndex(a => a.wyd.some(x => x.id === e)), a = l[i].wyd, j = a.findIndex(x => x.id === e), [x] = a.splice(j, 1), n = j + +d; if (n < 0 || n > a.length) { const o = l[i + +d]; if (!o) return; +d < 0 ? o.wyd.push(x) : o.wyd.unshift(x); } else a.splice(n, 0, x); edit('walki', id, { akty: l }); },
+      usunWydS(v) { const [id, e] = roz(v); usunZ(id, walka(id).akty.map(a => ({ ...a, wyd: a.wyd.filter(x => x.id !== e) })), [e], 'Wydarzenie usunięte.'); },
+      usunAkt(v) { const [id, i] = roz(v), l = walka(id).akty; usunZ(id, l.filter((_, j) => j !== +i), (l[i].wyd || []).map(e => e.id), 'Akt usunięty.'); },
+      zrob(v) { const [id, e] = roz(v); edit('walki', id, { akty: walka(id).akty.map(a => ({ ...a, wyd: (a.wyd || []).map(x => x.id === e ? { ...x, zr: !x.zr } : x) })) }); },
+      walkaW(v) { const [id, k] = roz(v), w = walka(id), e = w.akty.flatMap(a => a.wyd || []).find(x => x.id === k); idz('w-' + add('walki', { stan: 'start', n: e.n || '', p: id, wyd: k, sklad: wWyd(w, k).map(({ r, id }) => ({ r, id, ile: padl(id) ? 0 : 1 })), gracze: grajacy().map(b => b.id), notatki: e.o || '' })); },
       walczy(v) { const [id, b] = roz(v), g = walka(id).gracze || []; edit('walki', id, { gracze: g.includes(b) ? g.filter(x => x !== b) : [...g, b] }); },
       ileP(v) { const [id, r, p, d] = roz(v), l = structuredClone(walka(id).sklad || []), x = l.find(x => x.r === r && x.id === p); if (x) x.ile = Math.max(0, Math.min(S[r].get(p)?.przyg ? 1 : 30, num(x.ile) + +d)); else l.push({ r, id: p, ile: 1 }); edit('walki', id, { sklad: l }); },
       bezP(v) { const [id, r, p] = roz(v); edit('walki', id, { sklad: walka(id).sklad.filter(x => !(x.r === r && x.id === p)) }); },
@@ -548,7 +614,7 @@ window.MODULY = {
         W.at.wyn = `${E(nazwaU(u))}: rzut${pr ? ' z kością premiową' : ''} <b>${r}</b>, <b>${a.zaw && r >= a.zaw ? 'broń się zacięła' : stopien(r, num(a.v))}</b>.${ob ? ` ${E(nazwaU(c))}, ${ob === 'k' ? 'kontratak' : 'unik'}: rzut <b>${r2}</b>, <b>${stopien(r2, ob === 'k' ? wreczU(c) : unikU(c))}</b>.` : ''}`;
       },
       atObr(v) { const [id, kk, i] = roz(v), w = walka(id), x = czym(w, w.ucz.find(u => u.k === kk)).filter(x => x.a?.o)[+i], n = rzut(x.a.o, moU(x.u)), t = obrazenia(x.a.o, moU(x.u)); if (n != null) D.obr = String(Math.max(0, n)); else W.at.wyn = t ? `Obrażenia: ${t}.` : 'Tych obrażeń aplikacja nie umie rzucić, wpisz wynik z kostek.'; },
-      koniecW(id) { edit('walki', id, { stan: 'koniec', s: open()?.id || walka(id).s || '' }); idz('walki'); toast('Walka zakończona.', 'Cofnij', () => { edit('walki', id, { stan: 'trwa' }); idz('w-' + id); draw(); }); },
+      koniecW(id) { edit('walki', id, { stan: 'koniec', s: open()?.id || walka(id).s || '' }); idz(walka(id).wyd && open() ? 'sesja' : 'walki'); toast('Walka zakończona.', 'Cofnij', () => { edit('walki', id, { stan: 'trwa' }); idz('w-' + id); draw(); }); },
       usunWalke(id) { idz('walki'); drop('walki', id, 'Usunięte.'); },
       /* kalendarz */
       dzien(v) { W.dzien = v; W.mies = v.slice(0, 7); }, mies(v) { const [r, m] = W.mies.split('-').map(Number); W.mies = dataT(r, m + +v, 1).slice(0, 7); },
@@ -581,8 +647,9 @@ window.MODULY = {
         toast('Sesja zakończona' + (w.length ? `, zmienione kwoty: ${w.length}.` : '.'), 'Cofnij', () => { w.forEach(i => save('kasa', i, null)); if (!open()) edit('sesje', s.id, { open: true }); draw(); });
       },
       wydarzenie() { const t = (D.kt || '').trim(); if (!t) return toast('Wpisz, co się wydarzyło.'); add('kalendarz', { d: W.dzien, t, o: '', s: open()?.id || '' }); D.kt = ''; },
-      scenariusz() { const n = (D.scn || '').trim(); if (!n) return toast('Wpisz nazwę.'); D.scn = ''; idz('w-' + add('walki', { stan: 'plan', n, gra: !grana(), sklad: [], notatki: '' })); },
-      kopie(e) { const [id, r, p] = roz(e.target.dataset.v), n = num(D.ilk); if (!(n >= 1 && n <= 30)) return toast('Wpisz liczbę od 1 do 30.'); W.dod = ''; zrobKopie(id, r, p, n); },
+      scenariusz() { const n = (D.scn || '').trim(); if (!n) return toast('Wpisz nazwę.'); D.scn = ''; idz('w-' + add('walki', { stan: 'plan', n, gra: !grana(), sklad: [], notatki: '', akty: [{ id: uid(), n: '', o: '', wyd: [] }] })); },
+      kopie(e) { const [id, r, p, wyd] = roz(e.target.dataset.v), n = num(D.ilk); if (!(n >= 1 && n <= 30)) return toast('Wpisz liczbę od 1 do 30.'); W.dod = ''; zrobKopie(id, r, p, n, wyd); },
+      noweWyd(e) { const [id, i] = roz(e.target.dataset.v), n = (D['nw' + i] || '').trim(), l = structuredClone(walka(id).akty), x = { id: uid(), n, o: '' }; if (!n) return toast('Wpisz, co się wydarzy.'); l[i].wyd = [...(l[i].wyd || []), x]; D['nw' + i] = ''; W.wyd = x.id; W.baz = ''; edit('walki', id, { akty: l }); },
       zadaj(e) { akcje.zadaj(e.target.dataset.v); },
       pw(e) {
         const [id, kk] = roz(e.target.dataset.v), byl = walka(id).ucz, u = byl.find(u => u.k === kk), [hp, m] = pwU(u), t = (D.pwn || '').trim(); if (!/^\d{1,3}$/.test(t)) return toast('Wpisz liczbę PW.');
@@ -619,7 +686,7 @@ window.MODULY = {
       if (d.pole) {
         const [r, id, f] = roz(d.pole), o = S[r].get(id); if (!o) return; const s = f.split('.');
         if (s.length === 1) return edit(r, id, { [f]: v }, 1);
-        const l = structuredClone(o[s[0]] || []); if (l[s[1]]) { l[s[1]][s[2]] = v; edit(r, id, { [s[0]]: l }, 1); }
+        const l = structuredClone(o[s[0]] || []), cel = s.slice(1, -1).reduce((a, q) => a?.[q], l); if (cel) { cel[s.at(-1)] = v; edit(r, id, { [s[0]]: l }, 1); }
       } else if (d.ust) { const [id, kk] = roz(d.ust); if (walka(id)) zmienU(id, kk, { st: v }, 1); }
     });
     /* ZR i mnożnik cen przestawiają listę dopiero po wpisaniu całej liczby. */
@@ -630,11 +697,12 @@ window.MODULY = {
         if (w && /^\d{1,3}$/.test(t)) poRzutach(w, w.ucz.map(u => u.k === kk ? { ...u, ini: +t } : u));
         setTimeout(draw, 0);
       }
+      if ('gram' in d) { gram(e.target.value); setTimeout(draw, 0); }
       if (d.dz && /^\d{4}-\d\d-\d\d$/.test(e.target.value)) { edit('kalendarz', d.dz, { d: e.target.value }); akcje.dzien(e.target.value); setTimeout(draw, 0); toast('Wydarzenie przeniesione.'); }
       if (e.target.id === 'proc') setTimeout(draw, 0);
     });
     /* Po usunięciu badacza znikają też jego tajne informacje i zakupy. */
     const usunieto = ids => { ids.forEach(i => S.bohaterowie.has(i) && save('bohaterowie', i, null)); all('zakupy').filter(z => ids.includes(z.b)).forEach(z => save('zakupy', z.id, null)); };
-    return { widok, zakladka, po, akcje, formularze, tajne, wSesji, usunieto };
+    return { widok, pasek, przelacznik, skad, po, akcje, formularze, tajne, wSesji, usunieto };
   },
 };
