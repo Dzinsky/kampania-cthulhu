@@ -1,7 +1,5 @@
--- Uruchom raz, gdy w Authentication > Users jest już konto Strażnika, a gracze jeszcze nie weszli.
--- Kampanię dostaje jedyne konto założone z e-mailem. Gdy jest ich zero albo kilka, skrypt niczego nie robi.
-insert into public.kampanie (nazwa, straznik, kod)
-select 'Kampania', (array_agg(id))[1], replace(gen_random_uuid()::text, '-', '')
-from auth.users where email is not null and email <> ''
-having count(*) = 1 and not exists (select 1 from public.kampanie);
-select count(*) as kampanie from public.kampanie;
+-- Uruchom raz po 01_schemat.sql. W miejsce słowa w apostrofach wpisz identyfikator konta Strażnika (Authentication > Users, „UID”).
+insert into kampania.kampanie (nazwa, straznik, kod)
+select 'Kampania', id, replace(gen_random_uuid()::text, '-', '') from auth.users
+where id::text = 'KONTO' and not exists (select 1 from kampania.kampanie);
+select count(*) as kampanie from kampania.kampanie;

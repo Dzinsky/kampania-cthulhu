@@ -1,7 +1,7 @@
 /* Połączenie obu aplikacji ze wspólną bazą. Bez adresu bazy (ustawienia.js) i wewnątrz Claude nic nie robi. */
 if (window.BAZA?.url && window.supabase && !window.claude?.use) {
   const rola = document.currentScript.dataset.rola, P = 'kampania-' + rola;
-  /* Osobna sesja dla każdej aplikacji, żeby Strażnik mógł obejrzeć aplikację gracza w tej samej przeglądarce. */
+  /* Osobny zapis logowania, żeby Strażnik mógł obejrzeć aplikację gracza w tej samej przeglądarce. */
   const sb = supabase.createClient(BAZA.url, BAZA.klucz, { auth: { storageKey: P + '-sesja', detectSessionInUrl: false } });
   const rpc = async (n, a) => { const { data, error } = await sb.rpc(n, a); if (error) throw error; return data; };
   const pamiec = { get: k => { try { return localStorage.getItem(P + k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(P + k, v); } catch {} } };
@@ -10,43 +10,35 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
     let zywe = false, t, ost = 0;
     const wolaj = () => { clearTimeout(t); t = setTimeout(() => { ost = Date.now(); fn(); }, 250); };
     const k = sb.channel('kampania-' + kampania);
-    for (const table of tabele) k.on('postgres_changes', { event: '*', schema: 'public', table, filter: 'kampania=eq.' + kampania }, wolaj);
+    for (const table of tabele) k.on('postgres_changes', { event: '*', schema: 'kampania', table, filter: 'kampania=eq.' + kampania }, wolaj);
     k.subscribe(s => { const byl = zywe; zywe = s === 'SUBSCRIBED'; if (zywe && !byl) wolaj(); });
-    setInterval(() => { if (!document.hidden && Date.now() - ost > (zywe ? 120000 : BAZA.co || 15000)) wolaj(); }, BAZA.co || 5000);
+    setInterval(() => { if (!document.hidden && Date.now() - ost > (zywe ? 30000 : BAZA.co || 15000)) wolaj(); }, BAZA.co || 5000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wolaj(); });
     addEventListener('online', wolaj);
   };
   const adres = new URL('../', location.href.split('#')[0]).href;
 
   if (rola === 'gracz') {
-    /* Link od Strażnika niesie kod kampanii, link do karty jej klucz. Oba znikają z paska adresu. */
+    /* Link od Strażnika niesie kod kampanii, link do karty jej klucz. Oba znikają z paska adresu. Gracz nie ma konta:
+       kartę otwiera sam klucz, który losuje telefon przy jej założeniu. */
     const m = /^#(kampania|karta)=([A-Za-z0-9]+)$/.exec(location.hash);
     if (m) { pamiec.set('-' + m[1], m[2]); history.replaceState(null, '', location.pathname + location.search); }
-    let id = pamiec.get('-id'), wejscie = null;
-    const sesja = async () => {
-      const { data } = await sb.auth.getSession();
-      if (!data.session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw error; }
-    };
-    const ustaw = k => { id = k; pamiec.set('-id', k); };
     window.WSPOLNA = {
-      mozna: () => !!(id || pamiec.get('-kampania') || pamiec.get('-karta')),
-      /* Zwraca id karty otwartej linkiem albo ''. Kod kampanii mógł się zmienić, dlatego jest sprawdzany raz po każdym wejściu. */
-      wejdz: () => wejscie ||= (async () => {
-        await sesja(); let karta = '';
-        const klucz = pamiec.get('-karta'), kod = pamiec.get('-kampania');
-        if (klucz) { const r = await rpc('przejmij', { p_klucz: klucz }); pamiec.set('-karta', ''); if (r) { ustaw(r.kampania); karta = r.id; } else if (!kod) throw Error('zły link'); }
-        else if (kod) { const r = await rpc('dolacz', { p_kod: kod }); if (r) ustaw(r); else if (!id) throw Error('zły link'); }
-        return karta;
-      })().catch(e => { wejscie = null; throw e; }),
-      stan: () => rpc('stan', { p_kampania: id }),
-      dodaj: (b, karta, kasa) => rpc('dodaj_badacza', { p_kampania: id, p_id: b, p_karta: karta, p_kasa: kasa }),
-      zmien: (b, zm) => rpc('zmien_karte', { p_kampania: id, p_id: b, p_zmiany: zm }),
-      kasa: (b, w) => rpc('dopisz_kase', { p_kampania: id, p_id: b, p_wpisy: w }),
-      usun: w => rpc('usun_wpis', { p_kampania: id, p_rodzaj: 'kasa', p_id: w }),
-      klucz: b => rpc('klucz_karty', { p_kampania: id, p_id: b }),
-      przejmij: k => rpc('przejmij', { p_klucz: k }),
+      swiezy: m?.[1] === 'karta',
+      mozna: () => !!(pamiec.get('-kampania') || pamiec.get('-karta')),
+      zLinku: () => pamiec.get('-karta'),
+      nowyKlucz: () => Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join(''),
+      karty: (klucze, znak) => rpc('kampania_karty', { p_klucze: klucze, p_znak: znak }),
+      dodaj: (klucz, id, karta, kasa) => rpc('kampania_dodaj', { p_kod: pamiec.get('-kampania') || pamiec.get('-karta'), p_klucz: klucz, p_id: id, p_karta: karta, p_kasa: kasa }),
+      zmien: (klucz, zm) => rpc('kampania_zmien', { p_klucz: klucz, p_zmiany: zm }),
+      kasa: (klucz, w) => rpc('kampania_kasa', { p_klucz: klucz, p_wpisy: w }),
+      usun: (klucz, w) => rpc('kampania_kasa_usun', { p_klucz: klucz, p_id: w }),
       link: k => adres + 'gracz/#karta=' + k,
-      nasluch: fn => nasluch(id, ['badacze', 'kasa'], fn),
+      nasluch: fn => {
+        setInterval(() => { if (!document.hidden) fn(); }, BAZA.co || 6000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) fn(); });
+        addEventListener('online', fn);
+      },
     };
   } else {
     const R = ['badacze', 'kasa', 'postepy', 'sesje'], NOT = { badacze: ['badacz', 'notes'], sesje: ['sesja', 'note'] };
@@ -56,7 +48,7 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
     const wKolejce = fn => { const p = kolej.then(fn); kolej = p.catch(() => {}); return p; };
     const wyslij = () => subs.forEach(s => s.next({ metadata: { fromCache: false }, docs: Object.entries(dane[s.r]).map(([id, d]) => ({ id, data: () => d })) }));
     const odswiez = () => wKolejce(async () => {
-      const s = await rpc('stan', { p_kampania: k.id });
+      const s = await rpc('kampania_stan', { p_kampania: k.id });
       for (const r in NOT) for (const i in s[r]) s[r][i][NOT[r][1]] = s.notatki[NOT[r][0] + '/' + i] || '';
       dane = s; wyslij();
     }).catch(e => subs.forEach(s => s.error?.(e)));
@@ -66,14 +58,14 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
           const o = dane[r][id];
           /* Z karty wysyłamy tylko to, co się zmieniło: resztę mógł w tym czasie zmienić gracz. */
           const w = r === 'badacze' && o ? Object.fromEntries(Object.entries(d).filter(([x, v]) => JSON.stringify(v) !== JSON.stringify(o[x]))) : d;
-          if (Object.keys(w).length) await rpc('zapisz_wpis', { p_kampania: k.id, p_rodzaj: r, p_id: id, d: w });
+          if (Object.keys(w).length) await rpc('kampania_zapisz', { p_kampania: k.id, p_rodzaj: r, p_id: id, d: w });
           dane[r][id] = d;
         }),
-        delete: () => wKolejce(async () => { await rpc('usun_wpis', { p_kampania: k.id, p_rodzaj: r, p_id: id }); delete dane[r][id]; }),
+        delete: () => wKolejce(async () => { await rpc('kampania_usun', { p_kampania: k.id, p_rodzaj: r, p_id: id }); delete dane[r][id]; }),
       }; },
       collection: r => ({ onSnapshot(next, error) { subs.push({ r, next, error }); if (subs.length === R.length) odswiez(); } }),
     };
-    const konto = async () => { const { data } = await sb.auth.getSession(); return data.session ? rpc('moja_kampania') : null; };
+    const konto = async () => { const { data } = await sb.auth.getSession(); return data.session ? rpc('kampania_moja') : null; };
     const loguj = () => new Promise(ok => {
       const o = document.createElement('div'); o.id = 'log';
       o.style.cssText = 'position:fixed;inset:0;z-index:9;background:var(--bg);padding:24px 16px;overflow:auto';
@@ -99,7 +91,7 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
     } };
     window.WSPOLNA = {
       linkGraczy: () => adres + 'gracz/#kampania=' + k.kod,
-      linkKarty: async id => adres + 'gracz/#karta=' + await rpc('klucz_karty', { p_kampania: k.id, p_id: id }),
+      linkKarty: async id => adres + 'gracz/#karta=' + await rpc('kampania_klucz', { p_kampania: k.id, p_id: id }),
       wyloguj: async () => { await sb.auth.signOut(); location.reload(); },
     };
   }

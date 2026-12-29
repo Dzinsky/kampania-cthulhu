@@ -2,18 +2,17 @@
 import http from 'node:http';import {readFile} from 'node:fs/promises';import {createRequire} from 'node:module';import assert from 'node:assert/strict';
 import {baza,U,K,KOD} from './baza.mjs';
 const {chromium}=createRequire(process.env.PW||import.meta.url)('playwright');
-const {pg,jako}=await baza();let ludzie=0,awaria=false;
+const {pg,jako}=await baza();let awaria=false,puste=0,pelne=0,logow=0;
 const root=new URL('../',import.meta.url),typ={html:'text/html',js:'text/javascript'};
 const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url'),czas=()=>Math.floor(Date.now()/1000)+3600;
 const sesja=id=>({access_token:`${b64({alg:'HS256',typ:'JWT'})}.${b64({sub:id,role:'authenticated',exp:czas()})}.x`,token_type:'bearer',expires_in:3600,expires_at:czas(),refresh_token:id,user:{id,aud:'authenticated',role:'authenticated'}});
 const srv=http.createServer(async(q,o)=>{const p=q.url.split('?')[0],hd={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','content-type':'application/json'},daj=(n,x)=>{o.writeHead(n,hd);o.end(JSON.stringify(x))};
  if(q.method=='OPTIONS')return daj(200,{});let t='';for await(const c of q)t+=c;const d=t?JSON.parse(t):{};
  if(awaria&&/^\/(auth|rest)/.test(p))return daj(503,{message:'awaria'});
- if(p=='/auth/v1/signup'){const id=`00000000-0000-0000-0001-${String(++ludzie).padStart(12,'0')}`;await pg.query('insert into auth.users values($1,null)',[id]);return daj(200,sesja(id))}
  if(p=='/auth/v1/token')return q.url.includes('password')?d.password=='dobre'?daj(200,sesja(d.email[0]=='s'?U.straznik:U.obcy)):daj(400,{error_code:'invalid_credentials',msg:'x'}):daj(200,sesja(d.refresh_token));
- if(p=='/auth/v1/logout')return daj(200,{});
+ if(p.startsWith('/auth/v1/signup'))logow++;if(p=='/auth/v1/logout')return daj(200,{});
  if(p.startsWith('/rest/v1/rpc/')){const k=Object.keys(d);let u=null;try{u=JSON.parse(Buffer.from(q.headers.authorization.split('.')[1],'base64url')).sub}catch{}
-  try{return daj(200,(await jako(u,`select public.${p.slice(13).replace(/\W/g,'')}(${k.map((x,i)=>`${x.replace(/\W/g,'')}=>$${i+1}`).join()}) r`,k.map(x=>d[x]))).rows[0].r)}catch(e){return daj(400,{message:e.message})}}
+  try{const w=(await jako(u,`select public.${p.slice(13).replace(/\W/g,'')}(${k.map((x,i)=>`${x.replace(/\W/g,'')}=>$${i+1}`).join()}) r`,k.map(x=>d[x]))).rows[0].r;if(p.endsWith('_karty'))'karty' in w?pelne++:puste++;return daj(200,w)}catch(e){return daj(400,{message:e.message})}}
  let f=p.slice(1);if(!f||f.endsWith('/'))f+='index.html';if(f=='wspolne/ustawienia.js'){o.writeHead(200,{'content-type':'text/javascript'});return o.end('window.BAZA={url:location.origin,klucz:"pub",co:700}')}
  try{const b=await readFile(new URL(f,root));o.writeHead(200,{'content-type':typ[f.split('.').pop()]||'text/plain'});o.end(b)}catch{o.writeHead(404);o.end()}}).listen(0);
 await new Promise(r=>srv.once('listening',r));const base=`http://127.0.0.1:${srv.address().port}/`;
@@ -41,12 +40,14 @@ await g.fill('[data-kd=kw]','1');await g.click('text=Wydaję');await az(async()=
 awaria=true;await g.click('nav >> text=Karta');await g.click('[aria-label="Szczęście, minus 1"]');await g.waitForSelector('text=Brak połączenia');await zdj(g,'brak');await g.reload();await g.waitForSelector('#k-luck');assert.equal(await g.inputValue('#k-luck'),'49');awaria=false;await az(async()=>await s.inputValue('#s-luck')=='49','po powrocie sieci');await az(async()=>!(await g.textContent('main')).includes('Brak połączenia'),'komunikat został');
 /* drugi telefon z linku, ten sam gracz po utracie konta */
 await g.click('nav >> text=Notatki');await zdj(g,'notatki');await g.evaluate(()=>{navigator.clipboard.writeText=t=>(window.skop=t,Promise.resolve())});await g.click('[data-kk=link]');const link=await g.evaluate(()=>window.skop);const g2=await okno();await g2.goto(link);await g2.waitForSelector('#k-hp');assert.equal(await g2.textContent('#ttl'),'Ada Lis');await g2.click('[aria-label="Szczęście, minus 1"]');await az(async()=>await s.inputValue('#s-luck')=='48','drugi telefon');
-await g2.evaluate(()=>{const o=localStorage['karta-v1'],k=localStorage['kampania-gracz-id'];localStorage.clear();localStorage['karta-v1']=o;localStorage['kampania-gracz-id']=k});await g2.reload();await g2.waitForSelector('#k-hp');await g2.click('[aria-label="Szczęście, minus 1"]');await az(async()=>await s.inputValue('#s-luck')=='47','odzyskany dostęp');
+await g2.evaluate(()=>{localStorage.clear()});await g2.goto(base+'gracz/?y'+link.slice(link.indexOf('#')));await g2.waitForSelector('#k-hp');await g2.reload();await g2.waitForSelector('#k-hp');await g2.click('[aria-label="Szczęście, minus 1"]');await az(async()=>await s.inputValue('#s-luck')=='47','ponowne wejście linkiem');
 /* link od Strażnika, sesja, usunięcie karty */
 await s.evaluate(()=>{navigator.clipboard.writeText=t=>(window.skop=t,Promise.resolve())});await s.click('#lk');await az(async()=>await s.evaluate(()=>window.skop)==link,'link Strażnika');
 await s.click('#back');await s.click('#start');await s.click('#h-ada1');await s.waitForTimeout(500);await g.click('nav >> text=Rzeczy');await g.fill('[data-kd=kw]','0,25');await g.click('text=Wydaję');await s.click('#n2');await az(async()=>/Ada Lis.*−0,25/s.test(await s.textContent('main')),'wydatek w sesji');await s.fill('textarea','Co było');await s.waitForTimeout(900);await s.reload();await s.waitForSelector('textarea');assert.equal(await s.inputValue('textarea'),'Co było');await zdj(s,'sesja');
 await s.evaluate(()=>location.hash='nowy');await s.waitForSelector('#lg');await zdj(s,'link');
 await s.evaluate(()=>location.hash='b-ada1');await s.waitForSelector('#notes');assert.equal(await s.inputValue('#notes'),'TAJNE');await s.click('#del');await s.click('#del');await g.click('nav >> text=Notatki');await g.waitForSelector('text=Strażnik usunął tę kartę');await az(async()=>!(await s.textContent('main')).includes('Ada Lis'),'usunięta wróciła');assert.match(await s.textContent('main'),/Ewa Lis/);
+{const p=await okno();await p.goto(link);await p.waitForSelector('text=Zaczynam');await p.waitForTimeout(500)}/* link do usuniętej karty */
 const z=await okno();await z.goto(base+'gracz/#kampania=zlykod123');await z.waitForSelector('text=Zaczynam');
 for(const p of [g,h,s])assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+assert.equal(logow,0);assert.equal((await pg.query('select count(*)::int n from auth.users')).rows[0].n,2);assert.ok(puste>pelne);
 assert.deepEqual(bl,[]);console.log('wspólna baza: OK');await br.close();srv.close();process.exit(0);

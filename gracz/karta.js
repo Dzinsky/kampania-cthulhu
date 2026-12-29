@@ -16,28 +16,26 @@ function zmien(ch,x=c()){x.k={...x.k,...ch};if(x.w)x.zm={...x.zm,...ch};zapisz()
 const pozniej=()=>{if(W?.mozna()){clearTimeout(tz);tz=setTimeout(sync,500)}};
 
 /* ---------- wspólna baza ---------- */
-const nieMa=e=>/brak dostępu|nie ma karty/.test(e?.message||'');
-async function wyslijJedna(x){
- if(!x.w){const k=x.k,ks=[...x.kasa];await W.dodaj(x.id,k,ks);x.w=true;x.zm=Object.fromEntries(Object.entries(x.k).filter(([p,v])=>k[p]!==v));x.kd=x.kasa.filter(w=>!ks.includes(w)).map(w=>w.id);x.ku=ks.filter(w=>!x.kasa.includes(w)).map(w=>w.id);zapisz()}
- if(!x.klucz){x.klucz=await W.klucz(x.id)||'';zapisz()}
- const zm=x.zm;if(Object.keys(zm).length){await W.zmien(x.id,zm);x.zm=Object.fromEntries(Object.entries(x.zm).filter(([p,v])=>zm[p]!==v))}
- const kd=[...x.kd];if(kd.length){await W.kasa(x.id,x.kasa.filter(w=>kd.includes(w.id)));x.kd=x.kd.filter(i=>!kd.includes(i))}
- for(const i of [...x.ku]){await W.usun(i);x.ku=x.ku.filter(j=>j!=i)}
+async function wyslij(x){
+ /* Klucz zapisujemy przed wysłaniem, więc po zerwanym połączeniu ta sama karta nie powstanie dwa razy. */
+ if(!x.klucz){x.klucz=W.nowyKlucz();zapisz()}
+ if(!x.w){const k=x.k,ks=[...x.kasa];await W.dodaj(x.klucz,x.id,k,ks);x.w=true;x.zm=Object.fromEntries(Object.entries(x.k).filter(([p,v])=>k[p]!==v));x.kd=x.kasa.filter(w=>!ks.includes(w)).map(w=>w.id);x.ku=ks.filter(w=>!x.kasa.includes(w)).map(w=>w.id);zapisz()}
+ const zm=x.zm;if(Object.keys(zm).length){await W.zmien(x.klucz,zm);x.zm=Object.fromEntries(Object.entries(x.zm).filter(([p,v])=>zm[p]!==v))}
+ const kd=[...x.kd];if(kd.length){await W.kasa(x.klucz,x.kasa.filter(w=>kd.includes(w.id)));x.kd=x.kd.filter(i=>!kd.includes(i))}
+ for(const i of [...x.ku]){await W.usun(x.klucz,i);x.ku=x.ku.filter(j=>j!=i)}
  zapisz()}
-/* Baza nie zna karty: albo przeglądarka straciła swoje konto i wystarczy klucz, albo Strażnik kartę usunął. */
-async function ratuj(x){if(x.klucz&&await W.przejmij(x.klucz))return wyslijJedna(x);x.brak=true;zapisz()}
-async function sync(){if(!W?.mozna())return;if(trwa){znow=true;return}trwa=true;
- try{const otw=await W.wejdz();
-  for(const x of Object.values(K.karty))if(!x.brak)try{await wyslijJedna(x)}catch(e){if(x.w&&nieMa(e))await ratuj(x);else throw e}
-  let s=await W.stan();const zgub=Object.values(K.karty).filter(x=>x.w&&!x.brak&&!s.badacze[x.id]);if(zgub.length){for(const x of zgub)await ratuj(x);s=await W.stan()}
-  /* karty z innego telefonu albo otwarte linkiem */
-  for(const id in s.badacze)if(!K.karty[id]){K.karty[id]=pusta(id,{});K.karty[id].w=true;if(!K.akt)K.akt=id}
-  for(const id in s.badacze){const x=K.karty[id];x.brak=false;x.k={...s.badacze[id],...x.zm};x.kasa=[...Object.entries(s.kasa).filter(([i,w])=>w.b==id&&!x.ku.includes(i)&&!x.kd.includes(i)).map(([i,w])=>({id:i,c:w.c,w:w.w,at:w.at,start:w.start})),...x.kasa.filter(w=>x.kd.includes(w.id))]}
-  if(otw&&K.karty[otw]&&otwarte!=otw){otwarte=otw;K.akt=otw;if(!naKarcie())location.hash='karta'}
-  zapisz();stanBazy='';if(!sluchaj){sluchaj=true;W.nasluch(sync)}
- }catch(e){stanBazy=e?.message=='zły link'?'Ten link nie działa. Poproś Strażnika o nowy.':'Brak połączenia ze wspólną bazą. Zmiany są na tym telefonie i wyślą się później.';clearTimeout(tz);tz=setTimeout(sync,window.BAZA?.co||15000)}
- trwa=false;odswiez();if(znow){znow=false;pozniej()}}
-let sluchaj=false,otwarte='';
+async function sync(){if(!W?.mozna())return;if(trwa){znow=true;return}trwa=true;let nowe=false;const byl=stanBazy;
+ try{for(const x of Object.values(K.karty))if(!x.brak)try{await wyslij(x)}catch(e){/* Strażnik usunął kartę */if(x.w&&/nie ma karty/.test(e?.message))x.brak=true;else throw e}
+  const l=W.zLinku(),kl=[...new Set([...Object.values(K.karty).filter(x=>x.w&&!x.brak).map(x=>x.klucz),l].filter(Boolean))],lista=kl.join();
+  const s=await W.karty(kl,lista==zLista?znak:'');
+  if(s.karty){nowe=true;for(const x of Object.values(K.karty))if(x.w&&!x.brak&&kl.includes(x.klucz)&&!s.karty[x.klucz])x.brak=true;
+   for(const klucz in s.karty){const b=s.karty[klucz];/* karta z linku */if(!K.karty[b.id])K.karty[b.id]={...pusta(b.id,{}),w:true,klucz};
+    const x=K.karty[b.id];if(!K.akt)K.akt=b.id;x.k={...b.karta,...x.zm};x.kasa=[...b.kasa.filter(w=>!x.ku.includes(w.id)&&!x.kd.includes(w.id)),...x.kasa.filter(w=>x.kd.includes(w.id))]}
+   if(W.swiezy){W.swiezy=false;if(!s.karty[l])throw Error('zły link');K.akt=s.karty[l].id;if(!naKarcie())location.hash='karta'}}
+  znak=s.znak;zLista=lista;zapisz();stanBazy=''
+ }catch(e){stanBazy=e?.message=='zły link'?'Ten link nie działa. Poproś Strażnika o nowy.':'Brak połączenia ze wspólną bazą. Zmiany są na tym telefonie i wyślą się później.'}
+ if(!sluchaj){sluchaj=true;W.nasluch(sync)}trwa=false;if(nowe||byl!=stanBazy)odswiez();if(znow){znow=false;pozniej()}}
+let sluchaj=false,znak='',zLista='';
 
 /* ---------- karta z kodu i kod z karty ---------- */
 const pusta=(id,k)=>({id,k,kasa:[],rzuty:[],zm:{},kd:[],ku:[],w:false,klucz:'',brak:false});
@@ -77,7 +75,7 @@ karta(x){const k=x.k,ch=k.ch||{};return `${ST.map(([f,t])=>`<div class="tr"><div
 'karta-no'(x){const k=x.k,s=k.story||{},inne=Object.values(K.karty),baza=W?.mozna();return `<label>Notatki z gry<textarea data-ki="zapiski" maxlength="6000" style="min-height:220px" placeholder="Tropy, imiona, długi…">${E(k.zapiski)}</textarea></label>
  <section><h2>Historia</h2>${HI.map(([p,t])=>`<details><summary>${t}</summary><textarea data-ki="story.${p}" maxlength="3000" aria-label="${t}" style="margin-bottom:14px">${E(s[p])}</textarea></details>`).join('')}</section>
  <section><h2>Karta</h2>${popr?`<div class="f" style="margin-bottom:12px">${pole('name','Imię i nazwisko',k.name,'maxlength="80"')}${pole('player','Kto nim gra',k.player,'maxlength="80"')}</div>`:''}<button data-kk="popr" class="szer ${popr?'main':''}">${popr?'Zakończ poprawianie':'Popraw kartę'}</button><p class="soft" style="margin:6px 0 16px">Do cech, umiejętności i danych, na przykład po korekcie wieku od Strażnika.</p>
- ${x.brak?'<p class="neg">Strażnik usunął tę kartę ze wspólnej bazy. Została tylko na tym telefonie.</p>':baza?`<p>${stanBazy?E(stanBazy):'Karta jest we wspólnej bazie i Strażnik widzi zmiany.'}</p>${x.klucz?'<button data-kk="link" class="szer" style="margin-top:10px">Kopiuj link do karty</button><p class="soft" style="margin:6px 0 16px">Otworzysz nim kartę na innym telefonie. Nie wysyłaj go nikomu, kto nie ma jej zmieniać.</p>':''}`
+ ${x.brak?'<p class="neg">Strażnik usunął tę kartę ze wspólnej bazy. Została tylko na tym telefonie.</p>':baza?`<p>${stanBazy?E(stanBazy):'Karta jest we wspólnej bazie i Strażnik widzi zmiany.'}</p>${x.w?'<button data-kk="link" class="szer" style="margin-top:10px">Kopiuj link do karty</button><p class="soft" style="margin:6px 0 16px">Otworzysz nim kartę na innym telefonie. Nie wysyłaj go nikomu, kto nie ma jej zmieniać.</p>':''}`
  :'<p>Karta jest zapisana tylko w tej przeglądarce. Strażnik zobaczy zmiany, gdy mu ją wyślesz. Ten sam tekst jest kopią zapasową.</p>'}
  <button data-kk="kopiuj" class="szer" style="margin-top:10px">Kopiuj kartę${baza?' jako tekst':''}</button><textarea id="k-kod" readonly hidden aria-label="Karta jako tekst"></textarea></section>
  <section><h2>Inne postacie</h2>${inne.length>1?`<ul>${inne.filter(y=>y!=x).map(y=>`<li><span>${E(y.k.name||'Bez imienia')}</span><button data-kk="akt" data-k2="${E(y.id)}">Otwórz</button></li>`).join('')}</ul>`:''}<button data-kk="nowa" class="szer">Stwórz nową postać</button>
