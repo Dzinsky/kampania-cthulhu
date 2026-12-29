@@ -44,7 +44,8 @@ const SK=W.sklep,RZ=new Map(SK.dzialy.flatMap(x=>x[1]).map(r=>[r[0],r])),zl=c=>(
 /* odmiany: klucz w koszyku to „Słownik: łacina”, a cenę daje rzecz sprzed dwukropka */
 const odm=r=>Object.keys(d.eq).filter(k=>k.startsWith(r[0]+': ')),cena=k=>(RZ.get(k)||RZ.get(k.split(': ')[0]))[1];
 const kosz=()=>[...RZ.values()].flatMap(r=>r[3]?odm(r).map(k=>[k,r[1]]):[r]).filter(r=>d.eq[r[0]]>0).map(r=>[...r.slice(0,2),d.eq[r[0]],r[2]]),zost=()=>SK.budzet-kosz().reduce((a,[,c,n])=>a+c*n,0),kiesz=()=>Math.max(0,zost());
-const poolE=()=>{const z=zost();return z<0?`Wydane o ${zl(-z)} za dużo. Oddaj coś.`:`Zostało ${zl(z)} z ${zl(SK.budzet)}`};
+const naDni=z=>{const n=Math.floor(z/SK.zycie.dzien);return n?`Wystarczy na ${n} ${n==1?'dzień':'dni'}`:'Za mało na dzień'};
+const poolE=()=>{const z=zost();return z<0?`Wydane o ${zl(-z)} za dużo. Oddaj coś.`:`Zostało ${zl(z)}\n${naDni(z)}`};
 const ileW=l=>l.reduce((a,r)=>a+(r[3]?odm(r):[r[0]]).reduce((s,k)=>s+num(d.eq[k]),0),0),rzecz=([n,,s,o])=>(s>1?s+' × ':'')+n+(o?` (${o})`:'');
 const wiersz=(n,c,o)=>`<div class="sh" data-r="${E(n)}"><span>${E(n)}<small>${zl(c)}${o?`, ${E(o)}`:''}</small></span><button data-a="kup" data-k="${E(n)}" data-n="-1" aria-label="${E(n)}, oddaj">−</button><b></b><button data-a="kup" data-k="${E(n)}" data-n="1" aria-label="${E(n)}, kup">+</button></div>`;
 const zOdm=([n,c,,l])=>`<div class="od"><span>${E(n)}<small>${zl(c)}</small></span><select data-ods="${E(n)}" aria-label="${E(n)}, wybór">${opt(SK[l])}<option value="">inny, wpisz</option></select><input data-odt maxlength="30" placeholder="Jaki?" aria-label="${E(n)}, własny wybór" hidden><button data-a="odm" data-k="${E(n)}">Dodaj</button></div><div data-odl="${E(n)}"></div>`;
@@ -114,7 +115,8 @@ umiejetnosci(){const o=O();if(!o)return '<p class="lead">Najpierw wybierz zawód
 hobby:()=>!full()?brak:`<p class="lead">To, czego badacz nauczył się poza pracą: Inteligencja ×2. Punkty dodasz do dowolnej umiejętności.</p><div class="pool" id="pool">${poolT('oi')}</div>
  <input id="q" value="${E(q)}" placeholder="Szukaj umiejętności" aria-label="Szukaj umiejętności"><div id="list">${hob()}</div>`,
 ideologia:opis('ideologia'),osoba:opis('osoba'),miejsce:opis('miejsce'),rzecz:opis('rzecz'),
-ekwipunek:()=>`<p class="lead">Masz ${zl(SK.budzet)} na zakupy. Czego nie wydasz, zostaje w kieszeni. ${SK.darmo.length?'Za darmo dostajesz: '+E(SK.darmo.map(x=>x[0].toLowerCase()+x.slice(1)).join('; '))+'.':''}</p><div class="pool" id="pool"></div>
+ekwipunek:()=>`<p class="lead">Masz ${zl(SK.budzet)} na zakupy. <b>Nie wydawaj wszystkiego.</b> To, co zostanie, będziesz mieć na życie: na nocleg i jedzenie. ${SK.darmo.length?'Za darmo dostajesz: '+E(SK.darmo.map(x=>x[0].toLowerCase()+x.slice(1)).join('; '))+'.':''}</p><div class="pool zyc"><span id="pool"></span><button type="button" popovertarget="koszty">Koszty życia</button></div>
+ <div id="koszty" popover><h2>Koszty życia</h2><ul>${SK.zycie.lista.map(([n,c])=>`<li><span>${E(n)}</span><b>${E(c)}</b></li>`).join('')}</ul><p>Zwykły dzień, czyli pokoik, kawa z bułką i dwa obiady, kosztuje razem około <b>${zl(SK.zycie.dzien)}</b>.</p><button type="button" class="main" popovertarget="koszty" popovertargetaction="hide">Zamknij</button></div>
  ${SK.dzialy.map(([t,l],i)=>`<details><summary>${E(t)}<small data-dz="${i}"></small></summary>${l.map(r=>r[3]?zOdm(r):wiersz(...r)).join('')}</details>`).join('')}`,
 gotowe(){const w=warn(),c=st(),x=der(),ok=d.imie.trim()&&O()&&full();return `<h2>${E(nazwa()||'Badacz bez imienia')}</h2><p>${E([d.plec,occN(),wiek()!=null&&`${wiek()} lat (ur. ${[uro(),d.skadr.trim()].filter(Boolean).join(', ')})`].filter(Boolean).join(', '))}</p>
  ${w.length?`<div class="card" style="margin:14px 0"><b>Do uzupełnienia</b><ul>${w.map(([t,s])=>`<li><span>${E(t)}</span><button class="link" data-a="go" data-v="${s}">Popraw</button></li>`).join('')}</ul></div>`:''}
