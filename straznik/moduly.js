@@ -70,7 +70,9 @@ window.MODULY = {
     const CECHY = ['S', 'KON', 'BC', 'ZR', 'WYG', 'INT', 'MOC', 'WYK'];
     const wzorMO = o => { const s = num(o.S) + num(o.BC); if (!num(o.S) || !num(o.BC)) return ['', '']; if (s < 65) return ['-2', -2]; if (s < 85) return ['-1', -1]; if (s < 125) return ['0', 0]; if (s < 165) return ['+1K4', 1]; if (s < 205) return ['+1K6', 2]; const n = Math.floor((s - 205) / 80) + 2; return [`+${n}K6`, n + 1]; };
     const wzorPW = o => Math.floor((num(o.KON) + num(o.BC)) / 10);
-    const moOf = o => String(o.mo || '').trim() || wzorMO(o)[0] || '0', pwOf = o => num(o.pw) || wzorPW(o) || 10;
+    const moOf = o => String(o.mo || '').trim() || wzorMO(o)[0] || '0', pwOf = o => bezCiala(o) ? num(o.MOC) : num(o.pw) || wzorPW(o) || 10;
+    /* Zgoda Pawła: kto nie ma ZR (duch), działa w kolejności MOC (inic: 'MOC'). Istota bez ciała nie ma Wytrzymałości, więc jej miejsce zajmuje MOC. */
+    const cechaI = o => o?.inic === 'MOC' ? 'MOC' : 'ZR', bezCiala = o => cechaI(o) === 'MOC' && !num(o.pw) && !wzorPW(o);
     const TYPY = {
       npc: { lista: 'NPC', jeden: 'NPC', ph: 'Imię i nazwisko', dodaj: 'Dodaj NPC', pusto: 'Nie ma tu jeszcze nikogo.',
         opis: [['kim', 'Kim jest'], ['gdzie', 'Gdzie go spotkać']], teksty: [['wyglad', 'Wygląd i zachowanie'], ['cel', 'Czego chce'], ['tajne', 'Co ukrywa'], ['notatki', 'Notatki']] },
@@ -95,7 +97,7 @@ window.MODULY = {
         <section><h2>Statystyki</h2><div class="chs">${CECHY.map(c => `<label>${c}<input data-pole="${r}|${E(id)}|${c}" value="${E(o[c])}" ${n}></label>`).join('')}</div>
         <div class="chs">${poleB(r, o, 'pw', 'Wytrz.', `${n} placeholder="${wzorPW(o) || ''}"`)}${poleB(r, o, 'mo', 'MO', `maxlength="8" placeholder="${w[0]}"`)}${poleB(r, o, 'krzepa', 'Krzepa', `${n} placeholder="${w[1]}"`)}${poleB(r, o, 'ruch', 'Ruch', 'maxlength="9"')}
         ${poleB(r, o, 'pancerz', 'Pancerz', n)}${poleB(r, o, 'unik', 'Unik', n)}${poleB(r, o, 'pm', 'Magia', n)}${r === 'npc' ? poleB(r, o, 'poc', 'Poczyt.', n) : ''}</div>
-        <p class="soft">MO to modyfikator obrażeń. Puste pola Wytrzymałości, MO i Krzepy liczą się same z cech.</p></section>
+        <p class="soft">MO to modyfikator obrażeń. Puste pola Wytrzymałości, MO i Krzepy liczą się same z cech.</p>${r === 'potwory' ? `<label style="display:block;max-width:300px;margin-top:10px">Kolejność w walce według<select data-pole="potwory|${E(id)}|inic">${['ZR', 'MOC'].map(s => `<option ${s === cechaI(o) ? 'selected' : ''}>${s}</option>`).join('')}</select></label>` : ''}</section>
         <section><h2>Ataki</h2><p class="soft" style="margin-bottom:8px">Nazwa, szansa w procentach i obrażenia, na przykład 1K6+MO. W walce wybierasz atak i zaznaczasz, jak wyszedł rzut.</p>
         ${(o.ataki || []).map((a, i) => `<div class="atak"><input data-pole="${r}|${E(id)}|ataki.${i}.n" value="${E(a.n)}" placeholder="Atak" aria-label="Nazwa ataku"><input data-pole="${r}|${E(id)}|ataki.${i}.v" value="${E(a.v)}" placeholder="%" aria-label="Szansa" ${n}><input data-pole="${r}|${E(id)}|ataki.${i}.o" value="${E(a.o)}" placeholder="1K6+MO" aria-label="Obrażenia">${guzik('usunAtak', [r, id, i].join('|'), '✕', 'aria-label="Usuń atak"')}</div>`).join('')}
         ${guzik('nowyAtak', r + '|' + id, 'Dodaj atak')}${bronPoz().length ? `<div class="rzad" style="margin-top:8px">${wyborB('brk')}${guzik('bronKarty', r + '|' + id, 'Dodaj tę broń')}</div>` : ''}<div style="max-width:900px;margin-top:12px">${poleB(r, o, 'ileAtakow', 'Ataki na rundę', 'maxlength="60"')}</div></section>
@@ -192,6 +194,8 @@ window.MODULY = {
     const trwajaca = () => all('walki').filter(w => w.stan === 'trwa').sort((a, z) => num(z.at) - num(a.at))[0];
     const wzor = u => u.r && S[u.r]?.get(u.id);
     const nazwaU = u => u.r === 'badacze' ? (wzor(u) ? pelne(wzor(u)) : 'Usunięty badacz') : u.n;
+    const cechaU = u => u.r === 'badacze' ? 'ZR' : cechaI(wzor(u)), duch = u => u.r !== 'badacze' && !!wzor(u) && bezCiala(wzor(u));
+    const mocU = u => { const o = wzor(u); return u.r === 'badacze' ? num(o?.ch?.MOC) : duch(u) ? num(u.hp) : num(u.moc ?? o?.MOC); };
     const pwU = u => u.r === 'badacze' ? [num(wzor(u)?.hp), num(wzor(u)?.hpM)] : [num(u.hp), num(u.hpM)];
     /* Zasada Pawła: każdy rzuca na ZR. Kolejno decydują: poziom sukcesu, ZR, strona (gracz, sprzymierzeniec, przeciwnik), los.
        Rzuty są na stole: Paweł zaznacza poziom (u.poz), a rzut w aplikacji (u.rz) to opcja. Nic nie rzuca się samo.
@@ -221,7 +225,7 @@ window.MODULY = {
     function wystaw(r, id, ile, ucz) {
       const o = S[r].get(id); if (!o) return [];
       const juz = ucz.filter(u => u.r === r && u.id === id).length;
-      return Array.from({ length: ile }, (_, i) => ({ k: uid(), r, id, n: (o.n || 'Bez nazwy') + (juz + ile > 1 ? ' ' + (juz + i + 1) : ''), ini: num(o.ZR), los: Math.random(), hp: pwOf(o), hpM: pwOf(o) }));
+      return Array.from({ length: ile }, (_, i) => ({ k: uid(), r, id, n: (o.n || 'Bez nazwy') + (juz + ile > 1 ? ' ' + (juz + i + 1) : ''), ini: num(o[cechaI(o)]), los: Math.random(), hp: pwOf(o), hpM: pwOf(o) }));
     }
     /* ---------- scenariusze (walki, stan plan): akty, w nich wydarzenia, a przeciwnicy to kopie z własną kartą ----------
        w.akty = [{ id, n, o, wyd: [{ id, n, o, zr }] }], kopia ma pole wyd, gdy czeka na konkretne wydarzenie; bez niego jest pod ręką przez cały scenariusz. */
@@ -245,7 +249,7 @@ window.MODULY = {
     const STATY = [...CECHY, 'pw', 'mo', 'krzepa', 'unik', 'ataki'];
     /* Własna nazwa kopii nie zmienia jej rodzaju, więc rodzaj stoi obok. */
     const rodzajP = o => { const n = o.przyg ? S.potwory.get(o.wzor)?.n || S.npc.get(o.wzor)?.n || o.rodz || '' : ''; return n && !String(o.n || '').toLowerCase().startsWith(n.toLowerCase()) ? n : ''; };
-    const cechyP = o => (rodzajP(o) ? rodzajP(o) + '. ' : '') + [...['S', 'KON', 'BC', 'ZR'].filter(c => num(o[c])).map(c => `${c} ${num(o[c])}`), `Wytrz. ${pwOf(o)}`, `MO ${moOf(o)}`].join(', ');
+    const cechyP = o => (rodzajP(o) ? rodzajP(o) + '. ' : '') + [...['S', 'KON', 'BC', 'ZR', ...(cechaI(o) === 'MOC' ? ['MOC'] : [])].filter(c => num(o[c])).map(c => `${c} ${num(o[c])}`), ...(bezCiala(o) ? [] : [`Wytrz. ${pwOf(o)}`, `MO ${moOf(o)}`])].join(', ');
     const atakiP = o => (o.ataki || []).filter(a => a.n || a.o).map(a => `${a.n || 'Atak'}${num(a.v) ? ` ${num(a.v)}%` : ''}${a.o ? ` (${a.o})` : ''}`).join(', ');
     const ileP = n => `${n} ${n === 1 ? 'przeciwnik' : 'przeciwników'}`;
     const wWyd = (w, e) => kopie(w.id).filter(k => (k.o.wyd || '') === e);
@@ -255,7 +259,7 @@ window.MODULY = {
       if (W.baz !== (e || '-')) return guzik('baz', e || '-', 'Dodaj przeciwników', 'style="margin-top:10px"');
       const baza = ['potwory', 'npc'].flatMap(r => poNazwie(r).map(o => ({ r, o })));
       return `<div class="zbazy"><div class="row"><h3 style="margin:0">Dodaj z bazy</h3>${guzik('baz', e || '-', 'Zamknij')}</div><label class="tick"><input type="checkbox" data-a="rowne" ${W.rowne ? '' : 'checked'}>Każda kopia trochę inna</label>${baza.length > 5 ? szukaj('Szukaj potwora albo NPC') : ''}
-        ${grupy(baza, x => x.r === 'npc' ? 'NPC' : x.o.kim || 'Inne', ({ r, o }) => { const k = `${r}|${o.id}`, otw = W.dod === k; return `<div data-nz="${E(o.n + ' ' + (o.kim || ''))}"><div class="wiersz"><div>${E(o.n)}<small>${r === 'npc' ? 'NPC, ' : ''}${opisP(o)}</small></div>${guzik('dod', k, 'Dodaj', `aria-expanded="${otw}" aria-label="Dodaj do scenariusza: ${E(o.n)}"`)}</div>${otw ? `<form class="ed" data-f="kopie" data-v="${E(w.id)}|${E(k)}|${E(e)}">${pole('ilk', 'Ile kopii', 'inputmode="numeric" maxlength="2"')}${pole('nzk', 'Własna nazwa, nieobowiązkowa', 'maxlength="60"')}<button class="main">Dodaj</button></form>` : ''}</div>`; }) || '<p class="soft">Baza jest pusta. <a href="#baza" style="color:inherit">Otwórz bazy</a></p>'}</div>`;
+        ${grupy(baza, x => x.r === 'npc' ? 'NPC' : x.o.kim || 'Inne', ({ r, o }) => { const k = `${r}|${o.id}`, otw = W.dod === k; return `<div data-nz="${E(o.n + ' ' + (o.kim || ''))}"><div class="wiersz"><div>${E(o.n)}<small>${r === 'npc' ? 'NPC, ' : ''}${opisP(o)}</small></div>${guzik('dod', k, 'Dodaj', `aria-expanded="${otw}" aria-label="Dodaj do scenariusza: ${E(o.n)}"`)}</div>${otw ? `<form class="ed" data-f="kopie" data-v="${E(w.id)}|${E(k)}|${E(e)}">${pole('ilk', 'Ile kopii', 'inputmode="numeric" maxlength="2"')}${r === 'potwory' && cechaI(o) === 'MOC' ? pole('mck', 'MOC', 'inputmode="numeric" maxlength="3"') : ''}${pole('nzk', 'Własna nazwa, nieobowiązkowa', 'maxlength="60"')}<button class="main">Dodaj</button></form>` : ''}</div>`; }) || '<p class="soft">Baza jest pusta. <a href="#baza" style="color:inherit">Otwórz bazy</a></p>'}</div>`;
     }
     const strzalki = (a, v, co) => `${guzik(a, v + '|-1', '↑', `class="x" aria-label="${co}: wyżej"`)}${guzik(a, v + '|1', '↓', `class="x" aria-label="${co}: niżej"`)}`;
     function scenariusz(w) {
@@ -295,7 +299,7 @@ window.MODULY = {
         <section><h2>Notatki z sesji ${num(s.no)}</h2><textarea id="n-${E(s.id)}" data-sn="${E(s.id)}" aria-label="Co się wydarzyło">${E(s.note)}</textarea>
         <div class="row" style="justify-content:flex-start;margin-top:12px">${guzik('rozlicz', '', 'Zakończ sesję', 'id="end"')}<a href="#kalendarz" style="color:inherit">Kalendarz</a><a href="#sesje" style="color:inherit">Poprzednie sesje</a></div></section>`;
     }
-    const opisP = o => [num(o.pw) || wzorPW(o) ? `Wytrz. ${pwOf(o)}` : 'bez statystyk, Wytrz. 10', num(o.ZR) && `ZR ${num(o.ZR)}`, num(o.pancerz) && `pancerz ${num(o.pancerz)}`].filter(Boolean).join(', ');
+    const opisP = o => [bezCiala(o) ? `MOC ${num(o.MOC)}` : num(o.pw) || wzorPW(o) ? `Wytrz. ${pwOf(o)}` : 'bez statystyk, Wytrz. 10', num(o.ZR) && `ZR ${num(o.ZR)}`, num(o.pancerz) && `pancerz ${num(o.pancerz)}`].filter(Boolean).join(', ');
     function przygotuj(w) {
       const sk = skl(w), reszta = ['potwory', 'npc'].flatMap(r => poNazwie(r).filter(o => !sk.some(x => x.r === r && x.id === o.id)).map(o => ({ r, o })));
       return `<div class="pola">${poleB('walki', w, 'n', 'Nazwa walki', 'maxlength="80"')}</div>
@@ -332,16 +336,23 @@ window.MODULY = {
     const ileAtk = u => { const t = String(wzor(u)?.ileAtakow || ''), m = /(\d+)\s*[kKdD]\s*\d+(?:\s*\+\s*(\d+))?/.exec(t); return Math.max(1, m ? num(m[1]) + num(m[2]) : num(/\d+/.exec(t)?.[0])); };
     const przewaga = (w, a, c) => obrony(a).includes('k') && !/^bóstwo/i.test(wzor(c)?.kim || '') && obronil(w, c, W.at?.nr) >= ileAtk(c);
     const zapiszOb = (w, kk, jest) => { const u = w.ucz.find(x => x.k === kk); if (!u) return; const l = (u.ob?.r === num(w.runda) ? u.ob.l : []).filter(x => x !== W.at.nr); zmienU(w.id, kk, { ob: { r: num(w.runda), l: jest ? [...l, W.at.nr] : l } }); };
+    /* Atakujący duch traci zawsze 2K10, choćby sam zabierał więcej (Księga Strażnika, str. 333). */
+    const kosciM = (a, kto) => kto === 'ja' ? '2K10' : a.o || '2K10';
     function przebieg(w, u, v) {
       const l = atakiU(u), p = W.at?.k === u.k ? W.at : null, a = p && wybrany(u), wcis = x => `aria-pressed="${!!x}"`;
-      let h = `<div><h3>Atak</h3><div class="chipy">${l.map((x, i) => guzik('atak', `${v}|${i}`, `${E(x.n || 'Atak')} ${num(x.v)}%<small>${E(x.o)}${x.am ? `, naboje: ${ileNaboi(u, x.am)}` : ''}</small>`, wcis(p?.i === i))).join('')}${guzik('atak', v + '|wl', 'Atak niestandardowy', wcis(p?.i === 'wl'))}</div>`;
+      let h = `<div><h3>Atak</h3><div class="chipy">${l.map((x, i) => guzik('atak', `${v}|${i}`, `${E(x.n || 'Atak')}${x.moc ? '' : ` ${num(x.v)}%`}<small>${x.moc ? `test MOC ${mocU(u)}, strata ${E(x.o)}` : E(x.o)}${x.am ? `, naboje: ${ileNaboi(u, x.am)}` : ''}</small>`, wcis(p?.i === i))).join('')}${guzik('atak', v + '|wl', 'Atak niestandardowy', wcis(p?.i === 'wl'))}</div>`;
       if (!a) return h + '</div>';
       if (p.i === 'wl') h += `<div class="rzad wlasny">${val('wln', 'Nazwa, np. krzesło', 'maxlength="60"')}${val('wlo', 'Obrażenia, np. 1K6', 'maxlength="40"')}${val('wlv', 'Szansa %', 'inputmode="numeric" maxlength="3"')}${guzik('atPalna', '', 'To broń palna', wcis(p.palna))}</div>`;
+      else if (a.moc) h += '<p class="soft">Przeciwstawny test MOC. Przegrany traci MOC na stałe.</p>';
       else h += `<p class="soft">Szansa ${progi(a.v)}${a.um ? `, ${E(a.um)}` : ''}.${a.zaw ? ` Zacina się przy wyniku ${a.zaw}${a.zaw < 100 ? ' i wyższym' : ''}.` : ''}</p>`;
       const inni = kolej(w).filter(x => x.k !== u.k && (dziala(x) || x.k === p.cel)), wr = inni.filter(x => !!strona(x) !== !!strona(u)), so = inni.filter(x => !!strona(x) === !!strona(u)), cel = inni.find(x => x.k === p.cel);
-      const kto = q => q.map(x => guzik('cel', x.k, `${E(nazwaU(x))}<small>${pwU(x).join('/')}${przewaga(w, a, x) ? ', kość premiowa' : ''}</small>`, `${wcis(x === cel)} class="${STR[strona(x)]}"`)).join(''), wid = inni.length <= 6 || !wr.length || p.so || so.includes(cel);
+      const kto = q => q.map(x => guzik('cel', x.k, `${E(nazwaU(x))}<small>${a.moc ? (mocU(x) ? 'MOC ' + mocU(x) : 'bez MOC') : pwU(x).join('/')}${!a.moc && przewaga(w, a, x) ? ', kość premiowa' : ''}</small>`, `${wcis(x === cel)} class="${STR[strona(x)]}"`)).join(''), wid = inni.length <= 6 || !wr.length || p.so || so.includes(cel);
       h += `<h3>Kogo atakuje</h3><div class="chipy cele">${kto(wr)}${wid ? kto(so) : so.length ? guzik('sojusz', '', `Sojusznicy (${so.length})`) : ''}</div>`;
       if (!cel) return h + '</div>';
+      if (a.moc) { const t = p.kto === 'ja' ? u : p.kto === 'cel' ? cel : null;
+        return h + `<h3>Kto przegrał test MOC</h3><div class="chipy">${[['cel', cel], ['ja', u]].map(([q, x]) => guzik('traci', q, `${E(nazwaU(x))}<small>MOC ${progi(mocU(x))}</small>`, `${wcis(p.kto === q)} class="${STR[strona(x)]}"`)).join('')}</div>
+        ${t ? `<h3>Utrata MOC: ${E(nazwaU(t))}</h3><form class="rzad" data-f="zadajM" data-v="${E(v)}"><input id="obr" data-d value="${E(D.obr)}" placeholder="wynik ${E(kosciM(a, p.kto))}" aria-label="Ile MOC traci" autocomplete="off"><button class="main">Zapisz</button></form>` : ''}
+        <div class="rzad">${guzik('atRzutM', v, 'Rzuć testy w aplikacji', 'class="link"')}${t ? guzik('atObrM', v, `Rzuć ${E(kosciM(a, p.kto))}`, 'class="link"') : ''}</div>${p.wyn ? `<p class="wynik" role="status">${p.wyn}</p>` : ''}</div>`; }
       const ob = obrony(a);
       if (przewaga(w, a, cel)) h += `<p class="premia"><b>Atak z kością premiową.</b> ${E(nazwaU(cel))} w tej rundzie już się bronił${ileAtk(cel) > 1 ? ` (obrony: ${obronil(w, cel, p.nr)}, ataki na rundę: ${ileAtk(cel)})` : ''}.</p>`;
       if (ob.length) h += `<h3>Obrona: ${E(nazwaU(cel))}</h3><div class="chipy">${ob.includes('k') ? guzik('obrona', 'k', `Kontratak<small>${progi(wreczU(cel))}</small>`, wcis(p.obr === 'k')) : ''}${guzik('obrona', 'u', `Unik<small>${progi(unikU(cel))}</small>`, wcis(p.obr === 'u'))}</div>`;
@@ -352,7 +363,7 @@ window.MODULY = {
         <div class="rzad">${guzik('atRzut', v, 'Rzuć testy w aplikacji', 'class="link"')}${cz.map((x, i) => guzik('atObr', `${v}|${i}`, cz.length > 1 ? `Rzuć: ${E(x.a.n)}` : 'Rzuć obrażenia', 'class="link"')).join('')}</div>${p.wyn ? `<p class="wynik" role="status">${p.wyn}</p>` : ''}</div>`;
     }
     function inicjatywa(w, u, v) {
-      return `<div class="inic"><div class="row"><span>${u.prz ? 'Przerzut z kością premiową' : `Inicjatywa, ZR ${progi(u.ini)}`}</span>${guzik('iniR', v, 'Rzuć w aplikacji', `class="link" aria-label="Rzuć na inicjatywę: ${E(nazwaU(u))}"`)}</div>${poziomy('iniP', v, u.prz ? -1 : poziomI(u), 'Inicjatywa, ' + nazwaU(u))}</div>`;
+      return `<div class="inic"><div class="row"><span>${u.prz ? 'Przerzut z kością premiową' : `Inicjatywa, ${cechaU(u)} ${progi(u.ini)}`}</span>${guzik('iniR', v, 'Rzuć w aplikacji', `class="link" aria-label="Rzuć na inicjatywę: ${E(nazwaU(u))}"`)}</div>${poziomy('iniP', v, u.prz ? -1 : poziomI(u), 'Inicjatywa, ' + nazwaU(u))}</div>`;
     }
     const STR = ['wrog', 'sprzym', 'gracz'];
     const straszni = w => { const l = []; for (const x of w.ucz || []) { const g = x.r === 'potwory' && gatunek(x.id); if (g && !l.some(tenSam(g))) l.push(g); } return l; };
@@ -365,11 +376,11 @@ window.MODULY = {
       const szcz = !otw ? '' : `<div class="wiecej">
         ${w.stan === 'trwa' ? przebieg(w, u, v) : ''}
         ${b && o ? `<div class="rzad">${guzik('san', u.k, `Poczytalność ${num(o.san)}`, `aria-expanded="${W.san === u.k}"`)}</div>${W.san === u.k ? `<form class="rzad" data-f="strach" data-v="${E(v)}">${ktoStraszy(w, u)}${ktoreg(w) === '-' ? '' : poziomyP()}${poleP('sn', S.potwory.get(ktoreg(w))?.poczyt)}<button class="main">Zapisz</button></form>` : ''}<p>Szczęście <b>${num(o.luck)}</b>, MO <b>${E(o.db || '0')}</b>. <a href="#b-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p><p class="soft">${(o.skills || []).filter(x => UMW.test(x.n)).map(x => `${E(x.n)} ${num(x.v)}`).join(', ')}</p>` : ''}
-        ${!b && o ? `<p>${rodzajP(o) ? `<b>${E(rodzajP(o))}</b>. ` : ''}${num(o.pancerz) ? `Pancerz <b>${num(o.pancerz)}</b>, ` : ''}${num(o.unik) ? `Unik <b>${num(o.unik)}</b>, ` : ''}MO <b>${E(moOf(o))}</b>${o.ruch ? `, Ruch <b>${E(o.ruch)}</b>` : ''}${o.poczyt ? `, utrata Poczytalności <b>${E(o.poczyt)}</b>` : ''}${o.ileAtakow ? `, ataki na rundę: <b>${E(o.ileAtakow)}</b>` : ''}</p>
+        ${!b && o ? `<p>${rodzajP(o) ? `<b>${E(rodzajP(o))}</b>. ` : ''}${num(o.pancerz) ? `Pancerz <b>${num(o.pancerz)}</b>, ` : ''}${num(o.unik) ? `Unik <b>${num(o.unik)}</b>, ` : ''}${bezCiala(o) ? `MOC <b>${mocU(u)}</b>` : `MO <b>${E(moOf(o))}</b>${u.moc != null ? `, MOC <b>${mocU(u)}</b> (było ${num(o.MOC)})` : ''}`}${o.ruch ? `, Ruch <b>${E(o.ruch)}</b>` : ''}${o.poczyt ? `, utrata Poczytalności <b>${E(o.poczyt)}</b>` : ''}${o.ileAtakow ? `, ataki na rundę: <b>${E(o.ileAtakow)}</b>` : ''}</p>
           ${o.umiej || o.moce ? `<p class="soft" style="white-space:pre-wrap">${E([o.umiej, o.moce].filter(Boolean).join('\n'))}</p>` : ''}<p><a href="#${u.r}-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p>` : ''}
         <label>Uwagi<input data-ust="${E(v)}" value="${E(u.st)}" maxlength="80" placeholder="np. przewrócony, przyparty do ściany" autocomplete="off"></label>
-        <div class="rzad"><label style="width:110px">ZR<input data-zr="${E(v)}" value="${num(u.ini)}" inputmode="numeric" maxlength="3" aria-label="ZR: ${E(nazwaU(u))}"></label>${guzik('bron', v, u.bron === 'plan' ? 'Broń palna: od następnej rundy' : 'Broń palna gotowa', `aria-pressed="${!!u.bron}" class="here" style="width:auto"`)}${b ? '' : guzik('stronaU', v, swoj(u) ? 'Zmień na wroga' : 'Zmień na sprzymierzeńca', 'data-strona')}${obronil(w, u) ? guzik('zerujOb', v, 'Wyzeruj obrony') : ''}${guzik('poza', v, u.poza ? 'Wraca do walki' : 'Poza walką')}${guzik('usunU', v, 'Usuń z listy', 'class="link neg"')}</div></div>`;
-      const f = faza(w), teraz = !f && w.tura === u.k; return `<div class="ucz ${STR[strona(u)]} ${teraz ? 'teraz' : ''} ${dziala(u) ? '' : 'poza'}" id="u-${E(u.k)}"><div class="gora"><button class="zr" data-a="ini" data-v="${E(u.k)}" aria-expanded="${W.ini === u.k}" aria-pressed="${poziomI(u) >= 0 && !u.prz}" aria-label="ZR ${num(u.ini)}, ${E(nazwaU(u))}: zaznacz wynik rzutu">${num(u.ini)}<small>${u.prz ? 'przerzut?' : poziomI(u) >= 0 ? KROTKO[poziomI(u)] : 'rzut?'}</small></button><button class="kto" data-a="otw" data-v="${E(u.k)}" aria-expanded="${otw}">${E(nazwaU(u))}<small>${teraz ? 'Teraz działa. ' : ''}${poziomI(u) >= 0 && num(u.rz) ? `Rzut ${num(u.rz)}. ` : ''}${u.prz ? 'Przerzut z kością premiową, naciśnij ZR. ' : ''}${u.bron === 'tak' ? 'Broń gotowa, kość premiowa. ' : u.bron ? 'Wyjmuje broń. ' : ''}${u.info ? E(u.info) + ' ' : ''}${otw ? 'Zwiń' : 'Rozwiń'}</small></button><button class="pw ${hp <= m / 2 ? 'neg' : ''}" data-a="pw" data-v="${E(u.k)}" aria-expanded="${W.pw === u.k}" aria-label="Punkty Wytrzymałości, ${E(nazwaU(u))}: ${hp} z ${m}, zmień">${hp}/${m}</button></div>${W.pw === u.k ? `<form class="rzad zmpw" data-f="pw" data-v="${E(v)}"><input id="pwn" data-d value="${E(D.pwn)}" inputmode="numeric" maxlength="3" aria-label="Nowa liczba PW"><button class="main">Zapisz</button>${guzik('ciezka', v, 'Ciężka rana', `type="button" aria-pressed="${!!u.ciezka}"`)}</form>` : ''}<span class="znak str">${['Wróg', 'Sprzymierzeniec', 'Gracz'][strona(u)]}</span>${znaki.map(z => `<span class="znak">${E(z)}</span>`).join('')}${W.ini === u.k ? inicjatywa(w, u, v) : ''}${szcz}</div>`;
+        <div class="rzad"><label style="width:110px">${cechaU(u)}<input data-zr="${E(v)}" value="${num(u.ini)}" inputmode="numeric" maxlength="3" aria-label="${cechaU(u)}: ${E(nazwaU(u))}"></label>${guzik('bron', v, u.bron === 'plan' ? 'Broń palna: od następnej rundy' : 'Broń palna gotowa', `aria-pressed="${!!u.bron}" class="here" style="width:auto"`)}${b ? '' : guzik('stronaU', v, swoj(u) ? 'Zmień na wroga' : 'Zmień na sprzymierzeńca', 'data-strona')}${obronil(w, u) ? guzik('zerujOb', v, 'Wyzeruj obrony') : ''}${guzik('poza', v, u.poza ? 'Wraca do walki' : 'Poza walką')}${guzik('usunU', v, 'Usuń z listy', 'class="link neg"')}</div></div>`;
+      const f = faza(w), teraz = !f && w.tura === u.k; return `<div class="ucz ${STR[strona(u)]} ${teraz ? 'teraz' : ''} ${dziala(u) ? '' : 'poza'}" id="u-${E(u.k)}"><div class="gora"><button class="zr" data-a="ini" data-v="${E(u.k)}" aria-expanded="${W.ini === u.k}" aria-pressed="${poziomI(u) >= 0 && !u.prz}" aria-label="${cechaU(u)} ${num(u.ini)}, ${E(nazwaU(u))}: zaznacz wynik rzutu">${num(u.ini)}${cechaU(u) === 'MOC' ? '<small>MOC</small>' : ''}<small>${u.prz ? 'przerzut?' : poziomI(u) >= 0 ? KROTKO[poziomI(u)] : 'rzut?'}</small></button><button class="kto" data-a="otw" data-v="${E(u.k)}" aria-expanded="${otw}">${E(nazwaU(u))}<small>${teraz ? 'Teraz działa. ' : ''}${poziomI(u) >= 0 && num(u.rz) ? `Rzut ${num(u.rz)}. ` : ''}${u.prz ? 'Przerzut z kością premiową, naciśnij ZR. ' : ''}${u.bron === 'tak' ? 'Broń gotowa, kość premiowa. ' : u.bron ? 'Wyjmuje broń. ' : ''}${u.info ? E(u.info) + ' ' : ''}${otw ? 'Zwiń' : 'Rozwiń'}</small></button><button class="pw ${hp <= m / 2 ? 'neg' : ''}" data-a="pw" data-v="${E(u.k)}" aria-expanded="${W.pw === u.k}" aria-label="${duch(u) ? 'MOC' : 'Punkty Wytrzymałości'}, ${E(nazwaU(u))}: ${hp} z ${m}, zmień">${hp}/${m}${duch(u) ? '<small>MOC</small>' : ''}</button></div>${W.pw === u.k ? `<form class="rzad zmpw" data-f="pw" data-v="${E(v)}"><input id="pwn" data-d value="${E(D.pwn)}" inputmode="numeric" maxlength="3" aria-label="Nowa liczba ${duch(u) ? 'MOC' : 'PW'}"><button class="main">Zapisz</button>${duch(u) ? '' : guzik('ciezka', v, 'Ciężka rana', `type="button" aria-pressed="${!!u.ciezka}"`)}</form>` : ''}<span class="znak str">${['Wróg', 'Sprzymierzeniec', 'Gracz'][strona(u)]}</span>${znaki.map(z => `<span class="znak">${E(z)}</span>`).join('')}${W.ini === u.k ? inicjatywa(w, u, v) : ''}${szcz}</div>`;
     }
     function dolacz(w) {
       const sk = skl(w).filter(x => !S[x.r].get(x.id).przyg || !w.ucz.some(u => u.id === x.id)), inni = ['potwory', 'npc'].flatMap(r => poNazwie(r).filter(o => !sk.some(x => x.r === r && x.id === o.id)).map(o => ({ r, id: o.id })));
@@ -559,9 +570,9 @@ window.MODULY = {
     const roz = v => v.split('|');
     function otworzP(x) { const g = grajacy(); W.poj = x; W.dla = g.length === 1 ? g[0].id : ''; Object.assign(D, { kn: x.n, kc: x.c, ki: x.ile }); }
     const tejW = () => walka(route().slice(2)) || trwajaca();
-    function zrobKopie(id, r, p, ile, wyd = '', nazwa = '') {
+    function zrobKopie(id, r, p, ile, wyd = '', nazwa = '', moc = 0) {
       const o = S[r].get(p), n = nazwa || o.n, nry = kopie(id).map(k => String(k.o.n)).filter(x => x === n || x.startsWith(n + ' ') && /^\d+$/.test(x.slice(n.length + 1))).map(x => num(x.slice(n.length + 1)) || 1), nr = Math.max(0, ...nry);
-      for (let i = 1; i <= ile; i++) { const { id: _, at: __, ...k } = W.rowne || (r === 'npc' && ile === 1) ? structuredClone(o) : inna(o); add(r, { ...k, n: n + (ile > 1 || nr ? ' ' + (nr + i) : ''), wzor: p, rodz: o.n, przyg: id, wyd }); }
+      for (let i = 1; i <= ile; i++) { const { id: _, at: __, ...k } = W.rowne || (r === 'npc' && ile === 1) ? structuredClone(o) : inna(o); add(r, { ...k, n: n + (ile > 1 || nr ? ' ' + (nr + i) : ''), wzor: p, rodz: o.n, przyg: id, wyd, ...(moc ? { MOC: String(moc), pm: String(Math.floor(moc / 5)) } : {}) }); }
       toast(`Dodane do scenariusza: ${ile} × ${n}${nazwa ? ` (${o.n})` : ''}.`);
     }
     /* Usunięcie aktu albo wydarzenia zabiera też jego przeciwników, „Cofnij” przywraca wszystko. */
@@ -596,7 +607,7 @@ window.MODULY = {
       /* walka */
       nowaWalka() { idz('w-' + add('walki', { stan: 'start', n: '', p: grana()?.id || '', sklad: [], gracze: grajacy().map(b => b.id), notatki: '' })); },
       gramy(id) { gram(walka(id).gra ? '' : id); },
-      rowne() { W.rowne = !W.rowne; }, dod(v) { W.dod = W.dod === v ? '' : v; D.ilk = '1'; D.nzk = ''; setTimeout(() => document.getElementById('ilk')?.select(), 0); },
+      rowne() { W.rowne = !W.rowne; }, dod(v) { W.dod = W.dod === v ? '' : v; D.ilk = '1'; D.nzk = ''; D.mck = String(S[roz(v)[0]].get(roz(v)[1])?.MOC ?? ''); setTimeout(() => document.getElementById('ilk')?.select(), 0); },
       losujK(v) { const [r, id] = roz(v), o = S[r].get(id), n = inna(S[r].get(o.wzor)), byl = Object.fromEntries(STATY.map(k => [k, o[k] ?? ''])); edit(r, id, Object.fromEntries(STATY.map(k => [k, n[k] ?? '']))); toast(`${o.n}: nowe cechy.`, 'Cofnij', () => { edit(r, id, byl); draw(); }); },
       usunK(v) { const [r, id] = roz(v); drop(r, id, 'Usunięte ze scenariusza.'); },
       osobne(v) { const [id, r, p] = roz(v), x = walka(id).sklad.find(x => x.r === r && x.id === p); zrobKopie(id, r, p, Math.max(1, num(x.ile))); akcje.bezP(v); },
@@ -659,6 +670,8 @@ window.MODULY = {
         if (!t) return toast('Wybierz, kto traci PW.'); if (n == null) return toast('Wpisz liczbę obrażeń.');
         D.obr = ''; W.at = null; rana(w, t, n, bez === true);
       },
+      atRzutM(v) { const [id, kk] = roz(v), w = walka(id); W.at.wyn = [w.ucz.find(x => x.k === kk), w.ucz.find(x => x.k === W.at.cel)].map(x => { const r = k(100); return `${E(nazwaU(x))}: rzut <b>${r}</b>, <b>${stopien(r, mocU(x))}</b>.`; }).join(' '); },
+      atObrM(v) { const [id, kk] = roz(v), u = walka(id).ucz.find(x => x.k === kk); D.obr = String(rzut(kosciM(wybrany(u), W.at.kto)) ?? ''); },
       bezPan(v) { akcje.zadaj(v, true); },
       atRzut(v) {
         const [id, kk] = roz(v), w = walka(id), u = w.ucz.find(u => u.k === kk), a = wybrany(u), c = w.ucz.find(x => x.k === W.at.cel), pr = przewaga(w, a, c), r = pr ? premia(k(100)) : k(100), ob = W.at.obr, r2 = k(100);
@@ -699,14 +712,19 @@ window.MODULY = {
       },
       wydarzenie() { const t = (D.kt || '').trim(); if (!t) return toast('Wpisz, co się wydarzyło.'); add('kalendarz', { d: W.dzien, t, o: '', s: open()?.id || '' }); D.kt = ''; },
       scenariusz() { const n = (D.scn || '').trim(); if (!n) return toast('Wpisz nazwę.'); D.scn = ''; idz('w-' + add('walki', { stan: 'plan', n, gra: !grana(), sklad: [], notatki: '', akty: [{ id: uid(), n: '', o: '', wyd: [] }] })); },
-      kopie(e) { const [id, r, p, wyd] = roz(e.target.dataset.v), n = num(D.ilk); if (!(n >= 1 && n <= 30)) return toast('Wpisz liczbę od 1 do 30.'); W.dod = ''; zrobKopie(id, r, p, n, wyd, (D.nzk || '').trim()); },
+      kopie(e) { const [id, r, p, wyd] = roz(e.target.dataset.v), n = num(D.ilk); if (!(n >= 1 && n <= 30)) return toast('Wpisz liczbę od 1 do 30.'); const o = S[r].get(p), moc = r === 'potwory' && cechaI(o) === 'MOC' ? num(D.mck) : 0; if (cechaI(o) === 'MOC' && !(moc > 0)) return toast('Wpisz MOC.'); W.dod = ''; zrobKopie(id, r, p, n, wyd, (D.nzk || '').trim(), moc); },
       noweWyd(e) { const [id, i] = roz(e.target.dataset.v), n = (D['nw' + i] || '').trim(), l = structuredClone(walka(id).akty), x = { id: uid(), n, o: '' }; if (!n) return toast('Wpisz, co się wydarzy.'); l[i].wyd = [...(l[i].wyd || []), x]; D['nw' + i] = ''; W.wyd = x.id; W.baz = ''; edit('walki', id, { akty: l }); },
       zadaj(e) { akcje.zadaj(e.target.dataset.v); },
+      zadajM(e) {
+        const [id, kk] = roz(e.target.dataset.v), w = walka(id), t = w.ucz.find(x => x.k === (W.at.kto === 'ja' ? kk : W.at.cel)), n = rzut(D.obr), byl = mocU(t); if (n == null) return toast('Wpisz, ile MOC traci.');
+        const ust = x => t.r === 'badacze' ? edit('badacze', t.id, { ch: { ...S.badacze.get(t.id).ch, MOC: x } }) : zmienU(id, t.k, duch(t) ? { hp: x } : { moc: x }), po = Math.max(0, byl - n);
+        D.obr = ''; W.at = null; ust(po); toast(`${nazwaU(t)}: MOC z ${byl} na ${po}.`, 'Cofnij', () => { ust(byl); draw(); });
+      },
       pw(e) {
-        const [id, kk] = roz(e.target.dataset.v), byl = walka(id).ucz, u = byl.find(u => u.k === kk), [hp, m] = pwU(u), t = (D.pwn || '').trim(); if (!/^\d{1,3}$/.test(t)) return toast('Wpisz liczbę PW.');
+        const [id, kk] = roz(e.target.dataset.v), byl = walka(id).ucz, u = byl.find(u => u.k === kk), [hp, m] = pwU(u), t = (D.pwn || '').trim(); if (!/^\d{1,3}$/.test(t)) return toast(`Wpisz liczbę ${duch(u) ? 'MOC' : 'PW'}.`);
         const n = Math.min(m, +t); W.pw = ''; if (n === hp) return;
         const ust = x => u.r === 'badacze' ? edit('badacze', u.id, { hp: x }) : zmienU(id, kk, { hp: x });
-        ust(n); toast(`${nazwaU(u)}: PW z ${hp} na ${n}${+t > m ? ', czyli do pełna' : ''}.`, 'Cofnij', () => { ust(hp); draw(); });
+        ust(n); toast(`${nazwaU(u)}: ${duch(u) ? 'MOC' : 'PW'} z ${hp} na ${n}${+t > m ? ', czyli do pełna' : ''}.`, 'Cofnij', () => { ust(hp); draw(); });
       },
       strach(e) {
         const [id, kk] = roz(e.target.dataset.v), w = walka(id), u = w.ucz.find(u => u.k === kk), v = ktoreg(w); if (!v) return toast('Wybierz, przez kogo ją traci.'); if (v === '-') W.pp = '';
