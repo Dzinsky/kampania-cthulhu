@@ -4,32 +4,46 @@ const ok=(t,w)=>{n++;if(!w){zle++;console.log('ŹLE:',t)}};
 const odm=async(t,...a)=>{let r;try{r=await jako(...a)}catch(e){return ok(t,true)}ok(t,(r.affectedRows??0)===0&&r.rows.length===0)};
 const f=(u,naz,...a)=>jako(u,`select public.kampania_${naz}(${a.map((_,i)=>'$'+(i+1)).join()}) r`,a).then(x=>x.rows[0].r);
 const nie=async(t,u,naz,...a)=>{try{await f(u,naz,...a);ok(t,false)}catch(e){ok(t,!/does not exist/.test(e.message)||console.log(t,e.message))}};
-const {straznik,obcy}=U,G=null,ka='a'.repeat(64),kb='b'.repeat(64),kasa=(id,c,w='x',start=false)=>JSON.stringify([{id,c,w,at:1,start}]),P='[]';
-/* gracz bez konta */
-await nie('zły kod kampanii',G,'dodaj','zlykod12',ka,'a',{name:'A'},P);await nie('krótki klucz',G,'dodaj',KOD,'abc','a',{name:'A'},P);
-await f(G,'dodaj',KOD,ka,'a',{name:'A',hp:9},kasa('a1',1000,'Na start',true));await f(G,'dodaj',KOD,ka,'a',{name:'A2'},P);await f(G,'dodaj',KOD,kb,'b',{name:'B'},P);
-await f(G,'dodaj',ka,'d'.repeat(64),'d',{name:'D'},P);ok('nowa postać z klucza karty','d' in (await f(straznik,'stan',K)).badacze);await f(straznik,'usun',K,'badacze','d');
-await nie('przejęcie cudzego id',G,'dodaj',KOD,'c'.repeat(64),'a',{name:'zły'},P);
-{const r=await f(G,'karty',[ka],'');ok('swoja karta',Object.keys(r.karty).join()===ka&&r.karty[ka].karta.name==='A'&&r.karty[ka].kasa[0].c===1000);ok('bez zmian: pusto',!('karty' in await f(G,'karty',[ka],r.znak)));ok('zły klucz: nic',!Object.keys((await f(G,'karty',['x'],'')).karty).length);ok('obie',Object.keys((await f(G,'karty',[ka,kb],'')).karty).length===2)}
-await f(G,'zmien',ka,{hp:5});await f(straznik,'zapisz',K,'badacze','a',{ch0:{S:50},mp:3,notes:'TAJNE1'});
-{const s=(await f(straznik,'stan',K)).badacze.a;ok('łączenie pól',s.name==='A'&&s.hp===5&&s.mp===3&&s.ch0.S===50&&!('notes' in s))}
-await nie('zły klucz zmienia',G,'zmien','c'.repeat(64),{hp:1});await nie('pole spoza listy',G,'zmien',ka,{stale:true});await nie('nie obiekt',G,'zmien',ka,'[1]');await nie('za duża karta',G,'zmien',ka,{zapiski:'x'.repeat(70000)});
+const {straznik,obcy}=U,G=null,z=c=>c.repeat(64),ta=z('a'),tb=z('b'),kasa=(id,c,w='x',start=false)=>JSON.stringify([{id,c,w,at:1,start}]),P='[]';
+const blad=async(t,b,naz,...a)=>{const r=await f(G,naz,...a);ok(t+' '+JSON.stringify(r),r.blad===b)};
+/* login i PIN */
+await blad('zły link','link','zaloz','zlykod12','Ania','1234',ta);await blad('pusty login','login','zaloz',KOD,' ','1234',ta);await blad('krótki PIN','pin','zaloz',KOD,'Ania','123',ta);await blad('PIN z liter','pin','zaloz',KOD,'Ania','abcd',ta);await blad('zły żeton','zeton','zaloz',KOD,'Ania','1234','x');
+ok('konto',(await f(G,'zaloz',KOD,' Ania ','1234',ta)).login==='Ania');ok('powtórka',(await f(G,'zaloz',KOD,'Ania','1234',ta)).login==='Ania');await blad('login zajęty','zajety','zaloz',KOD,'aNIA','9999',z('c'));ok('Bartek',(await f(G,'zaloz',KOD,'Bartek','5678',tb)).login==='Bartek');
+{const p=(await pg.query('select pin,zeton from kampania.gracze g join kampania.telefony t on t.gracz=g.id')).rows;ok('PIN i żeton tylko jako skrót',p.every(x=>x.pin.startsWith('$2a$')&&![ta,tb].includes(x.zeton)))}
+await blad('zły PIN','zle','wejdz',KOD,'Ania','0000',z('c'));await blad('nieznany login','zle','wejdz',KOD,'Nikt','0000',z('c'));await blad('zły link przy wejściu','link','wejdz','zlykod12','Ania','1234',z('c'));
+ok('drugi telefon',(await f(G,'wejdz',KOD,'ania ','1234',z('c'))).login==='Ania');
+for(let i=0;i<5;i++)await blad('próba '+i,'zle','wejdz',KOD,'Ania','000'+i,z('d'));await blad('blokada mimo dobrego PIN-u','blokada','wejdz',KOD,'Ania','1234',z('d'));ok('blokada nie wylogowuje','karty' in await f(G,'karty',ta,''));ok('inni wchodzą',(await f(G,'wejdz',KOD,'Bartek','5678',z('e'))).login==='Bartek');
+await pg.exec(`update kampania.gracze set blokada=now()-interval '1 second'`);await blad('po blokadzie kolejny błąd','zle','wejdz',KOD,'Ania','0009',z('d'));{const r=await f(G,'wejdz',KOD,'Ania','1234',z('d'));ok('blokada rośnie',r.minuty>5&&r.minuty<=10)}
+{const s=await f(straznik,'stan',K),id=Object.keys(s.gracze).find(i=>s.gracze[i]==='Ania');ok('Strażnik widzi loginy',Object.values(s.gracze).sort().join()==='Ania,Bartek'&&!JSON.stringify(s).includes('$2a$'));
+ await odm('Strażnik nie czyta skrótu PIN-u',straznik,'select pin from kampania.gracze');await nie('obcy zmienia PIN',obcy,'pin',K,id,'1111');await nie('gracz zmienia PIN',G,'pin',K,id,'1111');await nie('zły nowy PIN',straznik,'pin',K,id,'1');
+ await f(straznik,'pin',K,id,'4321');ok('nowy PIN wylogowuje',(await f(G,'karty',ta,'')).blad==='sesja');await blad('stary PIN','zle','wejdz',KOD,'Ania','1234',ta);ok('nowy PIN działa bez blokady',(await f(G,'wejdz',KOD,'Ania','4321',ta)).login==='Ania')}
+await f(G,'wejdz',KOD,'Ania','4321',z('c'));await f(G,'wyjdz',z('c'));ok('wylogowanie jednego telefonu',(await f(G,'karty',z('c'),'')).blad==='sesja'&&'karty' in await f(G,'karty',ta,''));
+/* karty */
+await nie('dodanie bez logowania',G,'dodaj',z('9'),'a',{name:'A'},P);
+await f(G,'dodaj',ta,'a',{name:'A',hp:9},kasa('a1',1000,'Na start',true));await f(G,'dodaj',ta,'a',{name:'A2'},P);await f(G,'dodaj',tb,'b',{name:'B'},P);await nie('przejęcie cudzego id',G,'dodaj',tb,'a',{name:'zły'},P);
+{const r=await f(G,'karty',ta,'');ok('swoja karta',Object.keys(r.karty).join()==='a'&&r.karty.a.karta.name==='A'&&r.karty.a.kasa[0].c===1000);ok('bez zmian: sam znak',!('karty' in await f(G,'karty',ta,r.znak)))}
+await f(G,'zmien',ta,'a',{hp:5});await f(straznik,'zapisz',K,'badacze','a',{ch0:{S:50},mp:3,notes:'TAJNE1'});
+{const s=await f(straznik,'stan',K),a=s.badacze.a;ok('łączenie pól',a.name==='A'&&a.hp===5&&a.mp===3&&a.ch0.S===50&&!('notes' in a)&&s.gracze[s.czyje.a]==='Ania')}
+await nie('cudza karta',G,'zmien',tb,'a',{hp:1});await nie('bez sesji',G,'zmien',z('9'),'a',{hp:1});await nie('pole spoza listy',G,'zmien',ta,'a',{stale:true});await nie('nie obiekt',G,'zmien',ta,'a','[1]');await nie('za duża karta',G,'zmien',ta,'a',{zapiski:'x'.repeat(70000)});
 /* sesja i kasa */
 await f(straznik,'zapisz',K,'sesje','s1',{no:1,date:'2026-12-28',open:true,present:['a'],note:'TAJNE2',at:1});await f(straznik,'zapisz',K,'sesje','s1',{no:1,date:'2026-12-28',open:true,present:['a','b'],note:'TAJNE3',at:1});
-await f(G,'kasa',ka,kasa('a2',-50,'x',true));await f(G,'kasa',ka,kasa('a2',-50));await nie('kasa bez klucza',G,'kasa','zly',kasa('o1',5));
+await f(G,'kasa',ta,'a',kasa('a2',-50,'x',true));await f(G,'kasa',ta,'a',kasa('a2',-50));await nie('kasa cudzej karty',G,'kasa',tb,'a',kasa('o1',5));
 {const s=await f(straznik,'stan',K);ok('kasa bez powtórek',Object.values(s.kasa).reduce((a,x)=>a+x.c,0)===950);ok('wpis trafia do sesji',s.kasa.a2.s==='s1'&&!s.kasa.a2.start);ok('sesja poprawiona',s.sesje.s1.present.length===2&&s.notatki['sesja/s1']==='TAJNE3'&&s.notatki['badacz/a']==='TAJNE1')}
 await f(straznik,'zapisz',K,'badacze','c',{name:'C',notes:'TAJNE4'});await f(straznik,'zapisz',K,'kasa','k1',{b:'a',s:'s1',c:150,w:'x',at:1});await f(straznik,'zapisz',K,'postepy','p1',{b:'a',s:'',t:'x',at:1});
-ok('gracz nie dostaje tajemnic',!JSON.stringify(await f(G,'karty',[ka,kb],'')).includes('TAJNE'));
-for(const id of ['k1','a1'])await f(G,'kasa_usun',ka,id);await f(G,'kasa_usun',kb,'a2');ok('cudze wpisy zostają',Object.keys((await f(straznik,'stan',K)).kasa).length===3);await f(G,'kasa_usun',ka,'a2');ok('gracz wycofuje swój',!('a2' in (await f(straznik,'stan',K)).kasa));
-ok('klucz dla Strażnika',await f(straznik,'klucz',K,'a')===ka&&/^[0-9a-f]{64}$/.test(await f(straznik,'klucz',K,'c')));
+{const t=JSON.stringify(await f(G,'karty',ta,''));ok('gracz nie dostaje tajemnic',!t.includes('TAJNE')&&!t.includes('"C"')&&!t.includes('"B"'))}
+for(const id of ['k1','a1'])await f(G,'kasa_usun',ta,'a',id);await f(G,'kasa_usun',tb,'a','a2');ok('cudze wpisy zostają',Object.keys((await f(straznik,'stan',K)).kasa).length===3);await f(G,'kasa_usun',ta,'a','a2');ok('gracz wycofuje swój',!('a2' in (await f(straznik,'stan',K)).kasa));
+/* Strażnik oddaje kartę graczowi */
+{const s=await f(straznik,'stan',K),bid=Object.keys(s.gracze).find(i=>s.gracze[i]==='Bartek');await nie('obcy oddaje kartę',obcy,'oddaj',K,'c',bid);await nie('gracz oddaje kartę',G,'oddaj',K,'c',bid);await nie('nieznany gracz',straznik,'oddaj',K,'c',obcy);await f(straznik,'oddaj',K,'c',bid);ok('oddana karta',Object.keys((await f(G,'karty',tb,'')).karty).join()==='b,c');
+ await nie('obcy usuwa gracza',obcy,'usun_gracza',K,bid);await f(straznik,'usun_gracza',K,bid);ok('gracz usunięty',(await f(G,'karty',tb,'')).blad==='sesja'&&'b' in (await f(straznik,'stan',K)).badacze)}
 /* gracz i obcy użytkownik innej aplikacji nie wchodzą bokiem */
-for(const u of [G,obcy]){for(const t of ['kampanie','badacze','kasa','postepy','sesje','notatki']){await odm('odczyt '+t,u,`select * from kampania.${t}`);await odm('usuwanie '+t,u,`delete from kampania.${t}`)}
+for(const u of [G,obcy]){for(const t of ['kampanie','gracze','telefony','badacze','kasa','postepy','sesje','notatki']){await odm('odczyt '+t,u,`select * from kampania.${t}`);await odm('usuwanie '+t,u,`delete from kampania.${t}`)}await odm('loginy',u,'select login from kampania.gracze');
  await odm('zmiana wprost',u,`update kampania.badacze set karta='{}'`);await odm('wstawienie wprost',u,`insert into kampania.badacze(kampania,id,karta) values($1,'z','{}')`,[K]);await odm('własna kampania',u,`insert into kampania.kampanie(nazwa,straznik,kod) values('x',$1,'12345678')`,[obcy]);
- await nie('zapis jak Strażnik',u,'zapisz',K,'badacze','a',{name:'z'});await odm('pomocnicza funkcja',u,`select kampania.dopisz($1,'a','[]',true)`,[K])}
-for(const [naz,...a] of [['stan',K],['klucz',K,'a'],['moja'],['usun',K,'badacze','a']])await nie('gracz: '+naz,G,naz,...a);
-ok('obcy: pusto',!Object.keys((await f(obcy,'stan',K)).badacze).length&&await f(obcy,'klucz',K,'a')===null&&await f(obcy,'moja')==null);await f(obcy,'usun',K,'badacze','a');ok('obcy nie usuwa','a' in (await f(straznik,'stan',K)).badacze);
-await f(straznik,'usun',K,'badacze','a');{const s=await f(straznik,'stan',K);ok('postać znika z kasą i notatką',!('a' in s.badacze)&&!Object.keys(s.kasa).length&&!('badacz/a' in s.notatki));ok('gracz widzi brak',!Object.keys((await f(G,'karty',[ka],'')).karty).length)}
-for(let i=0;i<98;i++)await f(G,'dodaj',KOD,i.toString(16).padStart(64,'0'),'m'+i,{name:'x'},P);await nie('limit postaci',G,'dodaj',KOD,'f'.repeat(64),'mm',{name:'x'},P);
+ await nie('zapis jak Strażnik',u,'zapisz',K,'badacze','a',{name:'z'});await odm('pomocnicza dopisz',u,`select kampania.dopisz($1,'a','[]',true)`,[K]);await odm('pomocnicza kto',u,`select kampania.kto($1)`,[ta])}
+for(const [naz,...a] of [['stan',K],['moja'],['usun',K,'badacze','a']])await nie('gracz: '+naz,G,naz,...a);
+ok('obcy: pusto',(s=>!Object.keys(s.badacze).length&&!Object.keys(s.gracze).length)(await f(obcy,'stan',K))&&await f(obcy,'moja')==null);await f(obcy,'usun',K,'badacze','a');ok('obcy nie usuwa','a' in (await f(straznik,'stan',K)).badacze);
+await f(straznik,'usun',K,'badacze','a');{const s=await f(straznik,'stan',K);ok('postać znika z kasą i notatką',!('a' in s.badacze)&&!Object.keys(s.kasa).length&&!('badacz/a' in s.notatki));ok('gracz widzi brak',!Object.keys((await f(G,'karty',ta,'')).karty).length)}
+for(let i=0;i<20;i++)await f(G,'dodaj',ta,'m'+i,{name:'x'},P);await nie('limit postaci',G,'dodaj',ta,'mm',{name:'x'},P);
+await pg.query(`insert into kampania.gracze(kampania,login,pin) select $1,'g'||i,'x' from generate_series(1,49) i`,[K]);await blad('limit graczy','pelno','zaloz',KOD,'Nowy','1234',z('f'));
 /* aplikacja obok */
 ok('Kawa bez zmian po 01',await odcisk(pg)===przed);ok('gracz nie widzi records',await jako(G,'select * from public.records').then(r=>!r.rows.length));await odm('gracz nie pisze do records',G,`insert into public.records(user_id,data) values($1,'{}')`,[obcy]);
 ok('Kawa działa',(await jako(obcy,`update public.records set data='{"kawa":2}'`)).affectedRows===1);

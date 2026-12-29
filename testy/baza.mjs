@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const J=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)?JSON.stringify(x):x;
-const {PGlite}=createRequire(process.env.MODS||import.meta.url)('@electric-sql/pglite');
+const wez=createRequire(process.env.MODS||import.meta.url),{PGlite}=wez('@electric-sql/pglite'),{pgcrypto}=wez('@electric-sql/pglite/contrib/pgcrypto');
 export const plik=n=>readFileSync(new URL('../baza/'+n,import.meta.url),'utf8');
 export const U={straznik:'00000000-0000-0000-0000-000000000001',obcy:'00000000-0000-0000-0000-000000000004'};
 export const K='10000000-0000-0000-0000-000000000001',KOD='tajnykod1';
@@ -15,8 +15,8 @@ export const odcisk=async pg=>JSON.stringify([
  (await pg.query(`select tgname,tgenabled from pg_trigger where tgrelid='public.records'::regclass order by 1`)).rows,
  (await pg.query(`select defaclnamespace::text,defaclobjtype,defaclacl::text from pg_default_acl order by 1,2`)).rows,
  (await pg.query(`select schemaname,tablename from pg_publication_tables where schemaname<>'kampania' order by 1,2`)).rows]);
-export async function baza(){const pg=new PGlite();
- await pg.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text);
+export async function baza(){const pg=new PGlite({extensions:{pgcrypto}});
+ await pg.exec(`create schema extensions;create extension pgcrypto schema extensions;create role anon;create role authenticated;grant usage on schema extensions to anon,authenticated;create schema auth;create table auth.users(id uuid primary key,email text);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('app.uid',true),'')::uuid$$;
  grant usage on schema auth,public to anon,authenticated;create publication supabase_realtime;
  alter default privileges in schema public grant all on tables to anon,authenticated;alter default privileges in schema public grant all on functions to anon,authenticated;

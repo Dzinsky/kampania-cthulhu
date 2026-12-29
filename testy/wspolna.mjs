@@ -20,9 +20,13 @@ const br=await chromium.launch(process.env.CHROME?{executablePath:process.env.CH
 const okno=async()=>{const c=await br.newContext({viewport:{width:360,height:780},hasTouch:true});await c.route(/googleapis|gstatic/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>bl.push(e.message));return p};
 const zdj=(p,n)=>process.env.ZDJ&&p.screenshot({path:`${process.env.ZDJ}/w-${n}.png`});
 const az=async(f,t)=>{for(let i=0;i<60;i++){if(await f().catch(()=>false))return;await new Promise(r=>setTimeout(r,100))}assert.fail(t)};
-const gracz=async(id,imie)=>{const g=await okno();await g.goto(base+'gracz/#kampania='+KOD);await g.waitForSelector('text=Zaczynam');assert.ok(!g.url().includes(KOD));
+const LINK=base+'gracz/#kampania='+KOD;
+const loguj=async(g,l,p,nowy)=>{if(!nowy)await g.click('text=Mam już login');await g.fill('[name=login]',l);await g.fill('[name=pin]',p);if(nowy)await g.fill('[name=pin2]',nowy===true?p:nowy);await g.click('form .main')};
+const gracz=async(id,imie,pin)=>{const g=await okno();await g.goto(LINK);await g.waitForSelector('[name=login]');assert.ok(!g.url().includes(KOD));assert.equal(await g.locator('text=Zaczynam').count(),0);
+ if(imie=='Ada'){await zdj(g,'wejscie');await loguj(g,'Ada','12',true);await g.waitForSelector('text=PIN to od 4');await loguj(g,'Ada','1234','1235');await g.waitForSelector('text=nie są takie same')}else{await loguj(g,'ada','9999',true);await g.waitForSelector('text=już zajęty')}
+ await loguj(g,imie,pin,true);await g.waitForSelector('text=Zaczynam');
  await g.evaluate(([id,imie])=>localStorage.setItem('badacz-v2',JSON.stringify({wst:1,id,imie,nazwisko:'Lis',plec:'Kobieta',player:'Gracz '+imie,occ:'Farmer',map:[0,1,2,3,4,5,6,7],ur:{d:1,m:1,r:1890},luck:50})),[id,imie]);await g.goto(base+'gracz/?x#gotowe');await g.click('[data-a=graj]');await g.click('[data-a=graj]');await g.waitForSelector('#k-hp');return g};
-const g=await gracz('ada1','Ada'),h=await gracz('ewa1','Ewa');
+const g=await gracz('ada1','Ada','1234'),h=await gracz('ewa1','Ewa','5678');
 const s=await okno();await s.goto(base+'straznik/');const log=async(e,p)=>{await s.fill('#log [name=e]',e);await s.fill('#log [name=h]',p);await s.click('#log button')};
 await log('s@x.pl','zle');await s.waitForSelector('text=hasło się nie zgadza');await zdj(s,'logowanie');await log('o@x.pl','dobre');await s.waitForSelector('text=nie prowadzi kampanii');await log('s@x.pl','dobre');
 await s.click('text=Ada Lis');await s.waitForSelector('#s-hp');assert.equal(await s.textContent('.big'),'10,00 $');
@@ -38,16 +42,22 @@ assert.ok(!(await g.evaluate(()=>JSON.stringify(localStorage))).includes('TAJNE'
 await g.fill('[data-kd=kw]','1');await g.click('text=Wydaję');await az(async()=>await s.textContent('.big')=='8,25 $','wydatek');await g.click('#toast button');await az(async()=>await s.textContent('.big')=='9,25 $','cofnięcie');
 /* bez zasięgu, z zamknięciem strony */
 awaria=true;await g.click('nav >> text=Karta');await g.click('[aria-label="Szczęście, minus 1"]');await g.waitForSelector('text=Brak połączenia');await zdj(g,'brak');await g.reload();await g.waitForSelector('#k-luck');assert.equal(await g.inputValue('#k-luck'),'49');awaria=false;await az(async()=>await s.inputValue('#s-luck')=='49','po powrocie sieci');await az(async()=>!(await g.textContent('main')).includes('Brak połączenia'),'komunikat został');
-/* drugi telefon z linku, ten sam gracz po utracie konta */
-await g.click('nav >> text=Notatki');await zdj(g,'notatki');await g.evaluate(()=>{navigator.clipboard.writeText=t=>(window.skop=t,Promise.resolve())});await g.click('[data-kk=link]');const link=await g.evaluate(()=>window.skop);const g2=await okno();await g2.goto(link);await g2.waitForSelector('#k-hp');assert.equal(await g2.textContent('#ttl'),'Ada Lis');await g2.click('[aria-label="Szczęście, minus 1"]');await az(async()=>await s.inputValue('#s-luck')=='48','drugi telefon');
-await g2.evaluate(()=>{localStorage.clear()});await g2.goto(base+'gracz/?y'+link.slice(link.indexOf('#')));await g2.waitForSelector('#k-hp');await g2.reload();await g2.waitForSelector('#k-hp');await g2.click('[aria-label="Szczęście, minus 1"]');await az(async()=>await s.inputValue('#s-luck')=='47','ponowne wejście linkiem');
-/* link od Strażnika, sesja, usunięcie karty */
-await s.evaluate(()=>{navigator.clipboard.writeText=t=>(window.skop=t,Promise.resolve())});await s.click('#lk');await az(async()=>await s.evaluate(()=>window.skop)==link,'link Strażnika');
+/* drugi telefon: ten sam link, login i PIN */
+await g.click('nav >> text=Notatki');await g.locator('[data-kk=wyloguj]').scrollIntoViewIfNeeded();await zdj(g,'notatki');const g2=await okno();await g2.goto(LINK);await loguj(g2,'Ada','0000');await g2.waitForSelector('text=się nie zgadza');await loguj(g2,'ada','1234');await g2.waitForSelector('#k-hp');assert.equal(await g2.textContent('#ttl'),'Ada Lis');await g2.click('[aria-label="Szczęście, minus 1"]');await az(async()=>await s.inputValue('#s-luck')=='48','drugi telefon');
+assert.ok(!(await g2.evaluate(()=>JSON.stringify(localStorage))).includes('1234'));
+/* nowy PIN od Strażnika wylogowuje, a niewysłane zmiany czekają */
+await s.click('#back');await s.click('text=Nowy PIN');await s.fill('#pn','777');await s.click('text=Ustaw');await s.waitForSelector('text=PIN to od 4');await s.fill('#pn','7777');await s.locator('#ug').scrollIntoViewIfNeeded();await zdj(s,'pin');await s.click('text=Ustaw');await s.waitForSelector('text=Nowy PIN ustawiony');
+await g2.waitForSelector('text=Zaloguj się jeszcze raz');await zdj(g2,'ponownie');await loguj(g2,'Ada','1234');await g2.waitForSelector('text=się nie zgadza');await loguj(g2,'Ada','7777');await g2.waitForSelector('#k-hp');await g2.click('[aria-label="Szczęście, minus 1"]');
+await g.waitForSelector('text=Zaloguj się jeszcze raz');await loguj(g,'Ada','7777');await g.waitForSelector('#k-hp');await az(async()=>await g.inputValue('#k-luck')=='47','po nowym PIN-ie');
+/* wylogowanie i inna osoba na tym samym telefonie */
+await g2.click('nav >> text=Notatki');await g2.click('[data-kk=wyloguj]');await g2.click('[data-kk=wyloguj]');await g2.waitForSelector('[name=login]');assert.ok(!(await g2.evaluate(()=>localStorage['karta-v1'])).includes('Ada Lis'));await loguj(g2,'Ewa','5678');await g2.waitForSelector('#k-hp');assert.equal(await g2.textContent('#ttl'),'Ewa Lis');
+/* karta przekazana innemu graczowi i z powrotem */
+await s.click('text=Ewa Lis');await s.selectOption('#czyja',{label:'Ada'});
+await az(async()=>{await g.click('nav >> text=Notatki');return await g.locator('[data-kk=akt]').count()==1},'oddana karta');await s.selectOption('#czyja',{label:'Ewa'});await s.evaluate(()=>location.hash='b-ada1');await s.waitForSelector('#s-hp');assert.equal(await s.$eval('#czyja',x=>x.selectedOptions[0].textContent),'Ada');
 await s.click('#back');await s.click('#start');await s.click('#h-ada1');await s.waitForTimeout(500);await g.click('nav >> text=Rzeczy');await g.fill('[data-kd=kw]','0,25');await g.click('text=Wydaję');await s.click('#n2');await az(async()=>/Ada Lis.*−0,25/s.test(await s.textContent('main')),'wydatek w sesji');await s.fill('textarea','Co było');await s.waitForTimeout(900);await s.reload();await s.waitForSelector('textarea');assert.equal(await s.inputValue('textarea'),'Co było');await zdj(s,'sesja');
 await s.evaluate(()=>location.hash='nowy');await s.waitForSelector('#lg');await zdj(s,'link');
 await s.evaluate(()=>location.hash='b-ada1');await s.waitForSelector('#notes');assert.equal(await s.inputValue('#notes'),'TAJNE');await s.click('#del');await s.click('#del');await g.click('nav >> text=Notatki');await g.waitForSelector('text=Strażnik usunął tę kartę');await az(async()=>!(await s.textContent('main')).includes('Ada Lis'),'usunięta wróciła');assert.match(await s.textContent('main'),/Ewa Lis/);
-{const p=await okno();await p.goto(link);await p.waitForSelector('text=Zaczynam');await p.waitForTimeout(500)}/* link do usuniętej karty */
-const z=await okno();await z.goto(base+'gracz/#kampania=zlykod123');await z.waitForSelector('text=Zaczynam');
+const z=await okno();await z.goto(base+'gracz/#kampania=zlykod123');await loguj(z,'Zenek','1234',true);await z.waitForSelector('text=Ten link nie działa');
 for(const p of [g,h,s])assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 assert.equal(logow,0);assert.equal((await pg.query('select count(*)::int n from auth.users')).rows[0].n,2);assert.ok(puste>pelne);
 assert.deepEqual(bl,[]);console.log('wspólna baza: OK');await br.close();srv.close();process.exit(0);

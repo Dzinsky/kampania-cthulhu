@@ -19,21 +19,29 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
   const adres = new URL('../', location.href.split('#')[0]).href;
 
   if (rola === 'gracz') {
-    /* Link od Strażnika niesie kod kampanii, link do karty jej klucz. Oba znikają z paska adresu. Gracz nie ma konta:
-       kartę otwiera sam klucz, który losuje telefon przy jej założeniu. */
-    const m = /^#(kampania|karta)=([A-Za-z0-9]+)$/.exec(location.hash);
-    if (m) { pamiec.set('-' + m[1], m[2]); history.replaceState(null, '', location.pathname + location.search); }
+    /* Wspólny link od Strażnika niesie kod kampanii, który znika z paska adresu. Gracz wchodzi loginem i PIN-em,
+       a telefon pamięta potem tylko losowy żeton. PIN nie jest nigdzie zapisywany. */
+    const m = /^#kampania=([A-Za-z0-9]+)$/.exec(location.hash);
+    if (m) { pamiec.set('-kod', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+    const z = () => pamiec.get('-zeton');
+    let nowy = '';
+    const wejdz = async (co, login, pin) => {
+      /* Ten sam żeton przy powtórce, żeby zerwane połączenie nie zajęło loginu na zawsze. */
+      nowy ||= Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join('');
+      const r = await rpc('kampania_' + co, { p_kod: pamiec.get('-kod'), p_login: login, p_pin: pin, p_zeton: nowy });
+      if (r.login) { pamiec.set('-zeton', nowy); pamiec.set('-login', r.login); nowy = ''; }
+      return r;
+    };
     window.WSPOLNA = {
-      swiezy: m?.[1] === 'karta',
-      mozna: () => !!(pamiec.get('-kampania') || pamiec.get('-karta')),
-      zLinku: () => pamiec.get('-karta'),
-      nowyKlucz: () => Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join(''),
-      karty: (klucze, znak) => rpc('kampania_karty', { p_klucze: klucze, p_znak: znak }),
-      dodaj: (klucz, id, karta, kasa) => rpc('kampania_dodaj', { p_kod: pamiec.get('-kampania') || pamiec.get('-karta'), p_klucz: klucz, p_id: id, p_karta: karta, p_kasa: kasa }),
-      zmien: (klucz, zm) => rpc('kampania_zmien', { p_klucz: klucz, p_zmiany: zm }),
-      kasa: (klucz, w) => rpc('kampania_kasa', { p_klucz: klucz, p_wpisy: w }),
-      usun: (klucz, w) => rpc('kampania_kasa_usun', { p_klucz: klucz, p_id: w }),
-      link: k => adres + 'gracz/#karta=' + k,
+      kod: () => !!pamiec.get('-kod'), zalogowany: () => !!z(), login: () => pamiec.get('-login'),
+      zaloz: (l, p) => wejdz('zaloz', l, p), wejdz: (l, p) => wejdz('wejdz', l, p),
+      zapomnij: () => pamiec.set('-zeton', ''),
+      wyjdz: async () => { const t = z(); pamiec.set('-zeton', ''); pamiec.set('-login', ''); await rpc('kampania_wyjdz', { p_zeton: t }); },
+      karty: znak => rpc('kampania_karty', { p_zeton: z(), p_znak: znak }),
+      dodaj: (id, karta, kasa) => rpc('kampania_dodaj', { p_zeton: z(), p_id: id, p_karta: karta, p_kasa: kasa }),
+      zmien: (id, zm) => rpc('kampania_zmien', { p_zeton: z(), p_id: id, p_zmiany: zm }),
+      kasa: (id, w) => rpc('kampania_kasa', { p_zeton: z(), p_id: id, p_wpisy: w }),
+      usun: (id, w) => rpc('kampania_kasa_usun', { p_zeton: z(), p_id: id, p_wpis: w }),
       nasluch: fn => {
         setInterval(() => { if (!document.hidden) fn(); }, BAZA.co || 6000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) fn(); });
@@ -86,12 +94,16 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       if (n !== 'db') return null;
       for (;;) { try { k = await konto() || await loguj(); break; } catch { document.getElementById('note').textContent = 'Nie mogę połączyć się z bazą. Próbuję dalej.'; await new Promise(r => setTimeout(r, 4000)); } }
       document.getElementById('note').textContent = '';
-      setTimeout(() => nasluch(k.id, [...R, 'notatki'], odswiez), 0);
+      setTimeout(() => nasluch(k.id, [...R, 'notatki', 'gracze'], odswiez), 0);
       return db;
     } };
     window.WSPOLNA = {
       linkGraczy: () => adres + 'gracz/#kampania=' + k.kod,
-      linkKarty: async id => adres + 'gracz/#karta=' + await rpc('kampania_klucz', { p_kampania: k.id, p_id: id }),
+gracze: () => Object.entries(dane?.gracze || {}).map(([id, login]) => ({ id, login })).sort((a, z) => a.login.localeCompare(z.login, 'pl')),
+      czyja: b => dane?.czyje?.[b] || '',
+      pin: (g, pin) => rpc('kampania_pin', { p_kampania: k.id, p_gracz: g, p_pin: pin }),
+      usunGracza: g => rpc('kampania_usun_gracza', { p_kampania: k.id, p_gracz: g }).then(odswiez),
+      oddaj: (b, g) => rpc('kampania_oddaj', { p_kampania: k.id, p_id: b, p_gracz: g || null }).then(odswiez),
       wyloguj: async () => { await sb.auth.signOut(); location.reload(); },
     };
   }
