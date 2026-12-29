@@ -43,7 +43,7 @@ window.MODULY = {
       if (l.length > 1 && op.every(Boolean)) return l.map((x, i) => `${E(op[i])} <b>${x}</b>`).join(', ');
       return l.length === 3 ? `blisko <b>${l[0]}</b>, średnio <b>${l[1]}</b>, daleko <b>${l[2]}</b>` : l.map(x => `<b>${x}</b>`).join(' albo ');
     }
-    const stopien = (r, v) => r === 1 ? 'krytyczny sukces' : r === 100 || (v < 50 && r > 95) ? 'krytyczna porażka' : r <= Math.floor(v / 5) ? 'ekstremalny sukces' : r <= Math.floor(v / 2) ? 'trudny sukces' : r <= v ? 'zwykły sukces' : 'porażka';
+    const stopien = (r, v) => r === 1 ? 'krytyczny sukces' : r === 100 || (v < 50 && r > 95) ? 'pech' : r <= Math.floor(v / 5) ? 'ekstremalny sukces' : r <= Math.floor(v / 2) ? 'trudny sukces' : r <= v ? 'zwykły sukces' : 'porażka';
 
     /* ---------- broń ---------- */
     /* Statystyki broni idą za nazwą po „ | ”: umiejętność | obrażenia | zasięg | ataki na rundę | magazynek | zawodność | amunicja (nazwa z cennika, kilka rodzajów po „/”). Tak samo czyta je karta gracza. */
@@ -152,9 +152,9 @@ window.MODULY = {
     /* Zasada Pawła: każdy rzuca na ZR. Kolejno decydują: poziom sukcesu, ZR, strona (gracz, sprzymierzeniec, przeciwnik), los.
        Rzuty są na stole: Paweł zaznacza poziom (u.poz), a rzut w aplikacji (u.rz) to opcja. Nic nie rzuca się samo.
        u.ini to ZR, u.los rozstrzyga pełny remis. Kto nie ma jeszcze poziomu, czeka na końcu. */
-    const POZIOMY = ['krytyczna porażka', 'porażka', 'zwykły sukces', 'trudny sukces', 'ekstremalny sukces', 'krytyczny sukces'];
+    const POZIOMY = ['pech', 'porażka', 'zwykły sukces', 'trudny sukces', 'ekstremalny sukces', 'krytyczny sukces'];
     const poziomI = u => u.poz != null ? +u.poz : num(u.rz) ? POZIOMY.indexOf(stopien(num(u.rz), num(u.ini))) : -1;
-    const KROTKO = ['Kryt. porażka', 'Porażka', 'Zwykły', 'Trudny', 'Ekstremalny', 'Krytyczny'];
+    const KROTKO = ['Pech', 'Porażka', 'Zwykły', 'Trudny', 'Ekstremalny', 'Krytyczny'];
     const progi = v => `${num(v)} / ${Math.floor(num(v) / 2)} / ${Math.floor(num(v) / 5)}`;
     const poziomy = (a, v, jest, kto) => `<div class="poziomy">${[5, 4, 3, 2, 1, 0].map(n => guzik(a, `${v}|${n}`, KROTKO[n], `aria-pressed="${jest === n}" aria-label="${E(kto)}: ${POZIOMY[n]}"`)).join('')}</div>`;
     /* Zaznaczanie inicjatywy przed pierwszą turą: lista stoi w miejscu, dopóki wszyscy nie mają poziomu. */
