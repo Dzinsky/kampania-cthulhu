@@ -51,7 +51,7 @@ window.DANE = {
   miejsce: ['Szkoła albo inne miejsce nauki', 'Rodzinne strony', 'Miejsce pierwszej miłości', 'Miejsce cichych rozmyślań', 'Miejsce spotkań towarzyskich', 'Miejsce związane z wiarą lub przekonaniami', 'Grób bliskiej osoby', 'Dom rodzinny', 'Miejsce najszczęśliwszych chwil', 'Miejsce pracy'],
 
   /* Sklep przy tworzeniu postaci. Kwoty w centach: 1000 to 10,00 $.
-     budzet jest TYMCZASOWY, czeka na decyzję Strażnika. Cała niewydana reszta zostaje badaczowi.
+     budzet ustalił Strażnik. Cała niewydana reszta zostaje badaczowi.
      dzialy: [nazwa działu, [[rzecz, cena, opis, lista odmian], ...]].
      Lista odmian (np. jezyki): gracz wybiera z niej albo wpisuje własną, a rzecz nazywa się wtedy „Słownik: łacina”. Ta sama nazwa w dwóch działach to jedna rzecz. */
   sklep: {
