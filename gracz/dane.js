@@ -62,7 +62,8 @@ window.DANE = {
     ['Zdradziła cię i chcesz się zemścić.', 'O co ją obwiniasz i jak daleko się posuniesz, żeby wyrównać rachunki?'],
   ],
   miejsce: ['Szkoła albo inne miejsce nauki', 'Rodzinne strony', 'Miejsce pierwszej miłości', 'Miejsce cichych rozmyślań', 'Miejsce spotkań towarzyskich', 'Miejsce związane z wiarą lub przekonaniami', 'Grób bliskiej osoby', 'Dom rodzinny', 'Miejsce najszczęśliwszych chwil', 'Miejsce pracy'],
-  /* Pytania do opisu, po kolei dla pozycji z trzech list powyżej. */
+  rzecz: ['Przedmiot związany z najlepszą umiejętnością', 'Przedmiot związany z zawodem', 'Pamiątka z dzieciństwa', 'Pamiątka po kimś zmarłym', 'Prezent od ważnej osoby', 'Kolekcja', 'Tajemnicze znalezisko', 'Przedmiot związany ze sportem', 'Broń', 'Zwierzak'],
+  /* Pytania do opisu, po kolei dla pozycji z list powyżej. */
   pytania: {
     ideologia: [
       'Kto lub co czuwa nad tobą według ciebie? Jak się modlisz na ulicy i kiedy ostatnio ta wiara została wystawiona na próbę?',
@@ -99,6 +100,18 @@ window.DANE = {
       'Jak wygląda ten dom i kto w nim mieszkał? Kto mieszka tam teraz i co się stało, że nie ma tam już miejsca dla ciebie?',
       'Co to za miejsce i co się tam wydarzyło? Kto był wtedy z tobą i czy da się tam jeszcze wrócić?',
       'Co to za miejsce i na czym polega lub polegała tam twoja praca? Kogo stamtąd wspominasz i co ta praca dla ciebie znaczy?',
+    ],
+    rzecz: [
+      'Do której umiejętności go używasz i skąd go masz? Kiedy ostatnio cię uratował?',
+      'Co przypomina ci o dawnej pracy? Dlaczego nadal to nosisz, choć tej pracy już nie masz?',
+      'Co to jest i z czym ci się kojarzy? Jakim cudem przetrwało z tobą tyle lat?',
+      'Po kim to jest i co ci zostało z tej osoby? Kiedy wyjmujesz to z kieszeni?',
+      'Od kogo to masz i z jakiej okazji? Co musi się stać, żeby trafiło w cudze ręce?',
+      'Co zbierasz i od czego się zaczęło? Gdzie to trzymasz, skoro nie masz domu?',
+      'Gdzie to leżało i jak wygląda? Czym to według ciebie jest i kogo już o to pytasz?',
+      'Co to jest i jaki sport się z tym wiąże? Kto grał lub gra w to razem z tobą?',
+      'Skąd ją masz i przed kim ma cię bronić? Jeśli nie masz jej w ekwipunku, niech będzie zepsuta i dobra najwyżej na postrach.',
+      'Co to za zwierzę i jak się wabi? Jak się spotkaliście i czym je karmisz?',
     ],
   },
 
