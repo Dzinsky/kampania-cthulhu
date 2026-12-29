@@ -1,3 +1,4 @@
 node_modules/
 *.png
 kampania-*.json
+!wspolne/ikona-*.png

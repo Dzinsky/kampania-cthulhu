@@ -2,7 +2,7 @@
 import http from 'node:http';import {readFile} from 'node:fs/promises';import {createRequire} from 'node:module';import assert from 'node:assert/strict';
 const {chromium}=createRequire(process.env.PW||import.meta.url)('playwright');
 const root=new URL('../',import.meta.url),typ={html:'text/html',js:'text/javascript'};
-const srv=http.createServer(async(q,o)=>{let p=q.url.split('?')[0].slice(1);if(!p||p.endsWith('/'))p+='index.html';try{const b=await readFile(new URL(p,root));o.writeHead(200,{'content-type':typ[p.split('.').pop()]||'text/plain'});o.end(b)}catch{o.writeHead(404);o.end()}}).listen(0);
+const srv=http.createServer(async(q,o)=>{let p=q.url.split('?')[0].slice(1);if(!p||p.endsWith('/'))p+='index.html';/* ta próba sprawdza zapis w samej przeglądarce, wspólną bazę sprawdza wspolna.mjs */if(p=='wspolne/ustawienia.js'){o.writeHead(200,{'content-type':'text/javascript'});return o.end('window.BAZA={url:""}')}try{const b=await readFile(new URL(p,root));o.writeHead(200,{'content-type':typ[p.split('.').pop()]||'text/plain'});o.end(b)}catch{o.writeHead(404);o.end()}}).listen(0);
 await new Promise(r=>srv.once('listening',r));const base=`http://127.0.0.1:${srv.address().port}/`;
 const br=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{}),bl=[];
 const okno=async()=>{const c=await br.newContext({viewport:{width:360,height:780},hasTouch:true,acceptDownloads:true});await c.route(/googleapis|gstatic/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>bl.push(e.message));return p};
