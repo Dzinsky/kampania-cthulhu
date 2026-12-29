@@ -50,6 +50,28 @@ window.DANE = {
   osoba: ['Matka, ojciec albo opiekun', 'Babcia albo dziadek', 'Brat albo siostra', 'Dziecko', 'Mąż, żona albo ukochana osoba', 'Nauczyciel najlepszej umiejętności', 'Przyjaciel z dzieciństwa', 'Ktoś sławny', 'Inny badacz z drużyny', 'Ktoś, kogo wskaże Strażnik'],
   miejsce: ['Szkoła albo inne miejsce nauki', 'Rodzinne strony', 'Miejsce pierwszej miłości', 'Miejsce cichych rozmyślań', 'Miejsce spotkań towarzyskich', 'Miejsce związane z wiarą lub przekonaniami', 'Grób bliskiej osoby', 'Dom rodzinny', 'Miejsce najszczęśliwszych chwil', 'Miejsce pracy'],
 
+  /* Sklep przy tworzeniu postaci. Kwoty w centach: 1000 to 10,00 $.
+     budzet i reszta są TYMCZASOWE, czekają na decyzję Strażnika.
+     reszta: tyle niewydanych pieniędzy najwyżej zostaje w kieszeni.
+     dzialy: [nazwa działu, [[rzecz, cena, opis], ...]]. Ta sama nazwa w dwóch działach to jedna rzecz. */
+  sklep: {
+    budzet: 1000,
+    reszta: 200,
+    darmo: ['Znoszone ubranie, buty i czapka', 'Mydło', 'Szczoteczka do zębów', 'Blaszany kubek i łyżka', 'Worek na plecy'],
+    dzialy: [
+      ['Ubrania (używane)', [['Wełniany kaszkiet', 40], ['Płaszcz przeciwdeszczowy', 200], ['Skórzane buty robocze', 250], ['Ciepły płaszcz', 500]]],
+      ['Kosmetyki', [['Igła z nićmi', 10], ['Talk', 19], ['Lusterko kieszonkowe', 25], ['Nożyczki', 40], ['Brzytwa', 65], ['Koloryzator do włosów', 79], ['Zestaw do makijażu', 498]]],
+      ['Jedzenie', [['Cukierki', 5], ['Tabliczka czekolady', 5], ['Sól', 5], ['Puszka pomidorów', 10], ['Bochenek chleba', 10], ['Puszka fasoli', 10], ['Puszka sardynek', 10], ['Kiełbasa 450 g', 19], ['Kawa mielona 450 g', 40], ['Butelka bimbru', 100]]],
+      ['Środki medyczne', [['Sól gorzka 500 g', 9], ['Aspiryna 12 tabletek', 10], ['Igła z nićmi', 10], ['Jodyna', 15], ['Spirytus 2 l', 20], ['Leki na niestrawność', 25], ['Ziołowy środek przeczyszczający', 25], ['Plaster samoprzylepny', 29], ['Bandaż z gazy 5 m', 69], ['Termometr lekarski', 69], ['Stabilizator kostki, para', 98], ['Zestaw skalpeli', 139], ['Drewniane kule', 159]]],
+      ['Ekwipunek podróżny', [['Mapa miasta', 25], ['Konopny sznurek', 27], ['Flara jednorazowa', 27], ['Zapałki sztormowe', 48], ['Baterie', 60], ['Świece, tuzin', 62], ['Termos', 89], ['Siekierka', 98], ['Latarka kieszonkowa', 100], ['Zwykły koc', 100], ['Scyzoryk', 120], ['Latarka', 135], ['Lampa naftowa', 139], ['Płachta brezentu 2×2 m', 150], ['Menażka 1 l', 169], ['Nóż myśliwski', 235], ['Wnyki', 248], ['Kompas z wieczkiem', 285], ['Luneta', 345]]],
+      ['Bagaż', [['Płócienna torba na ramię', 100], ['Plecak', 200]]],
+      ['Narzędzia', [['Kreda', 5], ['Gwoździe, garść', 5], ['Lekki łańcuch 30 cm', 10], ['Śrubokręt', 25], ['Młotek', 50], ['Kłódka', 95], ['Łopata', 95], ['Stara lina 5 m', 100], ['Piła ręczna', 165], ['Gumowe rękawice', 198], ['Łom', 225]]],
+      ['Rozmaitości', [['Zwykły ołówek', 5], ['Paczka papierosów', 10], ['Notatnik', 20], ['Szkicownik', 25], ['Gwizdek policyjny', 30], ['Lupa kieszonkowa', 168], ['Parasol', 179], ['Pióro wieczne', 180], ['Kajdanki', 335], ['Biblia', 398]]],
+      ['Sporty i gry', [['Kości do gry', 10], ['Harmonijka ustna', 50], ['Piłka bejsbolowa', 55], ['Karty do gry', 59], ['Domino', 59], ['Kij bejsbolowy', 130], ['Szachy', 139], ['Ukulele z futerałem', 275]]],
+      ['Broń', [['Kastet', 100], ['Siekiera 2 kg', 195], ['Bagnet', 375], ['Stary derringer .25 z 5 nabojami', 750, 'broń palna krótka, 1K6, zasięg 3 m, 1 strzał na rundę, pojemność 1, zawodność 95'], ['Amunicja .25, 100 sztuk', 150]]],
+    ],
+  },
+
   /* Zawody z listy Strażnika.
      nr: wynik k100 (100 oznacza dodatkowy rzut), d: dział, n: nazwa, str: strona w podręczniku
      a: brak = Wykształcenie ×4; inaczej Wykształcenie ×2 + najwyższa z tych cech ×2
