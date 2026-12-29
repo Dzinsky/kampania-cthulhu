@@ -84,6 +84,8 @@ window.DANE = {
   ],
   miejsce: ['Szkoła albo inne miejsce nauki', 'Rodzinne strony', 'Miejsce pierwszej miłości', 'Miejsce cichych rozmyślań', 'Miejsce spotkań towarzyskich', 'Miejsce związane z wiarą lub przekonaniami', 'Grób bliskiej osoby', 'Dom rodzinny', 'Miejsce najszczęśliwszych chwil', 'Miejsce pracy'],
   rzecz: ['Przedmiot związany z najlepszą umiejętnością', 'Przedmiot związany z zawodem', 'Pamiątka z dzieciństwa', 'Pamiątka po kimś zmarłym', 'Prezent od ważnej osoby', 'Kolekcja', 'Tajemnicze znalezisko', 'Przedmiot związany ze sportem', 'Broń', 'Zwierzak'],
+  /* Gracz oddaje wybór przedmiotu Strażnikowi. Notes rozpoznaje ten tekst, więc zmieniaj go w obu aplikacjach naraz. */
+  niespodzianka: 'Niespodzianka od Strażnika Tajemnic',
   /* Pytania do opisu, po kolei dla pozycji z list powyżej. */
   pytania: {
     ideologia: [
