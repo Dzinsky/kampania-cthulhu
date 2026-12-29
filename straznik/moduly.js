@@ -110,26 +110,46 @@ window.MODULY = {
       const strata = Math.max(0, num(d.v) - san), prog = Math.max(1, Math.ceil(num(d.v) / 5)); return { strata, prog, od: num(d.v), zle: strata >= prog };
     }
     const nowaDoba = id => { const b = S.badacze.get(id); if (b) ustaw('bohaterowie', id, { doba: { s: open()?.id || '', v: num(b.san) } }); };
-    /* Tarcza Poczytalności: ile bohater stracił przez dany rodzaj istoty. Każda strata zostaje osobno, z sesją, żeby odporność dało się z tego policzyć.
-       tarcze = [{ i: id wzoru w potworach albo '', n: nazwa, h: [{ s: sesja, d: data, x: ile }] }] */
-    const maxR = t => { const c = String(t || '').split('/').pop().replace(/\s/g, '').toUpperCase().replace(/D(?=\d)/g, 'K'); return /^(\d*K)?\d+([+-](\d*K)?\d+)*$/.test(c) ? [...c.matchAll(/([+-]?)(?:(\d*)K)?(\d+)/g)].reduce((a, [, z, i, n]) => a + (z === '-' ? (i == null ? -n : -(i || 1)) : (i == null ? 1 : +(i || 1)) * n), 0) : 0; };
-    const gatunek = id => { const o = S.potwory.get(id); if (!o) return null; const w = o.przyg && S.potwory.get(o.wzor); return w ? { i: o.wzor, n: w.n || '' } : { i: o.przyg ? o.wzor || id : id, n: String(o.n || '').replace(o.przyg ? /\s+\d+$/ : /$^/, '') }; };
+    /* Tarcza Poczytalności, zasada Pawła: każda istota osobno. Wynik rzutu do wysokości tarczy nic nie zabiera, nadwyżka zabiera Poczytalność i o tyle zwiększa tarczę.
+       Każda nowa sesja obniża wszystkie tarcze o 1, także nieobecnym. Krytyczny sukces daje +1 do stałej tarczy (st), która nie spada; stratę zmniejsza suma obu. tarcze = [{ i: id wzoru w potworach albo '', n: nazwa, t: tarcza, st: stała, h: [{ s: sesja, d: data, x: utrata }] }] */
+    const maxR = t => { const c = String(t || '').replace(/\s/g, '').toUpperCase().replace(/D(?=\d)/g, 'K'); return /^(\d*K)?\d+([+-](\d*K)?\d+)*$/.test(c) ? [...c.matchAll(/([+-]?)(?:(\d*)K)?(\d+)/g)].reduce((a, [, z, i, n]) => a + (z === '-' ? (i == null ? -n : -(i || 1)) : (i == null ? 1 : +(i || 1)) * n), 0) : null; };
+    /* Poziom testu Poczytalności. „1/1K8”: po lewej strata przy sukcesie, po prawej przy porażce. Zasada Pawła: trudny daje +1, a ekstremalny +2 do zwykłej tarczy, zanim odejmie się stratę; krytyczny nic nie zabiera i daje +1 do stałej; pech to maksimum. */
+    const DODPP = { tr: { t: 1 }, ek: { t: 2 }, kr: { st: 1 } };
+    const POZPP = [['kr', 'Krytyczny'], ['ek', 'Ekstremalny'], ['tr', 'Trudny'], ['zw', 'Zwykły'], ['po', 'Porażka'], ['pe', 'Pech']];
+    /* { n } gdy strata jest znana bez rzutu, { rzut } gdy trzeba wpisać wynik. */
+    function strataPP(p, poczyt) {
+      const [a, b] = String(poczyt || '').split('/').map(x => x.trim()), suk = a || '', por = b ?? suk, st = /^\d+$/;
+      if (p === 'kr') return { n: 0 };
+      if (p === 'pe') return maxR(por) != null ? { n: maxR(por) } : { rzut: 'największa strata' };
+      const t = p === 'po' ? por : suk; return st.test(t) ? { n: +t } : { rzut: t ? 'wynik ' + t : 'wynik rzutu' };
+    }
+    /* Pole wyniku i poziomy, wspólne dla walki i karty. Bez istoty z bazy albo bez poziomu wpisuje się sam wynik. */
+    const poleP = (id, poczyt) => { const q = W.pp ? strataPP(W.pp, poczyt) : { rzut: 'wynik rzutu' }; return q.rzut ? `<input id="${id}" data-d value="${E(D[id])}" placeholder="${E(q.rzut)}" aria-label="Wynik rzutu na utratę Poczytalności" autocomplete="off" maxlength="12">` : `<b class="bezrz">Strata ${q.n}${DODPP[W.pp]?.t ? `, najpierw tarcza +${DODPP[W.pp].t}` : W.pp === 'kr' ? ', stała tarcza +1' : ''}</b>`; };
+    const poziomyP = () => `<div class="chipy" style="flex-basis:100%">${POZPP.map(([k, t]) => guzik('pp', k, t, `type="button" aria-pressed="${W.pp === k}"`)).join('')}</div>`;
+    function wynikPP(t, poczyt) { const q = W.pp ? strataPP(W.pp, poczyt) : { rzut: 1 }; return q.rzut ? rzut(t) : q.n; }
+    const gatunek = id => { const o = S.potwory.get(id); if (!o) return null; const w = o.przyg && S.potwory.get(o.wzor); return w ? { i: o.wzor, n: w.n || '' } : o.przyg ? { i: o.wzor || id, n: o.rodz || String(o.n || '').replace(/\s+\d+$/, '') } : { i: id, n: o.n || '' }; };
     const poNazwieT = n => poNazwie('potwory').find(o => String(o.n || '').trim().toLowerCase() === n.toLowerCase());
     const tenSam = g => t => g.i ? t.i === g.i : !t.i && t.n.toLowerCase() === g.n.toLowerCase();
     const razem = t => (t?.h || []).reduce((a, x) => a + num(x.x), 0);
-    const maxT = t => maxR(S.potwory.get(t.i)?.poczyt);
-    const stanT = t => `łącznie −${razem(t)}${maxT(t) ? `, najwięcej za jednym razem ${maxT(t)}` : ''}`;
-    /* Odejmuje Poczytalność i zapisuje, przez kogo (g = null: inna przyczyna). Jedno „Cofnij” cofa oba. */
-    function przeraz(id, n, g) {
-      const b = S.badacze.get(id), san = num(b.san), x = Math.min(n, san), byl = tj(id).tarcze || []; if (!tj(id).doba) nowaDoba(id);
-      edit('badacze', id, { san: san - x });
-      if (g && x) { const l = structuredClone(byl), w = { s: open()?.id || '', d: day(), x }, t = l.find(tenSam(g)); t ? t.h.push(w) : l.push({ ...g, h: [w] }); ustaw('bohaterowie', id, { tarcze: l }); }
-      toast(`${b.name}: Poczytalność −${x}${g && x ? ` (${g.n})` : ''}${n >= 5 ? '. Co najmniej 5 naraz: test INT, udany oznacza obłęd chwilowy.' : ''}`, 'Cofnij', () => { edit('badacze', id, { san }); if (g && x) ustaw('bohaterowie', id, { tarcze: byl }); draw(); });
+    const tar = t => t ? num(t.t ?? razem(t)) : 0, stala = t => num(t?.st), tarS = t => tar(t) + stala(t);
+    const opisT = t => `${tar(t)}${stala(t) ? ` + ${stala(t)} stałej` : ''}`;
+    /* n to wynik rzutu na utratę, g to rodzaj istoty (null: inna przyczyna, bez tarczy). Jedno „Cofnij” cofa Poczytalność i tarczę. */
+    function przeraz(id, n, g, dod = {}) {
+      const b = S.badacze.get(id), san = num(b.san), byl = tj(id).tarcze || [], l = structuredClone(byl), plus = num(dod.t), pS = num(dod.st); let t = g && l.find(tenSam(g));
+      const T = tarS(t) + plus, x = Math.min(Math.max(0, n - T), san), zm = g && (x || plus || pS);
+      if (zm) { if (!t) l.push(t = { ...g, t: 0, h: [] }); t.t = tar(t) + plus + x; t.st = stala(t) + pS; if (x) t.h.push({ s: open()?.id || '', d: day(), x }); }
+      if (!x && !zm) return toast(T && n ? `${b.name}: wynik ${n}, ${g.n}, tarcza ${opisT(t)}. Bez utraty.` : `${b.name}: bez utraty Poczytalności.`);
+      if (x) { if (!tj(id).doba) nowaDoba(id); edit('badacze', id, { san: san - x }); }
+      if (zm) ustaw('bohaterowie', id, { tarcze: l });
+      toast(`${b.name}: ${x ? 'Poczytalność −' + x : 'bez utraty Poczytalności'}${zm ? `. ${g.n}: tarcza ${opisT(t)}` : ''}${x >= 5 ? '. Co najmniej 5 naraz: test INT, udany oznacza obłęd chwilowy.' : ''}`, 'Cofnij', () => { if (x) edit('badacze', id, { san }); if (zm) ustaw('bohaterowie', id, { tarcze: byl }); draw(); });
     }
+    /* Spadek na początku nowej sesji. Zwraca, czy coś spadło. */
+    const spadek = () => all('bohaterowie').filter(o => (o.tarcze || []).some(tar)).map(o => ustaw('bohaterowie', o.id, { tarcze: o.tarcze.map(t => ({ ...t, t: Math.max(0, tar(t) - 1) })) })).length > 0;
     const kiedyT = x => `${S.sesje.get(x.s) ? 'sesja ' + num(S.sesje.get(x.s).no) : 'poza sesją'}: −${num(x.x)}`;
-    const tarcza = id => `<h3>Tarcza Poczytalności</h3><p class="soft">Straty zapisane osobno dla każdego rodzaju istoty.</p>
-        ${(tj(id).tarcze || []).map((t, i) => `<div class="wiersz"><div><b>${E(t.n)}</b><small>${stanT(t)}</small><small>${t.h.map(kiedyT).join(', ')}</small></div>${guzik('usunT', `${id}|${i}`, '✕', `class="x" aria-label="Usuń zapis strat: ${E(t.n)}"`)}</div>`).join('')}
-        <form class="pay" data-f="strachK" data-b="${E(id)}" style="grid-template-columns:1fr 80px">${val('tn', 'Przez kogo, np. Ghul', 'maxlength="60" list="istoty"')}${val('tx', 'Ile', 'maxlength="12"')}<button style="grid-column:1/-1">Odejmij Poczytalność i zapisz</button></form><datalist id="istoty">${poNazwie('potwory').map(o => `<option value="${E(o.n)}">`).join('')}</datalist>`;
+    const licznikT = (id, i, f, t, ile, n) => `<span class="ltar">${t} ${guzik('tarT', `${id}|${i}|-1|${f}`, '−', `aria-label="${t}, ${E(n)}, minus 1"`)}<b>${ile}</b>${guzik('tarT', `${id}|${i}|1|${f}`, '+', `aria-label="${t}, ${E(n)}, plus 1"`)}</span>`;
+    const tarcza = id => `<h3>Tarcza Poczytalności</h3><p class="soft">Osobna dla każdej istoty, odejmuje się sama. Nowa sesja obniża zwykłą o 1, stała nie spada.</p>
+        ${(tj(id).tarcze || []).map((t, i) => `<div class="wiersz"><div><b>${E(t.n)}</b><small>${t.h.length ? `Stracone, ${t.h.map(kiedyT).join(', ')}` : 'Bez strat'}</small><div class="rzad" style="margin-top:6px">${licznikT(id, i, 't', 'Zwykła', tar(t), t.n)}${licznikT(id, i, 'st', 'Stała', stala(t), t.n)}</div></div>${guzik('usunT', `${id}|${i}`, '✕', `class="x" aria-label="Usuń tarczę: ${E(t.n)}"`)}</div>`).join('')}
+        <form class="rzad" data-f="strachK" data-b="${E(id)}" style="margin-top:12px">${val('tn', 'Przez kogo, np. Ghul', 'maxlength="60" list="istoty" style="flex:1 1 100%"')}${poziomyP()}${poleP('tx', poNazwieT((D.tn || '').trim())?.poczyt)}<button>Zapisz</button></form><datalist id="istoty">${poNazwie('potwory').map(o => `<option value="${E(o.n)}">`).join('')}</datalist>`;
     function tajne(id) {
       const t = tj(id), d = doba(id);
       return `<section id="tajne"><h2>Tylko dla Ciebie</h2><p class="soft">Gracz tego nie widzi.</p>
@@ -144,7 +164,7 @@ window.MODULY = {
     }
     const bohaterowie = () => `<p class="soft">Szybki przegląd rzeczy, których gracze nie widzą. Dodajesz je na karcie badacza.</p>${grajacy().map(b => { const t = tj(b.id), d = doba(b.id);
       return `<div class="sess"><div class="row"><a href="#b-${E(b.id)}" class="m" style="font-size:25px;color:inherit">${E(pelne(b))}</a><span>Poczytalność <b>${num(b.san)}</b>${d?.strata ? ` (−${d.strata})` : ''}</span></div>${d?.zle ? '<span class="znak">stracił jedną piątą Poczytalności w ciągu doby</span>' : ''}
-      <ul>${(t.tarcze || []).map(x => `<li><span><b>${E(x.n)}</b><small>Tarcza Poczytalności: ${stanT(x)}</small></span></li>`).join('')}${(t.liczniki || []).map((l, i) => `<li><span>${E(l.n)}</span>${guzik('licz', `${b.id}|${i}|-1`, '−', `aria-label="${E(l.n)}, minus 1"`)}<b>${num(l.v)}${num(l.m) ? '/' + num(l.m) : ''}</b>${guzik('licz', `${b.id}|${i}|1`, '+', `aria-label="${E(l.n)}, plus 1"`)}</li>`).join('')}${(t.wpisy || []).map(w => `<li><span><b>${E(w.n)}</b><small>${E(w.t)}</small></span></li>`).join('')}</ul></div>`; }).join('') || '<p>Nie ma jeszcze badaczy.</p>'}`;
+      <ul>${(t.tarcze || []).filter(tarS).map(x => `<li><span>${E(x.n)}<small>Tarcza Poczytalności</small></span><b>${opisT(x)}</b></li>`).join('')}${(t.liczniki || []).map((l, i) => `<li><span>${E(l.n)}</span>${guzik('licz', `${b.id}|${i}|-1`, '−', `aria-label="${E(l.n)}, minus 1"`)}<b>${num(l.v)}${num(l.m) ? '/' + num(l.m) : ''}</b>${guzik('licz', `${b.id}|${i}|1`, '+', `aria-label="${E(l.n)}, plus 1"`)}</li>`).join('')}${(t.wpisy || []).map(w => `<li><span><b>${E(w.n)}</b><small>${E(w.t)}</small></span></li>`).join('')}</ul></div>`; }).join('') || '<p>Nie ma jeszcze badaczy.</p>'}`;
 
     /* ---------- sesja ---------- */
     function nowaSesja() {
@@ -223,7 +243,9 @@ window.MODULY = {
       return n;
     }
     const STATY = [...CECHY, 'pw', 'mo', 'krzepa', 'unik', 'ataki'];
-    const cechyP = o => [...['S', 'KON', 'BC', 'ZR'].filter(c => num(o[c])).map(c => `${c} ${num(o[c])}`), `Wytrz. ${pwOf(o)}`, `MO ${moOf(o)}`].join(', ');
+    /* Własna nazwa kopii nie zmienia jej rodzaju, więc rodzaj stoi obok. */
+    const rodzajP = o => { const n = o.przyg ? S.potwory.get(o.wzor)?.n || S.npc.get(o.wzor)?.n || o.rodz || '' : ''; return n && !String(o.n || '').toLowerCase().startsWith(n.toLowerCase()) ? n : ''; };
+    const cechyP = o => (rodzajP(o) ? rodzajP(o) + '. ' : '') + [...['S', 'KON', 'BC', 'ZR'].filter(c => num(o[c])).map(c => `${c} ${num(o[c])}`), `Wytrz. ${pwOf(o)}`, `MO ${moOf(o)}`].join(', ');
     const atakiP = o => (o.ataki || []).filter(a => a.n || a.o).map(a => `${a.n || 'Atak'}${num(a.v) ? ` ${num(a.v)}%` : ''}${a.o ? ` (${a.o})` : ''}`).join(', ');
     const ileP = n => `${n} ${n === 1 ? 'przeciwnik' : 'przeciwników'}`;
     const wWyd = (w, e) => kopie(w.id).filter(k => (k.o.wyd || '') === e);
@@ -233,7 +255,7 @@ window.MODULY = {
       if (W.baz !== (e || '-')) return guzik('baz', e || '-', 'Dodaj przeciwników', 'style="margin-top:10px"');
       const baza = ['potwory', 'npc'].flatMap(r => poNazwie(r).map(o => ({ r, o })));
       return `<div class="zbazy"><div class="row"><h3 style="margin:0">Dodaj z bazy</h3>${guzik('baz', e || '-', 'Zamknij')}</div><label class="tick"><input type="checkbox" data-a="rowne" ${W.rowne ? '' : 'checked'}>Każda kopia trochę inna</label>${baza.length > 5 ? szukaj('Szukaj potwora albo NPC') : ''}
-        ${grupy(baza, x => x.r === 'npc' ? 'NPC' : x.o.kim || 'Inne', ({ r, o }) => { const k = `${r}|${o.id}`, otw = W.dod === k; return `<div data-nz="${E(o.n + ' ' + (o.kim || ''))}"><div class="wiersz"><div>${E(o.n)}<small>${r === 'npc' ? 'NPC, ' : ''}${opisP(o)}</small></div>${guzik('dod', k, 'Dodaj', `aria-expanded="${otw}" aria-label="Dodaj do scenariusza: ${E(o.n)}"`)}</div>${otw ? `<form class="ed" data-f="kopie" data-v="${E(w.id)}|${E(k)}|${E(e)}">${pole('ilk', 'Ile kopii', 'inputmode="numeric" maxlength="2"')}<button class="main">Dodaj</button></form>` : ''}</div>`; }) || '<p class="soft">Baza jest pusta. <a href="#baza" style="color:inherit">Otwórz bazy</a></p>'}</div>`;
+        ${grupy(baza, x => x.r === 'npc' ? 'NPC' : x.o.kim || 'Inne', ({ r, o }) => { const k = `${r}|${o.id}`, otw = W.dod === k; return `<div data-nz="${E(o.n + ' ' + (o.kim || ''))}"><div class="wiersz"><div>${E(o.n)}<small>${r === 'npc' ? 'NPC, ' : ''}${opisP(o)}</small></div>${guzik('dod', k, 'Dodaj', `aria-expanded="${otw}" aria-label="Dodaj do scenariusza: ${E(o.n)}"`)}</div>${otw ? `<form class="ed" data-f="kopie" data-v="${E(w.id)}|${E(k)}|${E(e)}">${pole('ilk', 'Ile kopii', 'inputmode="numeric" maxlength="2"')}${pole('nzk', 'Własna nazwa, nieobowiązkowa', 'maxlength="60"')}<button class="main">Dodaj</button></form>` : ''}</div>`; }) || '<p class="soft">Baza jest pusta. <a href="#baza" style="color:inherit">Otwórz bazy</a></p>'}</div>`;
     }
     const strzalki = (a, v, co) => `${guzik(a, v + '|-1', '↑', `class="x" aria-label="${co}: wyżej"`)}${guzik(a, v + '|1', '↓', `class="x" aria-label="${co}: niżej"`)}`;
     function scenariusz(w) {
@@ -335,14 +357,15 @@ window.MODULY = {
     const STR = ['wrog', 'sprzym', 'gracz'];
     const straszni = w => { const l = []; for (const x of w.ucz || []) { const g = x.r === 'potwory' && gatunek(x.id); if (g && !l.some(tenSam(g))) l.push(g); } return l; };
     /* Jeden rodzaj istoty w walce jest wybrany od razu; przy kilku trzeba wskazać. */
-    const ktoStraszy = (w, u) => { const l = straszni(w), v = D.sod || (l.length === 1 ? l[0].i : ''); return l.length ? `<select id="sod" data-d aria-label="Przez kogo">${l.length > 1 ? `<option value="">Przez kogo?</option>` : ''}${l.map(g => { const t = (tj(u.id).tarcze || []).find(tenSam(g)); return `<option value="${E(g.i)}" ${v === g.i ? 'selected' : ''}>${E(g.n)}${t ? ` (dotąd −${razem(t)})` : ''}</option>`; }).join('')}<option value="-" ${v === '-' ? 'selected' : ''}>inna przyczyna</option></select>` : ''; };
+    const ktoreg = w => { const l = straszni(w); return D.sod || (l.length === 1 ? l[0].i : l.length ? '' : '-'); };
+    const ktoStraszy = (w, u) => { const l = straszni(w), v = ktoreg(w); return l.length ? `<select id="sod" data-d aria-label="Przez kogo">${l.length > 1 ? `<option value="">Przez kogo?</option>` : ''}${l.map(g => { const t = (tj(u.id).tarcze || []).find(tenSam(g)); return `<option value="${E(g.i)}" ${v === g.i ? 'selected' : ''}>${E(g.n)}${tarS(t) ? ` (tarcza ${opisT(t)})` : ''}</option>`; }).join('')}<option value="-" ${v === '-' ? 'selected' : ''}>inna przyczyna</option></select>` : ''; };
     function wiersz(w, u) {
       const o = wzor(u), b = u.r === 'badacze', [hp, m] = pwU(u), otw = W.otw === u.k, v = w.id + '|' + u.k, d = b && doba(u.id);
       const znaki = [u.poza && 'poza walką', hp <= 0 && (b ? (u.ciezka ? 'umiera' : 'nieprzytomny') : 'pokonany'), hp > 0 && u.ciezka && 'ciężka rana', d?.zle && 'stracił 1/5 Poczytalności', obronil(w, u) && 'obrony w rundzie: ' + obronil(w, u), u.st].filter(Boolean);
       const szcz = !otw ? '' : `<div class="wiecej">
         ${w.stan === 'trwa' ? przebieg(w, u, v) : ''}
-        ${b && o ? `<div class="rzad">${guzik('san', u.k, `Poczytalność ${num(o.san)}`, `aria-expanded="${W.san === u.k}"`)}</div>${W.san === u.k ? `<form class="rzad" data-f="strach" data-v="${E(v)}"><input id="sn" data-d value="${E(D.sn)}" placeholder="ile traci" aria-label="Utrata Poczytalności" autocomplete="off">${ktoStraszy(w, u)}<button class="main">Odejmij</button></form>` : ''}<p>Szczęście <b>${num(o.luck)}</b>, MO <b>${E(o.db || '0')}</b>. <a href="#b-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p><p class="soft">${(o.skills || []).filter(x => UMW.test(x.n)).map(x => `${E(x.n)} ${num(x.v)}`).join(', ')}</p>` : ''}
-        ${!b && o ? `<p>${num(o.pancerz) ? `Pancerz <b>${num(o.pancerz)}</b>, ` : ''}${num(o.unik) ? `Unik <b>${num(o.unik)}</b>, ` : ''}MO <b>${E(moOf(o))}</b>${o.ruch ? `, Ruch <b>${E(o.ruch)}</b>` : ''}${o.poczyt ? `, utrata Poczytalności <b>${E(o.poczyt)}</b>` : ''}${o.ileAtakow ? `, ataki na rundę: <b>${E(o.ileAtakow)}</b>` : ''}</p>
+        ${b && o ? `<div class="rzad">${guzik('san', u.k, `Poczytalność ${num(o.san)}`, `aria-expanded="${W.san === u.k}"`)}</div>${W.san === u.k ? `<form class="rzad" data-f="strach" data-v="${E(v)}">${ktoStraszy(w, u)}${ktoreg(w) === '-' ? '' : poziomyP()}${poleP('sn', S.potwory.get(ktoreg(w))?.poczyt)}<button class="main">Zapisz</button></form>` : ''}<p>Szczęście <b>${num(o.luck)}</b>, MO <b>${E(o.db || '0')}</b>. <a href="#b-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p><p class="soft">${(o.skills || []).filter(x => UMW.test(x.n)).map(x => `${E(x.n)} ${num(x.v)}`).join(', ')}</p>` : ''}
+        ${!b && o ? `<p>${rodzajP(o) ? `<b>${E(rodzajP(o))}</b>. ` : ''}${num(o.pancerz) ? `Pancerz <b>${num(o.pancerz)}</b>, ` : ''}${num(o.unik) ? `Unik <b>${num(o.unik)}</b>, ` : ''}MO <b>${E(moOf(o))}</b>${o.ruch ? `, Ruch <b>${E(o.ruch)}</b>` : ''}${o.poczyt ? `, utrata Poczytalności <b>${E(o.poczyt)}</b>` : ''}${o.ileAtakow ? `, ataki na rundę: <b>${E(o.ileAtakow)}</b>` : ''}</p>
           ${o.umiej || o.moce ? `<p class="soft" style="white-space:pre-wrap">${E([o.umiej, o.moce].filter(Boolean).join('\n'))}</p>` : ''}<p><a href="#${u.r}-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p>` : ''}
         <label>Uwagi<input data-ust="${E(v)}" value="${E(u.st)}" maxlength="80" placeholder="np. przewrócony, przyparty do ściany" autocomplete="off"></label>
         <div class="rzad"><label style="width:110px">ZR<input data-zr="${E(v)}" value="${num(u.ini)}" inputmode="numeric" maxlength="3" aria-label="ZR: ${E(nazwaU(u))}"></label>${guzik('bron', v, u.bron === 'plan' ? 'Broń palna: od następnej rundy' : 'Broń palna gotowa', `aria-pressed="${!!u.bron}" class="here" style="width:auto"`)}${b ? '' : guzik('stronaU', v, swoj(u) ? 'Zmień na wroga' : 'Zmień na sprzymierzeńca', 'data-strona')}${obronil(w, u) ? guzik('zerujOb', v, 'Wyzeruj obrony') : ''}${guzik('poza', v, u.poza ? 'Wraca do walki' : 'Poza walką')}${guzik('usunU', v, 'Usuń z listy', 'class="link neg"')}</div></div>`;
@@ -536,10 +559,10 @@ window.MODULY = {
     const roz = v => v.split('|');
     function otworzP(x) { const g = grajacy(); W.poj = x; W.dla = g.length === 1 ? g[0].id : ''; Object.assign(D, { kn: x.n, kc: x.c, ki: x.ile }); }
     const tejW = () => walka(route().slice(2)) || trwajaca();
-    function zrobKopie(id, r, p, ile, wyd = '') {
-      const o = S[r].get(p), juz = kopie(id).filter(k => k.o.wzor === p), nr = Math.max(juz.length, ...juz.map(k => num(/ (\d+)$/.exec(k.o.n)?.[1])));
-      for (let i = 1; i <= ile; i++) { const { id: _, at: __, ...k } = W.rowne || (r === 'npc' && ile === 1) ? structuredClone(o) : inna(o); add(r, { ...k, n: o.n + (ile > 1 || nr ? ' ' + (nr + i) : ''), wzor: p, przyg: id, wyd }); }
-      toast(`Dodane do scenariusza: ${ile} × ${o.n}.`);
+    function zrobKopie(id, r, p, ile, wyd = '', nazwa = '') {
+      const o = S[r].get(p), n = nazwa || o.n, nry = kopie(id).map(k => String(k.o.n)).filter(x => x === n || x.startsWith(n + ' ') && /^\d+$/.test(x.slice(n.length + 1))).map(x => num(x.slice(n.length + 1)) || 1), nr = Math.max(0, ...nry);
+      for (let i = 1; i <= ile; i++) { const { id: _, at: __, ...k } = W.rowne || (r === 'npc' && ile === 1) ? structuredClone(o) : inna(o); add(r, { ...k, n: n + (ile > 1 || nr ? ' ' + (nr + i) : ''), wzor: p, rodz: o.n, przyg: id, wyd }); }
+      toast(`Dodane do scenariusza: ${ile} × ${n}${nazwa ? ` (${o.n})` : ''}.`);
     }
     /* Usunięcie aktu albo wydarzenia zabiera też jego przeciwników, „Cofnij” przywraca wszystko. */
     function usunZ(id, akty, wyd, t) {
@@ -552,7 +575,7 @@ window.MODULY = {
       nowa() { W.sklad = null; idz('nowa'); }, zazn(v) { W.sklad.has(v) ? W.sklad.delete(v) : W.sklad.add(v); },
       zacznij() {
         if (open()) return; const present = badacze().filter(b => W.sklad.has(b.id)).map(b => b.id); if (!present.length) return toast('Zaznacz co najmniej jedną postać.');
-        const no = Math.max(0, ...all('sesje').map(s => num(s.no))) + 1; add('sesje', { no, date: day(), present, note: '', open: true }); present.forEach(nowaDoba); W.sklad = null; idz('sesja'); toast('Zaczęta sesja ' + no + '.');
+        const no = Math.max(0, ...all('sesje').map(s => num(s.no))) + 1; add('sesje', { no, date: day(), present, note: '', open: true }); present.forEach(nowaDoba); const sp = spadek(); W.sklad = null; idz('sesja'); toast(`Zaczęta sesja ${no}.${sp ? ' Tarcze Poczytalności wszystkich spadły o 1.' : ''}`);
       },
       here(v) { const s = open(), h = here(s); if (!s) return; if (!h.includes(v) && tj(v).doba?.s !== s.id) nowaDoba(v); edit('sesje', s.id, { present: h.includes(v) ? h.filter(x => x !== v) : [...h, v] }); },
       nieob() { D.nb = !D.nb; }, rozlicz() { idz('rozlicz'); },
@@ -565,13 +588,15 @@ window.MODULY = {
       /* tajne informacje */
       doba(id) { const o = tj(id).doba || null; nowaDoba(id); toast('Straty Poczytalności liczą się od nowa.', 'Cofnij', () => { ustaw('bohaterowie', id, { doba: o }); draw(); }); },
       licz(v) { const [id, i, d] = roz(v), l = structuredClone(tj(id).liczniki || []); if (!l[i]) return; l[i].v = Math.max(0, Math.min(num(l[i].m) || 999, num(l[i].v) + +d)); ustaw('bohaterowie', id, { liczniki: l }, 1); },
-      usunT(v) { const [id, i] = roz(v), o = tj(id).tarcze || []; ustaw('bohaterowie', id, { tarcze: o.filter((_, j) => j !== +i) }); toast('Zapis strat usunięty. Poczytalność na karcie bez zmian.', 'Cofnij', () => { ustaw('bohaterowie', id, { tarcze: o }); draw(); }); },
+      pp(v) { W.pp = W.pp === v ? '' : v; },
+      tarT(v) { const [id, i, d, f] = roz(v), l = structuredClone(tj(id).tarcze || []), t = l[i]; if (!t) return; t[f] = Math.max(0, (f === 't' ? tar(t) : stala(t)) + +d); ustaw('bohaterowie', id, { tarcze: l }, 1); },
+      usunT(v) { const [id, i] = roz(v), o = tj(id).tarcze || []; ustaw('bohaterowie', id, { tarcze: o.filter((_, j) => j !== +i) }); toast('Tarcza usunięta. Poczytalność na karcie bez zmian.', 'Cofnij', () => { ustaw('bohaterowie', id, { tarcze: o }); draw(); }); },
       usunLicz(v) { const [id, i] = roz(v), o = tj(id).liczniki || []; ustaw('bohaterowie', id, { liczniki: o.filter((_, j) => j !== +i) }); toast('Licznik usunięty.', 'Cofnij', () => { ustaw('bohaterowie', id, { liczniki: o }); draw(); }); },
       usunWpis(v) { const [id, i] = roz(v), o = tj(id).wpisy || []; ustaw('bohaterowie', id, { wpisy: o.filter((_, j) => j !== +i) }); toast('Informacja usunięta.', 'Cofnij', () => { ustaw('bohaterowie', id, { wpisy: o }); draw(); }); },
       /* walka */
       nowaWalka() { idz('w-' + add('walki', { stan: 'start', n: '', p: grana()?.id || '', sklad: [], gracze: grajacy().map(b => b.id), notatki: '' })); },
       gramy(id) { gram(walka(id).gra ? '' : id); },
-      rowne() { W.rowne = !W.rowne; }, dod(v) { W.dod = W.dod === v ? '' : v; D.ilk = '1'; setTimeout(() => document.getElementById('ilk')?.select(), 0); },
+      rowne() { W.rowne = !W.rowne; }, dod(v) { W.dod = W.dod === v ? '' : v; D.ilk = '1'; D.nzk = ''; setTimeout(() => document.getElementById('ilk')?.select(), 0); },
       losujK(v) { const [r, id] = roz(v), o = S[r].get(id), n = inna(S[r].get(o.wzor)), byl = Object.fromEntries(STATY.map(k => [k, o[k] ?? ''])); edit(r, id, Object.fromEntries(STATY.map(k => [k, n[k] ?? '']))); toast(`${o.n}: nowe cechy.`, 'Cofnij', () => { edit(r, id, byl); draw(); }); },
       usunK(v) { const [r, id] = roz(v); drop(r, id, 'Usunięte ze scenariusza.'); },
       osobne(v) { const [id, r, p] = roz(v), x = walka(id).sklad.find(x => x.r === r && x.id === p); zrobKopie(id, r, p, Math.max(1, num(x.ile))); akcje.bezP(v); },
@@ -624,7 +649,7 @@ window.MODULY = {
       poza(v) { const [id, kk] = roz(v); zmienU(id, kk, { poza: !walka(id).ucz.find(u => u.k === kk).poza }); },
       pw(v) { W.pw = W.pw === v ? '' : v; const w = walka(route().slice(2)), u = w?.ucz.find(u => u.k === v); D.pwn = u ? String(pwU(u)[0]) : ''; setTimeout(() => document.getElementById('pwn')?.select(), 0); },
       ciezka(v) { const [id, kk] = roz(v); zmienU(id, kk, { ciezka: !walka(id).ucz.find(u => u.k === kk).ciezka }); },
-      san(v) { W.san = W.san === v ? '' : v; D.sn = ''; setTimeout(() => document.getElementById('sn')?.focus(), 0); },
+      san(v) { W.san = W.san === v ? '' : v; W.pp = D.sn = D.sod = ''; setTimeout(() => document.getElementById('sn')?.focus(), 0); },
       atak(v) { const [, kk, i] = roz(v), n = i === 'wl' ? i : +i, p = W.at; W.at = p?.k === kk && p.i === n ? null : { nr: uid(), k: kk, i: n, cel: p?.k === kk ? p.cel : '', obr: '', kto: '' }; D.obr = ''; },
       atPalna() { if (W.at.obr) zapiszOb(tejW(), W.at.cel, false); Object.assign(W.at, { palna: !W.at.palna, obr: '', kto: '', wyn: '' }); }, sojusz() { W.at.so = true; },
       bezObr() { W.at = null; D.obr = ''; }, zerujOb(v) { const [id, kk] = roz(v); zmienU(id, kk, { ob: null }); },
@@ -674,7 +699,7 @@ window.MODULY = {
       },
       wydarzenie() { const t = (D.kt || '').trim(); if (!t) return toast('Wpisz, co się wydarzyło.'); add('kalendarz', { d: W.dzien, t, o: '', s: open()?.id || '' }); D.kt = ''; },
       scenariusz() { const n = (D.scn || '').trim(); if (!n) return toast('Wpisz nazwę.'); D.scn = ''; idz('w-' + add('walki', { stan: 'plan', n, gra: !grana(), sklad: [], notatki: '', akty: [{ id: uid(), n: '', o: '', wyd: [] }] })); },
-      kopie(e) { const [id, r, p, wyd] = roz(e.target.dataset.v), n = num(D.ilk); if (!(n >= 1 && n <= 30)) return toast('Wpisz liczbę od 1 do 30.'); W.dod = ''; zrobKopie(id, r, p, n, wyd); },
+      kopie(e) { const [id, r, p, wyd] = roz(e.target.dataset.v), n = num(D.ilk); if (!(n >= 1 && n <= 30)) return toast('Wpisz liczbę od 1 do 30.'); W.dod = ''; zrobKopie(id, r, p, n, wyd, (D.nzk || '').trim()); },
       noweWyd(e) { const [id, i] = roz(e.target.dataset.v), n = (D['nw' + i] || '').trim(), l = structuredClone(walka(id).akty), x = { id: uid(), n, o: '' }; if (!n) return toast('Wpisz, co się wydarzy.'); l[i].wyd = [...(l[i].wyd || []), x]; D['nw' + i] = ''; W.wyd = x.id; W.baz = ''; edit('walki', id, { akty: l }); },
       zadaj(e) { akcje.zadaj(e.target.dataset.v); },
       pw(e) {
@@ -684,13 +709,14 @@ window.MODULY = {
         ust(n); toast(`${nazwaU(u)}: PW z ${hp} na ${n}${+t > m ? ', czyli do pełna' : ''}.`, 'Cofnij', () => { ust(hp); draw(); });
       },
       strach(e) {
-        const [id, kk] = roz(e.target.dataset.v), w = walka(id), u = w.ucz.find(u => u.k === kk), n = rzut(D.sn), l = straszni(w), v = D.sod || (l.length === 1 ? l[0].i : l.length ? '' : '-');
-        if (n == null) return toast('Wpisz, ile Poczytalności traci.'); if (!v) return toast('Wybierz, przez kogo ją traci.');
-        W.san = D.sn = D.sod = ''; przeraz(u.id, n, l.find(g => g.i === v) || null);
+        const [id, kk] = roz(e.target.dataset.v), w = walka(id), u = w.ucz.find(u => u.k === kk), v = ktoreg(w); if (!v) return toast('Wybierz, przez kogo ją traci.'); if (v === '-') W.pp = '';
+        const n = wynikPP(D.sn, S.potwory.get(v)?.poczyt), dod = DODPP[W.pp]; if (n == null) return toast('Wpisz wynik rzutu na utratę Poczytalności.');
+        W.san = W.pp = D.sn = D.sod = ''; przeraz(u.id, n, straszni(w).find(g => g.i === v) || null, dod);
       },
       strachK(e) {
-        const id = e.target.dataset.b, t = (D.tn || '').trim(), n = rzut(D.tx); if (!t) return toast('Wpisz, przez kogo traci Poczytalność.'); if (!n) return toast('Wpisz, ile Poczytalności traci.');
-        const o = poNazwieT(t); D.tn = D.tx = ''; przeraz(id, n, o ? { i: o.id, n: o.n } : { i: '', n: t });
+        const id = e.target.dataset.b, t = (D.tn || '').trim(); if (!t) return toast('Wpisz, przez kogo traci Poczytalność.');
+        const o = poNazwieT(t), n = wynikPP(D.tx, o?.poczyt), dod = DODPP[W.pp]; if (n == null) return toast('Wpisz wynik rzutu na utratę Poczytalności.');
+        W.pp = D.tn = D.tx = ''; przeraz(id, n, o ? { i: o.id, n: o.n } : { i: '', n: t }, dod);
       },
       spoza(e) { const id = e.target.dataset.w, n = (D.sbn || '').trim(), hp = parseInt(D.sbp); if (!n || !(hp > 0)) return toast('Wpisz nazwę i Wytrzymałość.'); edit('walki', id, { ucz: [...walka(id).ucz, { k: uid(), r: '', id: '', n, ini: num(parseInt(D.sbz)), los: Math.random(), hp, hpM: hp }] }); D.sbn = D.sbp = D.sbz = ''; },
       kupF() {
@@ -721,6 +747,7 @@ window.MODULY = {
     });
     /* ZR i mnożnik cen przestawiają listę dopiero po wpisaniu całej liczby. */
     document.addEventListener('change', e => {
+      if (e.target.id === 'sod') return draw();
       const d = e.target.dataset;
       if (d.zr) {
         const [id, kk] = roz(d.zr), t = e.target.value.trim(), w = walka(id);
