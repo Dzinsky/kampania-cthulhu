@@ -74,14 +74,13 @@ window.DANE = {
   },
 
   /* Zawody z listy Strażnika.
-     nr: wynik k100 (100 oznacza dodatkowy rzut), d: dział, n: nazwa, str: strona w podręczniku
+     nr: wynik k100 (1 i 100 oznaczają dodatkowy rzut), d: dział, n: nazwa, str: strona w podręczniku
      a: brak = Wykształcenie ×4; inaczej Wykształcenie ×2 + najwyższa z tych cech ×2
      f: stałe umiejętności zawodowe
      c: umiejętności do wyboru: '*' dowolna, 'T' kontakty międzyludzkie, 'P' broń palna, 'W' walka wręcz, albo własna lista
      Umiejętności według Podręcznika Badacza (7. edycja), bez korzystania z komputerów i elektroniki.
      Cechy z listy Strażnika. Reporter i Artysta estradowy (31) według podręcznika, za zgodą Strażnika. */
   zawody: [
-    { nr: 1, d: 'Własny', n: 'Własny zawód', wlasny: 1, a: ['WYK', 'S', 'ZR', 'WYG', 'MOC'], f: [], c: Array(8).fill('*') },
     { nr: 2, d: 'Przestępcy', n: 'Przywódca gangu', str: 68, a: ['WYG'], f: ['Nasłuchiwanie', 'Prawo', 'Psychologia', 'Spostrzegawczość'], c: ['P', 'W', 'T', 'T'] },
     { nr: 3, d: 'Przestępcy', n: 'Dziewczyna gangstera', str: 79, a: ['WYG'], f: ['Nasłuchiwanie', 'Prowadzenie samochodu', 'Ukrywanie'], c: [['Broń palna (krótka)', 'Walka wręcz (bijatyka)'], ['Sztuka/Rzemiosło'], 'T', 'T', '*'] },
     { nr: 4, d: 'Przestępcy', n: 'Fałszerz', str: 79, f: ['Historia', 'Korzystanie z bibliotek', 'Księgowość', 'Spostrzegawczość', 'Sztuka/Rzemiosło (fałszerstwo)', 'Wycena', 'Zręczne palce'], c: ['*'] },
