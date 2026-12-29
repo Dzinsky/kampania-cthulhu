@@ -119,7 +119,8 @@ const pola=(a,b)=>`<label>Dolary<input data-kd="${a}" value="${E(F[a])}" inputmo
 /* dokłada sztuki do takiej samej pozycji albo dopisuje nową */
 const doloz=(l,t,q)=>{const [n,z]=sztuki(t),e=l.findIndex(y=>sztuki(y)[1].toLowerCase()==z.toLowerCase());if(e<0)return l.push(q==n?t:ileCzego(q,z));const [a,b]=sztuki(l[e]);l[e]=ileCzego(a+q,b)};
 const wSrodku=m=>[m.l.length&&m.l.reduce((a,t)=>a+sztuki(t)[0],0)+' szt.',m.z&&zl(m.z)].filter(Boolean).join(', ')||'pusty';
-const pozycja=(t,i)=>{const [n,z]=sztuki(t),nz=duza(z);return `<div class="sh jed"><span>${E(nz)}</span><b>${n}</b><button data-kk="szt" data-k2="${i}" aria-label="${E(nz)}, ${n>1?'minus 1':'usuń'}">${n>1?'−':'✕'}</button></div>`};
+/* Przedmioty dodaje i usuwa tylko Strażnik w Notesie. */
+const pozycja=t=>{const [n,z]=sztuki(t);return `<div class="sh jed"><span>${E(duza(z))}</span><b>${n>1?'×'+n:''}</b></div>`};
 /* Przenoszenie: plecak po lewej, otwarty schowek po prawej. Dotknięcie rzeczy przekłada jedną sztukę na drugą stronę. */
 const otwarty=w=>w.findIndex((m,i)=>i&&m.n==schN);
 const kolumna=(m,z,d)=>`<div class="kol"><h3>${E(m.n||'Plecak')}</h3><p class="kz">${zl(z)}</p>${m.l.map((t,i)=>{const [n,nz]=sztuki(t);return `<button data-kk="prze" data-k2="${d},${i}" aria-label="${E(duza(nz))}, przełóż do ${d?'plecaka':'schowka'}">${d?'<i>←</i>':''}<span>${E(duza(nz))}${n>1?` <b>×${n}</b>`:''}</span>${d?'':'<i>→</i>'}</button>`}).join('')||'<p class="soft">Pusto</p>'}</div>`;
@@ -139,8 +140,6 @@ const A={
  wiecej(){wiecej=!wiecej},wszystkie(){wszystkie=!wszystkie},popr(){popr=!popr;if(popr)toast('Teraz cechy i umiejętności na karcie możesz poprawić.')},
  plac(z){const g=kwota(F.dol,F.cen);if(!g)return toast(zla(g));const x=c(),w={id:uid(),c:g*z,w:'',at:Date.now()};x.kasa=[...x.kasa,w];if(x.w)x.kd=[...x.kd,w.id];F.dol=F.cen='';zapisz();pozniej();
   toast(`${z<0?'Wydane':'Dostane'}: ${zl(g)}`,'Cofnij',()=>{x.kasa=x.kasa.filter(y=>y.id!=w.id);if(x.w){/* wpis mógł już trafić do bazy, więc usuwamy go i tam */x.kd=x.kd.filter(i=>i!=w.id);x.ku=[...x.ku,w.id]}zapisz();pozniej();rysujWszystko()})},
- szt(i){const x=c(),w=miejsca(x),l=w[0].l,t=l[i];if(t==null)return;const [n,z]=sztuki(t);if(n>1)l[i]=ileCzego(n-1,z);else l.splice(i,1);uloz(w);
-  toast(n>1?`${duza(z)}: zostaje ${n-1}`:'Usunięte: '+z,'Cofnij',()=>{const w=miejsca(x),l=w[0].l;if(n>1)doloz(l,z,1);else l.splice(i,0,t);uloz(w,x);rysujWszystko()})},
  nowyS(){nowyS=!nowyS},otworz(n){schN=n;F.sd=F.sc='';location.hash='karta-sch'},wroc(){location.hash='karta-rz'},
  prze(v){const [d,i]=v.split(',').map(Number),w=miejsca(c()),p=otwarty(w);if(p<0)return;const z=w[d?p:0].l,t=z[i];if(t==null)return;const [n,nz]=sztuki(t);if(n>1)z[i]=ileCzego(n-1,nz);else z.splice(i,1);doloz(w[d?0:p].l,t,1);uloz(w)},
  /* zawartość usuniętego schowka wraca do badacza */
