@@ -115,7 +115,7 @@ window.DANE = {
   /* Przykładowe specjalizacje na liście rozwijanej. Pozycję „Własne” dodaje kreator. */
   przyklady: {
     'Nauka': ['botanika', 'zoologia', 'farmacja', 'chemia', 'biologia', 'matematyka', 'geologia', 'kryminalistyka'],
-    'Sztuka/Rzemiosło': ['gotowanie', 'śpiew', 'stolarstwo', 'fryzjerstwo', 'fałszerstwo', 'aktorstwo', 'malarstwo', 'fotografia'],
+    'Sztuka/Rzemiosło': ['gotowanie', 'wędkarstwo', 'śpiew', 'stolarstwo', 'fryzjerstwo', 'fałszerstwo', 'aktorstwo', 'malarstwo', 'fotografia'],
   },
 
   /* Zawody z listy Strażnika.
