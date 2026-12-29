@@ -400,9 +400,9 @@ window.DANE = {
     ],
   },
 
-  /* Statystyki broni, którą można kupić na start: umiejętność | obrażenia | zasięg | ataki na rundę | magazynek | zawodność.
+  /* Statystyki broni, którą można kupić na start: umiejętność | obrażenia | zasięg | ataki na rundę | magazynek | zawodność | amunicja (nazwa z ekwipunku).
      MO to modyfikator obrażeń, S/5 m liczy się z Siły. Inna broń ma te same pola dopisane w ekwipunku po nazwie:
-     „Rewolwer .38 | Broń palna (krótka) | 1K10 | 15 m | 1 (3) | 6 | 100”. */
+     „Rewolwer .38 | Broń palna (krótka) | 1K10 | 15 m | 1 (3) | 6 | 100 | Amunicja .38”. */
   bron: {
     'Kastet': 'Walka wręcz (bijatyka) | 1K3+1+MO | wręcz | 1 | - | -',
     'Siekierka': 'Walka wręcz (topór/siekiera) | 1K6+1+MO | wręcz | 1 | - | -',
@@ -416,7 +416,7 @@ window.DANE = {
     'Łom': 'Walka wręcz (bijatyka) | 1K8+MO | wręcz | 1 | - | -',
     'Młotek': 'Walka wręcz (bijatyka) | 1K6+MO | wręcz | 1 | - | -',
     'Proca': 'Rzucanie | 1K2+½MO (kamyk albo żołądź)/1K3+½MO (kamień)/1K4+½MO (śruba albo stalowa kulka) | S/5 m | 1 | - | -',
-    'Stary derringer .25 z 5 nabojami': 'Broń palna (krótka) | 1K6 | 3 m | 1 | 1 | 95',
+    'Stary derringer .25': 'Broń palna (krótka) | 1K6 | 3 m | 1 | 1 | 95 | Amunicja .25',
   },
 
   /* Przykładowe specjalizacje na liście rozwijanej. Pozycję „Własne” dodaje kreator. */
@@ -532,4 +532,23 @@ window.DANE = {
     { nr: 98, d: 'Nauka i pozostali', n: 'Hazardzista', str: 68, a: ['WYG', 'ZR'], f: ['Księgowość', 'Nasłuchiwanie', 'Psychologia', 'Spostrzegawczość', 'Sztuka/Rzemiosło (aktorstwo)', 'Zręczne palce'], c: ['T', 'T'] },
     { nr: 99, d: 'Nauka i pozostali', n: 'Dżentelmen/dama', str: 66, a: ['WYG'], f: ['Broń palna (karabin/strzelba)', 'Historia', 'Jeździectwo', 'Nawigacja'], c: [['Język obcy'], ['Sztuka/Rzemiosło'], 'T', 'T'] },
   ],
+};
+/* Amunicja w ekwipunku to liczba naboi: paczka „Amunicja .25, 100 sztuk” staje się „100 × Amunicja .25”,
+   a naboje z derringera są osobną pozycją. Działa na całym tekście ekwipunku razem ze schowkami; używa jej też Notes. */
+window.DANE.popraw = tekst => {
+  const w = []; let od = 0;
+  const dodaj = (n, x) => {
+    const i = w.findIndex((t, i) => i >= od && (/^(?:\d{1,4}\s*[×x]\s+)?(.+)$/i.exec(t) || [])[1]?.toLowerCase() === x.toLowerCase());
+    const bylo = i < 0 ? 0 : +(/^(\d{1,4})\s*[×x]\s/i.exec(w[i]) || [0, 1])[1], t = Math.min(9999, bylo + n) + ' × ' + x;
+    if (i < 0) w.push(t); else w[i] = t;
+  };
+  for (const t of String(tekst || '').split('\n').map(t => t.trim()).filter(Boolean)) {
+    if (/^\[.+\]$/.test(t)) { w.push(t); od = w.length; continue; }
+    const [, ile, x] = /^(?:(\d{1,4})\s*[×x]\s+)?(.+)$/i.exec(t), n = +ile || 1, p = /^((?:Amunicja|Loftki).*),\s*(\d+) sztuk$/i.exec(x);
+    if (p) dodaj(n * p[2], p[1]);
+    else if (/^Stary derringer \.25 z 5 nabojami$/i.test(x)) { w.push((n > 1 ? n + ' × ' : '') + 'Stary derringer .25'); dodaj(n * 5, 'Amunicja .25'); }
+    else if (/^(Amunicja|Loftki)/i.test(x)) dodaj(n, x);
+    else w.push(t);
+  }
+  return w.join('\n');
 };
