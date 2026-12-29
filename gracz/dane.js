@@ -4,15 +4,15 @@
 window.DANE = {
   /* Data początku gry, jedyne miejsce, gdzie jest zapisana. Po zmianie zaczęte postacie zachowują wiek,
      a rok urodzenia przesuwa się sam. Przy innej porze roku popraw też wstęp poniżej. */
-  czas: { rok: 1921, miesiac: 5, dzien: 1 },
+  czas: { rok: 1921, miesiac: 9, dzien: 1 },
 
   /* Ekran powitalny. Czytają go gracze, więc bez tajemnic kampanii. Datę dopisuje kreator. */
   wstep: {
     miejsce: 'Nowy Jork',
     tekst: [
-      'Jest wiosna. Noce zrobiły się ciepłe, więc da się spać na dachu, w parku albo przy ognisku w obozowisku za torami. O mrozie nikt na razie nie myśli. Rano można wstać i pójść w dowolną stronę.',
+      'Kończy się lato. Noce są jeszcze ciepłe, więc da się spać na dachu, w parku albo przy ognisku w obozowisku za torami. Rano można wstać i pójść w dowolną stronę. Dni robią się jednak krótsze i każdy hobo wie, co to znaczy.',
       'Jesteście hobo. Tramp wędruje, ale od roboty ucieka. Bum ani nie wędruje, ani nie pracuje. Hobo jeździ na gapę pociągami towarowymi od jednej pracy do drugiej: żniwa, budowa, doki, zmywak. Bierze zapłatę, zjada gulasz ze wspólnego kotła i rusza dalej, kiedy ma ochotę.',
-      'Teraz jesteście tutaj. Wielka Wojna skończyła się niecałe trzy lata temu, od ponad roku obowiązuje prohibicja. O stałą posadę trudno, ale wy jej nie szukacie. Dniówka zwykle się trafi, a jak nie tu, to gdzie indziej.',
+      'Zimą w wagonie towarowym można zamarznąć, więc na mrozy zostajecie w mieście. Trzeba tylko zdążyć odłożyć na ciepły kąt. Wielka Wojna skończyła się niecałe trzy lata temu, od półtora roku obowiązuje prohibicja. O stałą posadę trudno, ale wy jej nie szukacie. Dniówka zwykle się trafi, a każdy dolar schowany w bucie to kilka spokojnych nocy w styczniu. Wiosną ruszycie, dokąd zechcecie.',
       'Ludzie, którzy płacą czynsz, patrzą na was ze współczuciem. Niepotrzebnie. To ich co rano budzi budzik i to oni mają szefa. Każde z was powie, że prawdziwe życie zaczęło się dopiero w drodze. O tym, co było wcześniej, mówi się mało, a przy ognisku nikt nie dopytuje.',
       'Znacie się na tyle, żeby jeść z jednego kotła i wiedzieć, przy kim można spokojnie zasnąć. Nie jesteście bohaterami. O duchach i potworach wiecie tyle, co wszyscy: że są w bajkach i w tanich gazetach.',
     ],
