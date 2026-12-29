@@ -89,3 +89,6 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 /* tarcza Poczytalności */
 .ltar{display:inline-flex;align-items:center;gap:6px;font-size:15px}.ltar b{min-width:22px;text-align:center;font-size:18px}.ltar button{padding:6px 12px}.bezrz{padding:0 6px}
 .pw small{display:block;font-size:12px;font-weight:600;line-height:1.1}
+/* typy ludzi: zakresy od–do */
+.zaki{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px}.zak{display:grid;grid-template-columns:1fr 50px 50px;gap:6px;align-items:center;font-weight:600}.zak input,.zumr input[inputmode]{text-align:center;padding:6px 2px}
+.zumr{display:grid;grid-template-columns:1fr 50px 50px 44px;gap:6px;margin-bottom:8px}.zumr button{padding:0}.atakt{margin-bottom:14px}.atakt input:last-child{grid-column:1/-1}
