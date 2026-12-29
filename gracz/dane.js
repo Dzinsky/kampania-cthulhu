@@ -52,19 +52,22 @@ window.DANE = {
 
   /* Sklep przy tworzeniu postaci. Kwoty w centach: 1000 to 10,00 $.
      budzet jest TYMCZASOWY, czeka na decyzję Strażnika. Cała niewydana reszta zostaje badaczowi.
-     dzialy: [nazwa działu, [[rzecz, cena, opis], ...]]. Ta sama nazwa w dwóch działach to jedna rzecz. */
+     dzialy: [nazwa działu, [[rzecz, cena, opis, lista odmian], ...]].
+     Lista odmian (np. jezyki): gracz wybiera z niej albo wpisuje własną, a rzecz nazywa się wtedy „Słownik: łacina”. Ta sama nazwa w dwóch działach to jedna rzecz. */
   sklep: {
     budzet: 1000,
     darmo: ['Znoszone ubranie, buty i czapka', 'Mydło', 'Szczoteczka do zębów', 'Blaszany kubek i łyżka', 'Worek na plecy'],
+    jezyki: ['łacina', 'niemiecki', 'francuski', 'hiszpański', 'włoski', 'polski', 'rosyjski', 'jidysz', 'grecki', 'chiński', 'arabski'],
     dzialy: [
       ['Ubrania (używane)', [['Wełniany kaszkiet', 40], ['Płaszcz przeciwdeszczowy', 200], ['Skórzane buty robocze', 250], ['Ciepły płaszcz', 500]]],
       ['Kosmetyki', [['Igła z nićmi', 10], ['Talk', 19], ['Lusterko kieszonkowe', 25], ['Nożyczki', 40], ['Brzytwa', 65], ['Koloryzator do włosów', 79], ['Zestaw do makijażu', 498]]],
       ['Jedzenie', [['Cukierki', 5], ['Tabliczka czekolady', 5], ['Sól', 5], ['Puszka pomidorów', 10], ['Bochenek chleba', 10], ['Puszka fasoli', 10], ['Puszka sardynek', 10], ['Kiełbasa 450 g', 19], ['Kawa mielona 450 g', 40], ['Butelka bimbru', 100]]],
       ['Środki medyczne', [['Sól gorzka 500 g', 9], ['Aspiryna 12 tabletek', 10], ['Igła z nićmi', 10], ['Jodyna', 15], ['Spirytus 2 l', 20], ['Leki na niestrawność', 25], ['Ziołowy środek przeczyszczający', 25], ['Plaster samoprzylepny', 29], ['Bandaż z gazy 5 m', 69], ['Termometr lekarski', 69], ['Stabilizator kostki, para', 98], ['Zestaw skalpeli', 139], ['Drewniane kule', 159]]],
-      ['Ekwipunek podróżny', [['Nafta 1 l', 10], ['Mapa miasta', 25], ['Konopny sznurek', 27], ['Flara jednorazowa', 27], ['Zapałki sztormowe', 48], ['Baterie', 60], ['Świece, tuzin', 62], ['Termos', 89], ['Siekierka', 98], ['Latarka kieszonkowa', 100], ['Zwykły koc', 100], ['Scyzoryk', 120], ['Latarka', 135], ['Lampa naftowa', 139], ['Płachta brezentu 2×2 m', 150], ['Menażka 1 l', 169], ['Nóż myśliwski', 235], ['Wnyki', 248], ['Kompas z wieczkiem', 285], ['Luneta', 345]]],
+      ['Ekwipunek podróżny', [['Nafta 1 l', 10], ['Mapa miasta', 25], ['Konopny sznurek', 27], ['Flara jednorazowa', 27], ['Zapałki sztormowe', 48], ['Zapalniczka benzynowa', 50], ['Baterie', 60], ['Świece, tuzin', 62], ['Termos', 89], ['Siekierka', 98], ['Latarka kieszonkowa', 100], ['Zwykły koc', 100], ['Scyzoryk', 120], ['Latarka', 135], ['Lampa naftowa', 139], ['Płachta brezentu 2×2 m', 150], ['Menażka 1 l', 169], ['Nóż myśliwski', 235], ['Wnyki', 248], ['Kompas z wieczkiem', 285], ['Luneta', 345]]],
       ['Bagaż', [['Płócienna torba na ramię', 100], ['Plecak', 200]]],
       ['Narzędzia', [['Kreda', 5], ['Gwoździe, garść', 5], ['Lekki łańcuch 30 cm', 10], ['Śrubokręt', 25], ['Młotek', 50], ['Kłódka', 95], ['Łopata', 95], ['Stara lina 5 m', 100], ['Wytrychy domowej roboty', 150], ['Piła ręczna', 165], ['Gumowe rękawice', 198], ['Łom', 225]]],
-      ['Rozmaitości', [['Zwykły ołówek', 5], ['Słoik z zakrętką', 5], ['Paczka papierosów', 10], ['Trutka na szczury', 15], ['Notatnik', 20], ['Szkicownik', 25], ['Świąteczne kartki na sprzedaż, plik', 25], ['Gwizdek policyjny', 30], ['Fałszywa odznaka', 100], ['Lupa kieszonkowa', 168], ['Parasol', 179], ['Pióro wieczne', 180], ['Aparat Brownie (bez filmu)', 229], ['Kajdanki', 335], ['Biblia', 398]]],
+      ['Rozmaitości', [['Zwykły ołówek', 5], ['Słoik z zakrętką', 5], ['Paczka papierosów', 10], ['Trutka na szczury', 15], ['Notatnik', 20], ['Szkicownik', 25], ['Świąteczne kartki na sprzedaż, plik', 25], ['Gwizdek policyjny', 30], ['Farby akwarelowe z pędzlami', 75], ['Fałszywa odznaka', 100], ['Lupa kieszonkowa', 168], ['Parasol', 179], ['Pióro wieczne', 180], ['Aparat Brownie (bez filmu)', 229], ['Kajdanki', 335], ['Biblia', 398]]],
+      ['Książki', [['Atlas grzybów', 40], ['Słownik', 40, '', 'jezyki'], ['Zielnik', 50], ['Podręcznik skauta', 50]]],
       ['Sporty i gry', [['Kości do gry', 10], ['Harmonijka ustna', 50], ['Piłka bejsbolowa', 55], ['Karty do gry', 59], ['Domino', 59], ['Kij bejsbolowy', 130], ['Szachy', 139], ['Ukulele z futerałem', 275]]],
       ['Broń', [['Kastet', 100], ['Siekiera 2 kg', 195], ['Bagnet', 375], ['Stary derringer .25 z 5 nabojami', 750, 'broń palna krótka, 1K6, zasięg 3 m, 1 strzał na rundę, pojemność 1, zawodność 95'], ['Amunicja .25, 100 sztuk', 150]]],
     ],

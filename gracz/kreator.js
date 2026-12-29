@@ -41,10 +41,14 @@ const setP=(w,k,n)=>{n=Math.max(0,Math.min(Math.round(num(n)),num(d[w][k])+Math.
 
 /* sklep: kwoty w centach, koszyk to nazwa rzeczy i liczba sztuk */
 const SK=W.sklep,RZ=new Map(SK.dzialy.flatMap(x=>x[1]).map(r=>[r[0],r])),zl=c=>(c<0?'−':'')+Math.floor(Math.abs(c)/100)+','+String(Math.abs(c)%100).padStart(2,'0')+' $';
-const kosz=()=>[...RZ.values()].filter(r=>d.eq[r[0]]>0).map(r=>[...r.slice(0,2),d.eq[r[0]],r[2]]),zost=()=>SK.budzet-kosz().reduce((a,[,c,n])=>a+c*n,0),kiesz=()=>Math.max(0,zost());
+/* odmiany: klucz w koszyku to „Słownik: łacina”, a cenę daje rzecz sprzed dwukropka */
+const odm=r=>Object.keys(d.eq).filter(k=>k.startsWith(r[0]+': ')),cena=k=>(RZ.get(k)||RZ.get(k.split(': ')[0]))[1];
+const kosz=()=>[...RZ.values()].flatMap(r=>r[3]?odm(r).map(k=>[k,r[1]]):[r]).filter(r=>d.eq[r[0]]>0).map(r=>[...r.slice(0,2),d.eq[r[0]],r[2]]),zost=()=>SK.budzet-kosz().reduce((a,[,c,n])=>a+c*n,0),kiesz=()=>Math.max(0,zost());
 const poolE=()=>{const z=zost();return z<0?`Wydane o ${zl(-z)} za dużo. Oddaj coś.`:`Zostało ${zl(z)} z ${zl(SK.budzet)}`};
-const ileW=l=>l.reduce((a,r)=>a+num(d.eq[r[0]]),0),rzecz=([n,,s,o])=>(s>1?s+' × ':'')+n+(o?` (${o})`:'');
-const sklepOdswiez=()=>{const z=zost();$('pool').textContent=poolE();document.querySelectorAll('.sh').forEach(e=>{const n=num(d.eq[e.dataset.r]);e.querySelector('b').textContent=n;e.classList.toggle('mam',n>0);const [m,p]=e.querySelectorAll('button');m.disabled=!n;p.disabled=RZ.get(e.dataset.r)[1]>z||n>=99});
+const ileW=l=>l.reduce((a,r)=>a+(r[3]?odm(r):[r[0]]).reduce((s,k)=>s+num(d.eq[k]),0),0),rzecz=([n,,s,o])=>(s>1?s+' × ':'')+n+(o?` (${o})`:'');
+const wiersz=(n,c,o)=>`<div class="sh" data-r="${E(n)}"><span>${E(n)}<small>${zl(c)}${o?`, ${E(o)}`:''}</small></span><button data-a="kup" data-k="${E(n)}" data-n="-1" aria-label="${E(n)}, oddaj">−</button><b></b><button data-a="kup" data-k="${E(n)}" data-n="1" aria-label="${E(n)}, kup">+</button></div>`;
+const zOdm=([n,c,,l])=>`<div class="od"><span>${E(n)}<small>${zl(c)}</small></span><select data-ods="${E(n)}" aria-label="${E(n)}, wybór">${opt(SK[l])}<option value="">inny, wpisz</option></select><input data-odt maxlength="30" placeholder="Jaki?" aria-label="${E(n)}, własny wybór" hidden><button data-a="odm" data-k="${E(n)}">Dodaj</button></div><div data-odl="${E(n)}"></div>`;
+const sklepOdswiez=()=>{const z=zost();document.querySelectorAll('[data-odl]').forEach(e=>{const l=odm(RZ.get(e.dataset.odl));if([...e.children].map(x=>x.dataset.r).join('|')!=l.join('|'))e.innerHTML=l.map(k=>wiersz(k,cena(k))).join('')});document.querySelectorAll('[data-a=odm]').forEach(b=>b.disabled=cena(b.dataset.k)>z);$('pool').textContent=poolE();document.querySelectorAll('.sh').forEach(e=>{const n=num(d.eq[e.dataset.r]);e.querySelector('b').textContent=n;e.classList.toggle('mam',n>0);const [m,p]=e.querySelectorAll('button');m.disabled=!n;p.disabled=cena(e.dataset.r)>z||n>=99});
  document.querySelectorAll('[data-dz]').forEach(e=>{const n=ileW(SK.dzialy[e.dataset.dz][1]);e.textContent=n?`w koszyku: ${n}`:''})};
 
 /* losowanie z listy: k10 dla krótkich list opisów, k100 dla imion */
@@ -97,7 +101,7 @@ hobby:()=>!full()?brak:`<p class="lead">To, czego badacz nauczył się poza prac
  <section style="margin-top:22px"><h2>Dodaj własną odmianę</h2><div class="f"><select id="sk" aria-label="Rodzaj">${opt(Object.keys(CAT),spec.k)}</select><input id="sx" maxlength="40" value="${E(spec.t)}" placeholder="${SP[spec.k]}" aria-label="Jaka?"><button data-a="ex">Dodaj do listy</button></div></section>`,
 ideologia:opis('ideologia'),osoba:opis('osoba'),miejsce:opis('miejsce'),
 ekwipunek:()=>`<p class="lead">Masz ${zl(SK.budzet)} na zakupy. Czego nie wydasz, zostaje w kieszeni. ${SK.darmo.length?'Za darmo dostajesz: '+E(SK.darmo.map(x=>x[0].toLowerCase()+x.slice(1)).join('; '))+'.':''}</p><div class="pool" id="pool"></div>
- ${SK.dzialy.map(([t,l],i)=>`<details><summary>${E(t)}<small data-dz="${i}"></small></summary>${l.map(([n,c,o])=>`<div class="sh" data-r="${E(n)}"><span>${E(n)}<small>${zl(c)}${o?`, ${E(o)}`:''}</small></span><button data-a="kup" data-k="${E(n)}" data-n="-1" aria-label="${E(n)}, oddaj">−</button><b></b><button data-a="kup" data-k="${E(n)}" data-n="1" aria-label="${E(n)}, kup">+</button></div>`).join('')}</details>`).join('')}`,
+ ${SK.dzialy.map(([t,l],i)=>`<details><summary>${E(t)}<small data-dz="${i}"></small></summary>${l.map(r=>r[3]?zOdm(r):wiersz(...r)).join('')}</details>`).join('')}`,
 gotowe(){const w=warn(),c=st(),x=der(),ok=d.imie.trim()&&O()&&full();return `<h2>${E(nazwa()||'Badacz bez imienia')}</h2><p>${E([d.plec,occN(),wiek()!=null&&`${wiek()} lat (ur. ${uro()})`].filter(Boolean).join(', '))}</p>
  ${w.length?`<div class="card" style="margin:14px 0"><b>Do uzupełnienia</b><ul>${w.map(([t,s])=>`<li><span>${E(t)}</span><button class="link" data-a="go" data-v="${s}">Popraw</button></li>`).join('')}</ul></div>`:''}
  ${full()?`<div class="sum">${CK.map(k=>`<div>${k}<b>${c[k]}</b></div>`).join('')}</div><p>Wytrzymałość <b>${x.hp}</b>, Poczytalność <b>${x.san}</b>, Szczęście <b>${d.luck}</b>, Ruch <b>${x.mov}</b>, modyfikator obrażeń <b>${x.db}</b>, Krzepa <b>${x.bld}</b></p>
@@ -145,12 +149,13 @@ const A={go:b=>{location.hash=b.dataset.v},plec(b){if(d.plec!=b.dataset.k)d.prop
  los(b){los=b.dataset.k;wyn=''},rzuc(b){const f=b.dataset.k;if(d.prop[f]){const t=trzyRzuty(f);return rzut(100,t.map(i=>i.r),()=>{d.prop[f]=t;los='';save();draw()})}const r=rnd(kosc(f));rzut(kosc(f),[r],()=>wpisz(f,r))},
  wynik(b){const f=b.dataset.k,s=wyn.trim(),r=s=='00'&&kosc(f)==100?100:/^\d+$/.test(s)?+s:0;if(r<1||r>kosc(f))return toast(`Wpisz wynik od 1 do ${kosc(f)}.`);d.prop[f]?dodaj(f,r):wpisz(f,r)},
  pt(b){const {w,k,n}=b.dataset;setP(w,k,num(d[w][k])+ +n)},
- kup(b){const {k,n}=b.dataset,s=num(d.eq[k])+ +n;if(s<0||n>0&&(s>99||RZ.get(k)[1]>zost()))return;if(s)d.eq[k]=s;else delete d.eq[k];save();sklepOdswiez()},
+ kup(b){const {k,n}=b.dataset,s=num(d.eq[k])+ +n;if(s<0||n>0&&(s>99||cena(k)>zost()))return;if(s)d.eq[k]=s;else delete d.eq[k];save();sklepOdswiez()},
+ odm(b){const p=b.parentNode,t=(p.querySelector('select').value||p.querySelector('input').value).trim().replace(/\s+/g,' ');if(!t)return toast('Wpisz, jaki.');const k=b.dataset.k+': '+t;if(num(d.eq[k]))return toast('To już masz w koszyku.');A.kup({dataset:{k,n:1}});p.querySelector('input').value=''},
  ex(){const t=spec.t.trim();if(!t)return toast('Wpisz, jaka to odmiana.');const k=`${spec.k} (${t})`;if(!d.ex.includes(k))d.ex.push(k);spec.t='';q=k;toast('Dodane. Teraz rozdaj punkty.');scrollTo(0,0)},
  reset(){if(!arm){arm='1';return}arm='';const o=d;d={...nowy(),player:o.player};location.hash='plec';toast('Zaczynasz od nowa.','Cofnij',()=>{d=o;save();draw()})},
  copy(){const t=$('out'),bad=()=>{t.focus();t.select();toast('Zaznaczyłem tekst. Skopiuj go z menu telefonu.')};try{navigator.clipboard.writeText(t.value).then(()=>toast('Skopiowane. Wklej w wiadomości do Strażnika.'),bad)}catch(e){bad()}}};
 for(const f in LOS)A[f]=b=>{d[f]={...d[f],w:b.dataset.k}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!$('dice').hidden)return;const a=b.dataset.a;if(a!='reset')arm='';A[a](b);if(['copy','go','rzuc','kup'].includes(a))return;save();draw();if(a=='los')$('wyn')?.scrollIntoView({block:'nearest'})});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!$('dice').hidden)return;const a=b.dataset.a;if(a!='reset')arm='';A[a](b);if(['copy','go','rzuc','kup','odm'].includes(a))return;save();draw();if(a=='los')$('wyn')?.scrollIntoView({block:'nearest'})});
 document.addEventListener('input',e=>{const t=e.target,s=t.dataset;
  if('t' in s){d[t.id]=t.value;if($('out'))$('out').value=out()}
  else if(s.o)d[s.o]={...d[s.o],t:t.value};
@@ -162,6 +167,7 @@ document.addEventListener('input',e=>{const t=e.target,s=t.dataset;
  else if(t.id=='qz'){qz=t.value;$('zaw').innerHTML=zaw();return}
  else if(t.id=='sx'){spec.t=t.value;return}else return;save()});
 document.addEventListener('change',e=>{const t=e.target,s=t.dataset;
+ if(s.ods){const i=t.parentNode.querySelector('input');i.hidden=!!t.value;if(!t.value)i.focus();return}
  if(t.id=='sk')spec.k=t.value;
  else if(s.slot){d.slots[s.slot]={k:t.value,t:''};prune()}
  else if(s.sp){const a=slotKey(s.sp);d.slots[s.sp]={k:d.slots[s.sp]?.k||opts(O().c[s.sp])[0],t:t.value.trim()};const b=slotKey(s.sp);if(a!=b&&d.oz[a]){d.oz[b]=num(d.oz[b])+d.oz[a];delete d.oz[a]}prune()}
