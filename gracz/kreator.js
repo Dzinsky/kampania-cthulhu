@@ -84,7 +84,7 @@ const ustawSp=(i,t,wl)=>{const a=slotKey(i);d.slots[i]={k:d.slots[i]?.k||opts(O(
 const poolT=w=>{const l=left(w);return l<0?`Rozdano o ${-l} za dużo. Odejmij punkty.`:`Zostało ${l} z ${pool(w)} punktów`};
 /* powód w formie zgodnej z płcią badacza */
 const powod=p=>{const x=W.powod.find(x=>x[0]==p);return x?d.plec=='Kobieta'&&x[2]||x[0]:''};
-const wybor=(f,w,etyk)=>`<div class="kat"><select data-kat="${f}" aria-label="${etyk}">${w?'':'<option value="">Wybierz z listy</option>'}${lista(f).map((x,n)=>`<option value="${E(x)}" ${x==w?'selected':''}>${n+1}. ${E(f=='powod'?powod(x):x)}</option>`).join('')}</select><button data-a="rzuc" data-k="${f}" aria-label="${etyk}, losuj">Losuj</button></div>${lista(f).length<10?`<p class="soft">Jeśli rzucasz własną k10, wynik powyżej ${lista(f).length} to ponowny rzut.</p>`:''}`;
+const wybor=(f,w,etyk)=>`<div class="kat"><select data-kat="${f}" aria-label="${etyk}">${lista(f).includes(w)?'':'<option value="">Wybierz z listy</option>'}${lista(f).map((x,n)=>`<option value="${E(x)}" ${x==w?'selected':''}>${n+1}. ${E(f=='powod'?powod(x):x)}</option>`).join('')}</select><button data-a="rzuc" data-k="${f}" aria-label="${etyk}, losuj">Losuj</button></div>${lista(f).length<10?`<p class="soft">Jeśli rzucasz własną k10, wynik powyżej ${lista(f).length} to ponowny rzut.</p>`:''}`;
 /* Rzecz osobista: jedna z rzeczy badacza albo pamiątka spoza listy. Rzecz usunięta z koszyka przestaje być wskazana. */
 const mam=()=>[...SK.darmo,...kosz().map(r=>r[0])],osob=()=>mam().includes(d.rzecz.m)?d.rzecz.m:'';
 const ktora=()=>`<p class="card uwaga">To musi być coś, co już masz, albo pamiątka bez wartości, ważna tylko dla ciebie.</p>`,BEZ='Pamiątka bez wartości, spoza ekwipunku';

@@ -67,7 +67,7 @@ window.DANE = {
     ],
 
   /* Numer na liście to wynik k10, kolejność jak w tabelach podręcznika (str. 46–47), nazwy własne. */
-  ideologia: ['Wiara w siłę wyższą', 'Życie bez religii', 'Zaufanie do nauki', 'Przeznaczenie i przesądy', 'Stowarzyszenie albo tajna organizacja', 'Walka ze złem w społeczeństwie', 'Okultyzm', 'Polityka', 'Pieniądze i władza', 'Działalność społeczna'],
+  ideologia: ['Wiara w siłę wyższą', 'Życie bez religii', 'Zaufanie do nauki', 'Przeznaczenie i przesądy', 'Stowarzyszenie albo tajna organizacja', 'Walka ze złem w społeczeństwie', 'Okultyzm', 'Polityka', 'Teorie spiskowe', 'Działalność społeczna'],
   osoba: ['Matka, ojciec albo opiekun', 'Babcia albo dziadek', 'Brat albo siostra', 'Dziecko', 'Mąż, żona albo ukochana osoba', 'Nauczyciel najlepszej umiejętności', 'Przyjaciel z dzieciństwa', 'Ktoś sławny', 'Inny badacz z drużyny', 'Dawny szef albo wspólnik'],
   /* Dlaczego ważna osoba jest ważna: [powód, pytanie, powód w formie żeńskiej, jeśli brzmi inaczej]. Pytanie dopisuje się do pytania o osobę. */
   powod: [
@@ -95,7 +95,7 @@ window.DANE = {
       'Jakie zło najbardziej cię boli i kogo dotyka? Co robisz, żeby z nim walczyć, i ile już cię to kosztowało?',
       'Od czego zaczęło się twoje zainteresowanie tym, co ukryte? Co udało ci się zobaczyć lub przeczytać i czy ktoś o tym wie?',
       'Jakie masz poglądy i skąd się wzięły? Z kim się o nie kłócisz i co zmienisz, jeśli twoja strona wygra?',
-      'Do czego potrzebujesz pieniędzy albo władzy? Kto ma je teraz zamiast ciebie i jak daleko się posuniesz, żeby je zdobyć?',
+      'Kto naprawdę pociąga za sznurki i jakie zdarzenie cię o tym przekonało?',
       'Komu pomagasz i w jaki sposób? Dlaczego nie potrafisz przejść obok obojętnie?',
     ],
     osoba: [
