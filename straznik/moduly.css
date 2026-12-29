@@ -47,3 +47,11 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 .kal .dzis{border:3px solid var(--red)}
 .kal button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.kal button[aria-pressed=true] i{color:inherit}
 .wpis{border-bottom-width:1px;font-size:16px;font-weight:500;gap:10px}.wpis span:last-child{white-space:nowrap}
+
+/* przebieg ataku */
+.wiecej h3{margin:10px 0 0;font-size:16px}.wiecej .chipy{margin:6px 0}.wiecej .chipy small{display:block;font-size:13px;font-weight:500}
+.cele button,.chipy button.wrog,.chipy button.gracz,.chipy button.sprzym{border-color:var(--kto);color:var(--kto)}
+.chipy button.wrog[aria-pressed=true],.chipy button.gracz[aria-pressed=true],.chipy button.sprzym[aria-pressed=true]{background:var(--kto);color:#fff}
+.wlasny input{flex:1 1 130px;width:auto}
+.wiecej [aria-pressed=true],.zmpw [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ucz button.pw{border:0;padding:6px 0 6px 8px;min-width:0;text-decoration:underline dotted;text-underline-offset:5px}.zmpw{margin-top:8px}
