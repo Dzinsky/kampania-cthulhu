@@ -47,7 +47,7 @@ window.DANE = {
 
   /* Numer na liście to wynik k10, kolejność jak w tabelach podręcznika (str. 46–47), nazwy własne. */
   ideologia: ['Wiara w siłę wyższą', 'Życie bez religii', 'Zaufanie do nauki', 'Przeznaczenie i przesądy', 'Stowarzyszenie albo tajna organizacja', 'Walka ze złem w społeczeństwie', 'Okultyzm', 'Polityka', 'Pieniądze i władza', 'Działalność społeczna'],
-  osoba: ['Matka, ojciec albo opiekun', 'Babcia albo dziadek', 'Brat albo siostra', 'Dziecko', 'Mąż, żona albo ukochana osoba', 'Nauczyciel najlepszej umiejętności', 'Przyjaciel z dzieciństwa', 'Ktoś sławny', 'Inny badacz z drużyny'],
+  osoba: ['Matka, ojciec albo opiekun', 'Babcia albo dziadek', 'Brat albo siostra', 'Dziecko', 'Mąż, żona albo ukochana osoba', 'Nauczyciel najlepszej umiejętności', 'Przyjaciel z dzieciństwa', 'Ktoś sławny', 'Inny badacz z drużyny', 'Dawny szef albo wspólnik'],
   /* Dlaczego ważna osoba jest ważna: [powód, pytanie]. Pytanie dopisuje się do pytania o osobę. */
   powod: [
     ['Dług wdzięczności', 'Jak ta osoba ci pomogła i jak chcesz się jej odwdzięczyć?'],
@@ -86,6 +86,7 @@ window.DANE = {
       'Jak ma na imię ta osoba i skąd się znacie? Gdzie jest teraz?',
       'Kto to jest i z czego słynie? Czy udało wam się kiedyś spotkać?',
       'Kto z drużyny to jest? Jak się poznaliście?',
+      'Jak ma na imię ta osoba i co razem robiliście? Jak to się skończyło?',
     ],
     miejsce: [
       'Co to za miejsce i czego cię tam nauczono? Kogo stamtąd pamiętasz i dlaczego ta nauka się skończyła?',
