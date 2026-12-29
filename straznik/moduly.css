@@ -36,7 +36,7 @@ nav a{padding:11px 2px;font-size:clamp(14px,4vw,17px)}
 .rzad{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rzad input{width:110px;flex:none}
 .znak{display:inline-block;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 8px;font-size:14px;font-weight:600;margin:4px 6px 0 0}
 .pasek{position:sticky;top:0;z-index:1;background:var(--bg);padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}
-.pasek b{font-size:22px}
+.pasek b{font-size:22px}.pasek .rzad{flex-wrap:nowrap;flex:none;gap:6px}.pasek button{padding-left:9px;padding-right:9px}
 .wynik{background:var(--in);padding:8px 10px;border-radius:5px}
 .alarm{border:2px solid var(--red);border-radius:5px;padding:8px 12px;margin:8px 0}
 .gotowka{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
