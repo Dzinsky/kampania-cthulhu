@@ -50,6 +50,9 @@ form{margin:0}.new{display:grid;gap:10px;max-width:520px;margin-top:16px}.sess{b
 <main id="v"><p>Otwieram notes…</p></main>
 <nav><a href="#druzyna" id="n1">Drużyna</a><a href="#sesje" id="n2">Sesje</a></nav>
 <div id="toast" role="status" hidden></div>
+<script src="../wspolne/ustawienia.js"></script>
+<script src="../wspolne/supabase.js"></script>
+<script src="../wspolne/baza.js" data-rola="straznik"></script>
 <script src="zapis.js"></script>
 <script>
 {
@@ -68,7 +71,7 @@ const of=(k,b)=>all(k).filter(x=>x.b===b).sort((a,z)=>num(z.at)-num(a.at));
 const cash=b=>of('kasa',b).reduce((s,x)=>s+num(x.c),0);
 const open=()=>all('sesje').filter(s=>s.open).sort((a,z)=>num(z.no)-num(a.no))[0];
 const here=s=>s&&Array.isArray(s.present)?s.present:[];
-const skills=b=>Array.isArray(b.skills)?b.skills:[];
+const skills=b=>(Array.isArray(b.skills)?b.skills:[]).filter(x=>x&&typeof x=='object');
 
 function toast(t,label,fn){clearTimeout(tt);const o=$('toast');o.hidden=false;o.textContent='';const s=document.createElement('span');s.textContent=t;o.append(s);
  if(fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{o.hidden=true;fn()};o.append(b)}tt=setTimeout(()=>o.hidden=true,fn?9000:4000)}
@@ -81,8 +84,9 @@ async function pump(p){if(busy.has(p)||!db||!dirty.has(p))return;busy.add(p);
  else{$('note').textContent=FAIL;toast('Nie udało się zapisać.','Ponów',()=>[...dirty.keys()].forEach(pump))}}
 const FAIL='Ostatnia zmiana nie jest zapisana. Nie zamykaj strony.';
 const timers={};
-function save(k,id,d,wait){d===null?S[k].delete(id):S[k].set(id,d);const p=k+'/'+id;if(db)dirty.set(p,d);clearTimeout(timers[p]);timers[p]=setTimeout(()=>pump(p),wait?600:0)}
-const edit=(k,id,ch,w)=>{const o=S[k].get(id);if(o)save(k,id,{...structuredClone(o),...ch},w)};
+function save(k,id,d,wait){czesc.delete(k+'/'+id);d===null?S[k].delete(id):S[k].set(id,d);const p=k+'/'+id;if(db)dirty.set(p,d);clearTimeout(timers[p]);timers[p]=setTimeout(()=>pump(p),wait?600:0)}
+/* „czesc” pamięta, które pola karty zmienił Strażnik, zanim się zapiszą: resztę mógł w tym czasie zmienić gracz. */
+const czesc=new Map(),edit=(k,id,ch,w)=>{const o=S[k].get(id),p=k+'/'+id;if(!o)return;const z=dirty.has(p)?czesc.get(p):new Set();save(k,id,{...structuredClone(o),...ch},w);if(z){Object.keys(ch).forEach(x=>z.add(x));czesc.set(p,z)}};
 const add=(k,d)=>{const id=uid();save(k,id,{...d,at:Date.now()});return id};
 const drop=(k,id,t)=>{const o=S[k].get(id);save(k,id,null);draw();toast(t,'Cofnij',()=>{save(k,id,o);draw()})};
 
@@ -96,8 +100,8 @@ function team(){const s=open(),h=here(s),bs=all('badacze').sort((a,z)=>h.include
  <p class="soft">${E(b.player||'Bez gracza')}, ${b.stale?'stały gracz':'dochodzący'}${b.sample?' (przykład)':''}</p><div class="st"><span>Wytrzymałość <b>${num(b.hp)}</b>/${num(b.hpM)}</span><span>Poczytalność <b>${num(b.san)}</b></span></div></a>
  ${s?`<button class="here" id="h-${E(b.id)}" data-a="here" data-v="${E(b.id)}" aria-pressed="${h.includes(b.id)}">${h.includes(b.id)?'Jest przy stole':'Dziś nieobecny'}</button>`:''}</div>`).join('')}</div>
  ${all('badacze').some(b=>b.sample)?`<p style="margin-top:20px">Postacie z dopiskiem „przykład” są zmyślone. <button id="clr" class="link" data-a="clear">${arm=='clear'?'Na pewno usunąć przykłady?':'Usuń przykłady'}</button></p>`:''}`}
-const URLK=window.kopia?'../gracz/':'https://claude.ai/artifact/29KJCcSsiHv6G2576nK63W';
-const fresh0=()=>`<section style="border:0"><h2>Postać od gracza</h2><p>Gracz tworzy badacza w <a href="${URLK}" style="color:inherit">Kreatorze badacza</a> i wysyła Ci gotowy tekst. Wklej go tu w całości.</p><form class="new" data-f="imp"><textarea id="im" data-d aria-label="Tekst od gracza" placeholder="Badacz: … BADACZ1:…">${E(D.im)}</textarea><button class="main">${arm&&arm.startsWith('imp')?'Zastąp istniejącą kartę':'Wczytaj postać'}</button></form></section><section><h2>Pusta karta</h2><form class="new" data-f="new"><label>Imię badacza${val('nn','np. Józef Wrona')}</label><label>Gracz${val('np','kto nim gra')}</label><label>Pieniądze na start${val('nc','0,00','inputmode="decimal"')}</label><label class="tick"><input type="checkbox" id="ns" data-d ${D.ns?'checked':''}>Stały gracz</label><button>Dodaj pustą kartę</button></form></section>`;
+const URLK=window.kopia||window.WSPOLNA?'../gracz/':'https://claude.ai/artifact/29KJCcSsiHv6G2576nK63W';
+const fresh0=()=>`${window.WSPOLNA?`<section style="border:0;padding-bottom:0"><h2>Link dla graczy</h2><p>Kto go otworzy, stworzy badacza, a karta sama pojawi się w Drużynie.</p><button id="lg" class="main" data-a="lg" style="margin-top:10px">Kopiuj link</button></section>`:''}<section style="border:0"><h2>Postać od gracza</h2><p>Gracz tworzy badacza w <a href="${URLK}" style="color:inherit">Kreatorze badacza</a> i wysyła Ci gotowy tekst. Wklej go tu w całości.</p><form class="new" data-f="imp"><textarea id="im" data-d aria-label="Tekst od gracza" placeholder="Badacz: … BADACZ1:…">${E(D.im)}</textarea><button class="main">${arm&&/^(imp|gra)/.test(arm)?'Zastąp istniejącą kartę':'Wczytaj postać'}</button></form></section><section><h2>Pusta karta</h2><form class="new" data-f="new"><label>Imię badacza${val('nn','np. Józef Wrona')}</label><label>Gracz${val('np','kto nim gra')}</label><label>Pieniądze na start${val('nc','0,00','inputmode="decimal"')}</label><label class="tick"><input type="checkbox" id="ns" data-d ${D.ns?'checked':''}>Stały gracz</label><button>Dodaj pustą kartę</button></form></section>`;
 const ST=[['hp','Wytrzymałość'],['san','Poczytalność'],['mp','Punkty Magii'],['luck','Szczęście']];
 function sheet(id){const b=S.badacze.get(id);if(!b)return '<p>Nie ma takiego badacza. <a href="#druzyna">Wróć do drużyny</a></p>';
  const k=of('kasa',id),p=of('postepy',id),sk=skills(b),n=sk.filter(x=>x.t).length,c=cash(id);
@@ -115,11 +119,11 @@ function sheet(id){const b=S.badacze.get(id);if(!b)return '<p>Nie ma takiego bad
  <form class="pay" data-f="skill" style="grid-template-columns:1fr 70px auto">${val('sn','Umiejętność')}${val('sv','%','inputmode="numeric"')}<button>Dodaj</button></form></section>
  <section><h2>Postępy</h2><form class="pay" data-f="prog" style="grid-template-columns:1fr auto">${val('pt','Zaklęcie, trop, przełom…')}<button>Dopisz</button></form><ul>${p.map(x=>`<li><span>${E(x.t)}<small>${ses(x)}</small></span><button class="x" id="g-${E(x.id)}" data-a="dp" data-v="${E(x.id)}" aria-label="Usuń postęp">✕</button></li>`).join('')||'<li class="soft">Jeszcze nic.</li>'}</ul></section></div></div>
  ${b.story?`<section><h2>Historia</h2>${HI.filter(([k])=>b.story[k]).map(([k,t])=>`<h3>${t}</h3><p style="white-space:pre-wrap;max-width:68ch">${E(b.story[k])}</p>`).join('')||'<p class="soft">Gracz jeszcze jej nie napisał.</p>'}</section>`:''}
- <section><h2>Dobytek i notatki</h2><div class="cols"><label>Co ma przy sobie<textarea id="items" data-x="items">${E(b.items)}</textarea></label><label>Notatki Strażnika<textarea id="notes" data-x="notes">${E(b.notes)}</textarea></label></div></section>
+ <section><h2>Dobytek i notatki</h2><div class="cols"><label>Co ma przy sobie<textarea id="items" data-x="items">${E(b.items)}</textarea></label><label>Notatki Strażnika<textarea id="notes" data-x="notes">${E(b.notes)}</textarea></label></div>${b.zapiski?`<h3>Notatki gracza</h3><p style="white-space:pre-wrap;max-width:68ch">${E(b.zapiski)}</p>`:''}</section>
  <section><h2>Dane badacza</h2><div class="cols"><label>Imię<input id="e-name" data-x="name" value="${E(b.name)}"></label><label>Gracz<input id="e-pl" data-x="player" value="${E(b.player)}"></label><label>Maks. Wytrzymałość<input id="e-hm" data-n="hpM" inputmode="numeric" value="${num(b.hpM)}"></label><label>Maks. Punkty Magii<input id="e-mm" data-n="mpM" inputmode="numeric" value="${num(b.mpM)}"></label></div>
- <label class="tick" style="margin-top:8px"><input type="checkbox" id="e-st" data-s ${b.stale?'checked':''}>Stały gracz</label><button class="link neg" id="del" data-a="del">${arm=='del'?'Na pewno usunąć tego badacza?':'Usuń badacza'}</button></section>`}
+ <label class="tick" style="margin-top:8px"><input type="checkbox" id="e-st" data-s ${b.stale?'checked':''}>Stały gracz</label>${window.WSPOLNA?'<p><button id="lk" data-a="lk">Kopiuj link do karty dla gracza</button></p>':''}<button class="link neg" id="del" data-a="del">${arm=='del'?'Na pewno usunąć tego badacza?':'Usuń badacza'}</button></section>`}
 function sess(){const ss=all('sesje').sort((a,z)=>num(z.no)-num(a.no)),o=open();$('hd').innerHTML=o?'':'<button id="start" class="main" data-a="start">Zacznij sesję</button>';
- return (window.kopia?`<section style="border:0;padding-bottom:0"><h2>Kopia zapasowa</h2><p>Dane są tylko w tej przeglądarce. Po każdej sesji zapisz kopię do pliku.</p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="kz" data-a="kopia">Zapisz kopię</button><button id="kw" data-a="wczytaj">Wczytaj kopię</button></div></section>`:'')+(ss.map(s=>{const h=here(s).filter(i=>S.badacze.has(i)),k=all('kasa').filter(x=>x.s===s.id),p=all('postepy').filter(x=>x.s===s.id),ids=[...new Set([...h,...k.map(x=>x.b),...p.map(x=>x.b)])].filter(i=>S.badacze.has(i));
+ return (window.WSPOLNA?`<p style="text-align:right"><button class="link" id="wyl" data-a="wyl">Wyloguj</button></p>`:'')+(window.kopia?`<section style="border:0;padding-bottom:0"><h2>Kopia zapasowa</h2><p>Dane są tylko w tej przeglądarce. Po każdej sesji zapisz kopię do pliku.</p><div class="row" style="justify-content:flex-start;margin-top:10px"><button id="kz" data-a="kopia">Zapisz kopię</button><button id="kw" data-a="wczytaj">Wczytaj kopię</button></div></section>`:'')+(ss.map(s=>{const h=here(s).filter(i=>S.badacze.has(i)),k=all('kasa').filter(x=>x.s===s.id),p=all('postepy').filter(x=>x.s===s.id),ids=[...new Set([...h,...k.map(x=>x.b),...p.map(x=>x.b)])].filter(i=>S.badacze.has(i));
  return `<div class="sess"><div class="row"><h2 style="margin:0">Sesja ${num(s.no)}${s.open?', trwa':''}</h2><span class="soft">${pd(s.date)}</span></div><ul>${ids.map(i=>{const m=k.filter(x=>x.b===i).reduce((a,x)=>a+num(x.c),0);return `<li><span><a href="#b-${E(i)}" style="color:inherit;font-weight:600">${E(S.badacze.get(i).name)}</a>${h.includes(i)?'':' (nieobecny)'}${p.filter(x=>x.b===i).map(x=>`<small>${E(x.t)}</small>`).join('')}</span><b class="${m<0?'neg':''}">${m>0?'+':''}${zl(m)}</b></li>`}).join('')||'<li class="soft">Nikt nie jest zaznaczony. Obecność ustawisz w zakładce Drużyna.</li>'}</ul>
  <label>Co się wydarzyło<textarea id="n-${E(s.id)}" data-sn="${E(s.id)}">${E(s.note)}</textarea></label>${s.open?`<button class="main" id="end" data-a="end" data-v="${E(s.id)}" style="margin-top:10px">Zakończ sesję</button>`:`<button class="link" id="ds${E(s.id)}" data-a="dses" data-v="${E(s.id)}">Usuń sesję</button>`}</div>`}).join('')||'<p style="margin-top:16px">Pierwsza sesja jeszcze przed Wami. Po jej rozpoczęciu zaznaczysz w Drużynie, kto przyszedł, a pieniądze i postępy same się tu zbiorą.</p>')}
 let last=route();
@@ -133,7 +137,8 @@ const typing=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)&&doc
 const me=()=>route().slice(2),sid=()=>open()?.id||'';
 function wybierz(){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{const k=kopia.sprawdz(await f.files[0].text());
  if(!k)return toast('To nie jest plik z kopią kampanii.');toast(`Kopia ma postaci: ${k.ile}. Zastąpi wszystko, co jest teraz.`,'Zastąp',()=>{const o=kopia.wczytaj(k.dane);draw();toast('Kopia wczytana.','Cofnij',()=>{kopia.wczytaj(o);draw()})})};f.click()}
-const A={go:v=>location.hash=v,kopia(){kopia.zapisz()},wczytaj:wybierz,more(){D.more=!D.more},allsk(){D.sk=!D.sk},korx(){edit('badacze',me(),{kor:false})},kor(){const id=me(),o=S.badacze.get(id);edit('badacze',id,przelicz(o));toast('Statystyki przeliczone.','Cofnij',()=>{save('badacze',id,o);draw()})},
+const kopiuj=t=>navigator.clipboard.writeText(t).then(()=>toast('Link skopiowany.'),()=>toast(t));
+const A={go:v=>location.hash=v,lg(){kopiuj(WSPOLNA.linkGraczy())},lk(){WSPOLNA.linkKarty(me()).then(kopiuj,()=>toast('Nie udało się pobrać linku. Spróbuj jeszcze raz.'))},wyl(){WSPOLNA.wyloguj()},kopia(){kopia.zapisz()},wczytaj:wybierz,more(){D.more=!D.more},allsk(){D.sk=!D.sk},korx(){edit('badacze',me(),{kor:false})},kor(){const id=me(),o=S.badacze.get(id);edit('badacze',id,przelicz(o));toast('Statystyki przeliczone.','Cofnij',()=>{save('badacze',id,o);draw()})},
  start(){if(open())return;const no=Math.max(0,...all('sesje').map(s=>num(s.no)))+1;add('sesje',{no,date:day(),present:[],note:'',open:true});location.hash='druzyna';toast('Zaczęta sesja '+no+'. Zaznacz, kto przyszedł.')},
  here(v){const s=open(),h=here(s);edit('sesje',s.id,{present:h.includes(v)?h.filter(x=>x!=v):[...h,v]})},
  end(v){edit('sesje',v,{open:false});toast('Sesja zakończona.','Cofnij',()=>{if(!open())edit('sesje',v,{open:true});draw()})},
@@ -157,10 +162,13 @@ const str=(x,n)=>typeof x=='string'?x.slice(0,n):'',lim=(x,m)=>Math.max(-9,Math.
 const CH=['S','KON','BC','ZR','WYG','INT','MOC','WYK'],HI=[['ulica','Początek życia w drodze'],['wyglad','Wygląd'],['wiara','Ideologia'],['ktos','Ważna osoba'],['miejsce','Ważne miejsce'],['rzecz','Rzecz osobista'],['cecha','Cecha charakteru']];
 function read(t){const m=/BADACZ1:([A-Za-z0-9+/=\s]+):KONIEC/.exec(t||'');if(!m)return null;
  try{const o=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(m[1].replace(/\s/g,'')),c=>c.charCodeAt())));const name=str(o.name,80).trim();if(!name||!Array.isArray(o.skills))return null;
- return{src:str(o.id,40),name,player:str(o.player,80),sex:str(o.sex,30),born:str(o.born,40),bplace:str(o.bplace,60),age:lim(o.age,120),occ:str(o.occ,80),ch:Object.fromEntries(CH.map(k=>[k,lim(o.ch?.[k],99)])),ch0:Object.fromEntries(CH.map(k=>[k,lim(o.ch?.[k],99)])),kor:false,hp:lim(o.hp,99),hpM:lim(o.hp,99),san:lim(o.san,99),mp:lim(o.mp,99),mpM:lim(o.mp,99),luck:lim(o.luck,99),mov:lim(o.mov,20),db:str(o.db,8),bld:lim(o.bld,9),how:str(o.how,900),
- skills:o.skills.slice(0,150).filter(Array.isArray).map(([n,v,z])=>({n:str(n,90),v:lim(v,99),s:lim(v,99),t:false,z:!!z})).filter(x=>x.n),story:Object.fromEntries(HI.map(([k])=>[k,str(o.story?.[k],3000)])),items:str(o.items,3000)||str(o.story?.dobytek,800),cash:Math.max(0,Math.min(100000,Math.round(num(o.cash))))}}catch(e){return null}}
+ return{src:str(o.id,40),name,player:str(o.player,80),sex:str(o.sex,30),born:str(o.born,40),bplace:str(o.bplace,60),age:lim(o.age,120),occ:str(o.occ,80),ch:Object.fromEntries(CH.map(k=>[k,lim(o.ch?.[k],99)])),ch0:Object.fromEntries(CH.map(k=>[k,lim(o.ch?.[k],99)])),kor:false,hp:lim(o.hp,99),hpM:lim(o.hpM??o.hp,99),san:lim(o.san,99),mp:lim(o.mp,99),mpM:lim(o.mpM??o.mp,99),luck:lim(o.luck,99),mov:lim(o.mov,20),db:str(o.db,8),bld:lim(o.bld,9),how:str(o.how,900),
+ skills:o.skills.slice(0,150).filter(Array.isArray).map(([n,v,z,s,t])=>({n:str(n,90),v:lim(v,99),s:lim(s??v,99),t:!!t,z:!!z})).filter(x=>x.n),story:Object.fromEntries(HI.map(([k])=>[k,str(o.story?.[k],3000)])),items:str(o.items,3000)||str(o.story?.dobytek,800),...(o.gra?{zapiski:str(o.zapiski,6000)}:{}),gra:!!o.gra,cash:Math.max(o.gra?-1e7:0,Math.min(o.gra?1e7:100000,Math.round(num(o.cash))))}}catch(e){return null}}
+/* Karta gracza w trakcie gry: bierzemy stan, umiejętności, dobytek i pieniądze. Cechy i statystyki po korektach zostają z Notesu. */
+function zKarty(old,b,c){const id=old.id,o=S.badacze.get(id),r=c-cash(id);if(arm!='gra'+id){arm='gra'+id;return toast(`${old.name} już jest w drużynie. Weźmiesz od gracza stan, umiejętności, dobytek, notatki i pieniądze${r?` (${zl(c)} zamiast ${zl(cash(id))})`:''}.`)}
+ arm='';const {hp,san,luck,skills:sk,items,zapiski,story}=b;edit('badacze',id,{hp,san,luck,skills:sk,items,zapiski,story});const k=r&&add('kasa',{b:id,s:sid(),c:r,w:'Wyrównanie z kartą gracza'});toast('Karta zaktualizowana.','Cofnij',()=>{save('badacze',id,o);if(k)save('kasa',k,null);draw()});D={};location.hash='b-'+id}
 const F={imp(){const r=read(D.im);if(!r)return toast('Nie widzę tu całego kodu karty. Skopiuj wiadomość od słowa „Badacz” do „KONIEC”.');
- const {cash:c,...b}=r;b.items0=b.items;const old=b.src&&all('badacze').find(x=>x.src==b.src);
+ const {cash:c,gra,...b}=r;b.items0=b.items;const old=b.src&&all('badacze').find(x=>x.src==b.src||x.id==b.src);if(old)delete b.src;if(old&&gra)return zKarty(old,b,c);if(old)b.src=r.src;
  /* Zanim zacznie się gra, ponowne wczytanie bierze nowe zakupy. Później zostają pieniądze i dobytek z karty. */
  const wpis=old?of('kasa',old.id):[],nowe=wpis.every(x=>x.start)&&(!old?.items||old.items===old.items0),start=i=>c&&add('kasa',{b:i,s:'',c,w:'Na start',start:true});
  if(old&&arm!='imp'+b.src){arm='imp'+b.src;return toast(old.name+' już jest w drużynie. Zastąpienie cofnie umiejętności i stan do tych od gracza. '+(nowe?'Zakupy i pieniądze na start też będą nowe. Postępy i Twoje notatki zostaną.':'Pieniądze, dobytek, postępy i Twoje notatki zostaną.'))}
@@ -191,7 +199,7 @@ const lost=()=>{$('note').textContent=live?'Brak połączenia z zapisem. Dane mo
  if(!db){live=true;$('note').textContent='Zapis jest tu niedostępny. Zmiany znikną po zamknięciu strony.';return draw()}
  const t=setTimeout(lost,10000);
  K.forEach(k=>db.collection(k).onSnapshot(q=>{if(!live&&q.metadata.fromCache)return;
-  const m=new Map(q.docs.map(x=>[x.id,x.data()]));for(const [p,d] of dirty)if(p.startsWith(k+'/')){const i=p.slice(k.length+1);d===null?m.delete(i):m.set(i,d)}
+  const m=new Map(q.docs.map(x=>[x.id,x.data()]));for(const [p,d] of dirty)if(p.startsWith(k+'/')){const i=p.slice(k.length+1);const z=czesc.get(p),r=m.get(i);if(d&&z&&r){const n={...r,...Object.fromEntries([...z].map(x=>[x,d[x]]))};if([...new Set([...Object.keys(n),...Object.keys(d)])].some(x=>JSON.stringify(n[x])!==JSON.stringify(d[x])))dirty.set(p,n);m.set(i,dirty.get(p))}else d===null?m.delete(i):m.set(i,d)}
   S[k]=m;if(!q.metadata.fromCache)fresh.add(k);
   if(fresh.size==K.length){if(!live)clearTimeout(t),$('note').textContent='';live=true;typing()?stale=true:draw()}},lost))})();
 }

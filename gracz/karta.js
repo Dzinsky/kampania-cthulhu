@@ -1,0 +1,125 @@
+/* Wirtualna karta postaci gracza. Kreator oddaje jej gotową postać, a karta żyje dalej w trakcie sesji.
+   Zapis jest zawsze w przeglądarce, a gdy jest wspólna baza (WSPOLNA), także tam. */
+window.KARTA=({$,E,zl,num,rnd,rzut,toast,CH,rysujWszystko})=>{
+const KEY='karta-v1',W=window.WSPOLNA,CK=Object.keys(CH),ZAK=[['karta','Karta'],['karta-um','Umiejętności'],['karta-rz','Rzeczy'],['karta-no','Notatki']];
+const HI=[['ulica','Początek życia w drodze'],['wiara','Ideologia'],['ktos','Ważna osoba'],['miejsce','Ważne miejsce'],['rzecz','Rzecz osobista']],ST=[['hp','Wytrzymałość'],['san','Poczytalność'],['luck','Szczęście']];
+let K={akt:'',karty:{}},premia=0,szuk='',wszystkie=false,popr=false,pewne='',wiecej=false,czeka=false,F={},stanBazy='',ost=null,trwa=false,znow=false,tz;
+const c=()=>K.karty[K.akt],uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const zapisz=()=>{try{localStorage.setItem(KEY,JSON.stringify(K));if($('note').textContent==NIE)$('note').textContent=''}catch(e){$('note').textContent=NIE}};
+const NIE='Ta przeglądarka nie zapamięta karty. Skopiuj ją w zakładce Notatki, zanim zamkniesz stronę.';
+const wczytaj=x=>{try{x=x||JSON.parse(localStorage.getItem(KEY))}catch(e){}if(x&&x.karty){K=x;if(!K.karty[K.akt])K.akt=Object.keys(K.karty)[0]||''}};
+const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)&&document.activeElement.type!='checkbox';
+const naKarcie=()=>/^karta/.test(location.hash.slice(1))||!location.hash.slice(1),odswiez=()=>{if(!naKarcie())return;typing()?czeka=true:rysujWszystko()};
+const umj=k=>(Array.isArray(k.skills)?k.skills:[]).filter(x=>x&&typeof x=='object'),kasa=x=>x.kasa.reduce((a,w)=>a+num(w.c),0);
+/* zmiana pól karty: lista „zm” czeka na wysłanie do bazy */
+function zmien(ch,x=c()){x.k={...x.k,...ch};if(x.w)x.zm={...x.zm,...ch};zapisz();pozniej()}
+const pozniej=()=>{if(W?.mozna()){clearTimeout(tz);tz=setTimeout(sync,500)}};
+
+/* ---------- wspólna baza ---------- */
+const nieMa=e=>/brak dostępu|nie ma karty/.test(e?.message||'');
+async function wyslijJedna(x){
+ if(!x.w){const k=x.k,ks=[...x.kasa];await W.dodaj(x.id,k,ks);x.w=true;x.zm=Object.fromEntries(Object.entries(x.k).filter(([p,v])=>k[p]!==v));x.kd=x.kasa.filter(w=>!ks.includes(w)).map(w=>w.id);x.ku=ks.filter(w=>!x.kasa.includes(w)).map(w=>w.id);zapisz()}
+ if(!x.klucz){x.klucz=await W.klucz(x.id)||'';zapisz()}
+ const zm=x.zm;if(Object.keys(zm).length){await W.zmien(x.id,zm);x.zm=Object.fromEntries(Object.entries(x.zm).filter(([p,v])=>zm[p]!==v))}
+ const kd=[...x.kd];if(kd.length){await W.kasa(x.id,x.kasa.filter(w=>kd.includes(w.id)));x.kd=x.kd.filter(i=>!kd.includes(i))}
+ for(const i of [...x.ku]){await W.usun(i);x.ku=x.ku.filter(j=>j!=i)}
+ zapisz()}
+/* Baza nie zna karty: albo przeglądarka straciła swoje konto i wystarczy klucz, albo Strażnik kartę usunął. */
+async function ratuj(x){if(x.klucz&&await W.przejmij(x.klucz))return wyslijJedna(x);x.brak=true;zapisz()}
+async function sync(){if(!W?.mozna())return;if(trwa){znow=true;return}trwa=true;
+ try{const otw=await W.wejdz();
+  for(const x of Object.values(K.karty))if(!x.brak)try{await wyslijJedna(x)}catch(e){if(x.w&&nieMa(e))await ratuj(x);else throw e}
+  let s=await W.stan();const zgub=Object.values(K.karty).filter(x=>x.w&&!x.brak&&!s.badacze[x.id]);if(zgub.length){for(const x of zgub)await ratuj(x);s=await W.stan()}
+  /* karty z innego telefonu albo otwarte linkiem */
+  for(const id in s.badacze)if(!K.karty[id]){K.karty[id]=pusta(id,{});K.karty[id].w=true;if(!K.akt)K.akt=id}
+  for(const id in s.badacze){const x=K.karty[id];x.brak=false;x.k={...s.badacze[id],...x.zm};x.kasa=[...Object.entries(s.kasa).filter(([i,w])=>w.b==id&&!x.ku.includes(i)&&!x.kd.includes(i)).map(([i,w])=>({id:i,c:w.c,w:w.w,at:w.at,start:w.start})),...x.kasa.filter(w=>x.kd.includes(w.id))]}
+  if(otw&&K.karty[otw]&&otwarte!=otw){otwarte=otw;K.akt=otw;if(!naKarcie())location.hash='karta'}
+  zapisz();stanBazy='';if(!sluchaj){sluchaj=true;W.nasluch(sync)}
+ }catch(e){stanBazy=e?.message=='zły link'?'Ten link nie działa. Poproś Strażnika o nowy.':'Brak połączenia ze wspólną bazą. Zmiany są na tym telefonie i wyślą się później.';clearTimeout(tz);tz=setTimeout(sync,window.BAZA?.co||15000)}
+ trwa=false;odswiez();if(znow){znow=false;pozniej()}}
+let sluchaj=false,otwarte='';
+
+/* ---------- karta z kodu i kod z karty ---------- */
+const pusta=(id,k)=>({id,k,kasa:[],rzuty:[],zm:{},kd:[],ku:[],w:false,klucz:'',brak:false});
+const str=(x,n)=>typeof x=='string'?x.slice(0,n):'',lim=(x,m)=>Math.max(-9,Math.min(m,Math.round(num(x))));
+function zKodu(t){const m=/BADACZ1:([A-Za-z0-9+/=\s]+):KONIEC/.exec(t||'');if(!m)return null;
+ try{const o=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(m[1].replace(/\s/g,'')),z=>z.charCodeAt()))),name=str(o.name,80).trim();if(!name||!Array.isArray(o.skills))return null;
+  const ch=Object.fromEntries(CK.map(k=>[k,lim(o.ch?.[k],99)])),x=pusta(str(o.id,40)||uid(),{name,player:str(o.player,80),sex:str(o.sex,30),born:str(o.born,40),bplace:str(o.bplace,60),age:lim(o.age,120),occ:str(o.occ,80),ch,ch0:{...ch},kor:false,hp:lim(o.hp,99),hpM:lim(o.hpM??o.hp,99),san:lim(o.san,99),mp:lim(o.mp,99),mpM:lim(o.mpM??o.mp,99),luck:lim(o.luck,99),mov:lim(o.mov,20),db:str(o.db,8),bld:lim(o.bld,9),how:str(o.how,900),
+   skills:o.skills.slice(0,150).filter(Array.isArray).map(([n,v,z,s,u])=>({n:str(n,90),v:lim(v,99),s:lim(s??v,99),t:!!u,z:!!z})).filter(s=>s.n),story:Object.fromEntries(HI.map(([k])=>[k,str(o.story?.[k],3000)])),items:str(o.items,3000),zapiski:str(o.zapiski,6000),stale:false});
+  const g=lim(o.cash,1e9);if(g)x.kasa=[{id:uid(),c:g,w:o.gra?'Z kopii karty':'Na start',at:Date.now(),start:!o.gra}];return x}catch(e){return null}}
+function kod(x){const k=x.k,b={id:x.id,gra:1,...Object.fromEntries(['name','player','sex','born','bplace','age','occ','ch','hp','hpM','san','mp','mpM','luck','mov','db','bld','how','story','items','zapiski'].map(p=>[p,k[p]])),skills:umj(k).map(s=>[s.n,s.v,s.z?1:0,s.s,s.t?1:0]),cash:kasa(x)};
+ return `Badacz: ${k.name} (gra: ${k.player||'?'})\nWytrzymałość ${num(k.hp)} z ${num(k.hpM)}, Poczytalność ${num(k.san)}, Szczęście ${num(k.luck)}\nPieniądze: ${zl(kasa(x))}\n\nKod karty:\nBADACZ1:${btoa(Array.from(new TextEncoder().encode(JSON.stringify(b)),z=>String.fromCharCode(z)).join(''))}:KONIEC`}
+
+/* ---------- rzuty ---------- */
+const PR=[[0,'Zwykły rzut'],[1,'Kość premiowa'],[2,'Dwie kości premiowe'],[-1,'Kość karna'],[-2,'Dwie kości karne']];
+const poziom=(r,v)=>r==1?'Krytyczny sukces':r==100||r>=96&&v<50?'Krytyczna porażka':r<=Math.floor(v/5)?'Ekstremalny sukces':r<=Math.floor(v/2)?'Trudny sukces':r<=v?'Sukces':'Porażka';
+const udany=p=>/ukces/.test(p);
+function k100(){const j=rnd(10)-1,w=Array.from({length:1+Math.abs(premia)},()=>(rnd(10)-1)*10+j||100);return[premia<0?Math.max(...w):Math.min(...w),w]}
+function rzuc(n,v,um){const [r,w]=k100(),p=premia,x=c();rzut(100,[r],()=>{premia=0;ost={n,v,r,w,p,um,l:poziom(r,v)};x.rzuty=[{n,v,r,l:ost.l,at:Date.now()},...x.rzuty].slice(0,30);zapisz();rysujWszystko();$('wynik').querySelector('.main')?.focus({preventScroll:true})})}
+function kosc(n){const r=rnd(n),x=c();rzut(n,[r],()=>{x.rzuty=[{n:'1K'+n,r,at:Date.now()},...x.rzuty].slice(0,30);zapisz();rysujWszystko();toast(`1K${n}: ${r}`)})}
+const panel=()=>{let o=$('wynik');if(!o){o=document.createElement('div');o.id='wynik';o.setAttribute('role','status');document.body.append(o)}o.hidden=!ost;if(!ost)return o.innerHTML='';const s=ost,u=s.um&&udany(s.l)&&umj(c().k).find(x=>x.n==s.um);
+ o.innerHTML=`<div class="row" style="flex-wrap:nowrap"><div><b>${E(s.n)}</b><p class="m ${udany(s.l)?'':'neg'}">${s.l}</p></div><div class="cash big">${s.r}</div></div><p class="soft">Próg ${s.v}, trudny ${Math.floor(s.v/2)}, ekstremalny ${Math.floor(s.v/5)}.${s.p?` ${PR.find(p=>p[0]==s.p)[1]}, wyniki: ${s.w.join(', ')}.`:''}</p><div class="row">${u&&!u.t&&!/^(Majętność|Mity Cthulhu)$/.test(u.n)?'<button data-kk="uzyta">Zaznacz do rozwoju</button>':'<span></span>'}<button class="main" data-kk="zamknij">Gotowe</button></div>`};
+
+/* ---------- widoki ---------- */
+const wybPr=()=>`<div class="pr"><label class="soft" for="k-pr">Następny rzut</label><select id="k-pr">${PR.map(([v,t])=>`<option value="${v}" ${v==premia?'selected':''}>${t}</option>`).join('')}</select></div>`;
+const pole=(k,t,v,x='')=>`<label>${t}<input data-ki="${k}" value="${E(v)}" ${x} autocomplete="off"></label>`,li='inputmode="numeric"';
+const V={
+karta(x){const k=x.k,ch=k.ch||{};return `${ST.map(([f,t])=>`<div class="tr"><div class="row"><label for="k-${f}">${t}${f=='hp'?` <span class="soft">z ${num(k.hpM)}</span>`:''}</label>${f=='hp'?'':`<button class="link" data-kk="stat" data-k2="${f}">Rzuć</button>`}</div><div class="tr3"><button data-kk="pm" data-k2="${f},-1" aria-label="${t}, minus 1">−</button><input id="k-${f}" data-ki="${f}" ${li} value="${num(k[f])}"><button data-kk="pm" data-k2="${f},1" aria-label="${t}, plus 1">+</button></div></div>`).join('')}
+ <section><h2>Cechy</h2>${popr?`<div class="chs">${CK.map(z=>pole('ch.'+z,z,num(ch[z]),li)).join('')}</div><div class="chs">${pole('hpM','Maks. Wytrz.',num(k.hpM),li)}${pole('mov','Ruch',num(k.mov),li)}${pole('db','Mod. obr.',k.db)}${pole('bld','Krzepa',num(k.bld),li)}</div>`
+ :`${wybPr()}<div class="ce2">${CK.map(z=>`<button data-kk="cecha" data-k2="${z}"><span>${CH[z]}</span><b>${num(ch[z])}</b><small>${Math.floor(num(ch[z])/2)} / ${Math.floor(num(ch[z])/5)}</small></button>`).join('')}</div><p>Ruch <b>${num(k.mov)}</b>, modyfikator obrażeń <b>${E(k.db||'0')}</b>, Krzepa <b>${num(k.bld)}</b></p>`}</section>
+ <section><h2>Inne kości</h2><div class="kosci">${[3,4,6,8,10,20].map(n=>`<button data-kk="kosc" data-k2="${n}">1K${n}</button>`).join('')}</div></section>
+ <section><h2>Ostatnie rzuty</h2><ul>${x.rzuty.slice(0,wiecej?30:5).map(r=>`<li><span>${E(r.n)}${r.l?`<small>${E(r.l)}, próg ${num(r.v)}</small>`:''}</span><b>${num(r.r)}</b></li>`).join('')||'<li class="soft">Dotknij cechy albo umiejętności, żeby rzucić k100.</li>'}</ul>${x.rzuty.length>5?`<button class="link" data-kk="wiecej">${wiecej?'Pokaż mniej':'Pokaż więcej'}</button>`:''}</section>`},
+'karta-um':x=>`${popr?'':wybPr()}<input id="k-szuk" value="${E(szuk)}" placeholder="Szukaj umiejętności" aria-label="Szukaj umiejętności"><p class="soft" style="margin-top:8px">${popr?'Popraw wartości albo dopisz umiejętność.':'Dotknij umiejętności, żeby rzucić. Zaznaczone czekają na rozwój po sesji.'}</p><ul id="k-um">${lista(x)}</ul>${popr?`<form class="pay" data-kf="um" style="grid-template-columns:1fr 70px auto"><input name="n" maxlength="90" placeholder="Umiejętność" aria-label="Umiejętność"><input name="v" ${li} placeholder="%" aria-label="Wartość"><button>Dodaj</button></form>`:`<button class="link" data-kk="wszystkie">${wszystkie?'Pokaż tylko rozwinięte':'Pokaż wszystkie umiejętności'}</button>`}`,
+'karta-rz'(x){const l=[...x.kasa].sort((a,z)=>num(z.at)-num(a.at)),g=kasa(x),r=rzeczy(x);return `<div class="cash big ${g<0?'neg':''}">${zl(g)}</div>
+ <form class="pay" data-kf="kasa"><input data-kd="kw" value="${E(F.kw)}" inputmode="decimal" placeholder="Kwota" aria-label="Kwota"><input data-kd="co" value="${E(F.co)}" maxlength="120" placeholder="Za co?" aria-label="Za co?"><div class="two"><button type="button" data-kk="plac" data-k2="-1">Wydaję</button><button type="button" class="main" data-kk="plac" data-k2="1">Dostaję</button></div></form>
+ <ul>${l.slice(0,wiecej?999:4).map(w=>`<li><span>${E(w.w||'Bez opisu')}</span><b class="${w.c<0?'neg':''}">${w.c>0?'+':''}${zl(num(w.c))}</b></li>`).join('')||'<li class="soft">Brak wpisów.</li>'}</ul>${l.length>4?`<button class="link" data-kk="wiecej">${wiecej?'Pokaż ostatnie':`Pokaż wszystkie (${l.length})`}</button>`:''}
+ <section><h2>Ekwipunek</h2><ul>${r.map((t,i)=>`<li><span>${E(t)}</span><button class="x" data-kk="oddaj" data-k2="${i}" aria-label="${E(t)}, usuń">✕</button></li>`).join('')||'<li class="soft">Nic przy sobie.</li>'}</ul><form class="pay" data-kf="rzecz" style="grid-template-columns:1fr auto"><input data-kd="rz" value="${E(F.rz)}" maxlength="200" placeholder="Nowa rzecz" aria-label="Nowa rzecz"><button>Dodaj</button></form></section>`},
+'karta-no'(x){const k=x.k,s=k.story||{},inne=Object.values(K.karty),baza=W?.mozna();return `<label>Notatki z gry<textarea data-ki="zapiski" maxlength="6000" style="min-height:220px" placeholder="Tropy, imiona, długi…">${E(k.zapiski)}</textarea></label>
+ <section><h2>Historia</h2>${HI.map(([p,t])=>`<details><summary>${t}</summary><textarea data-ki="story.${p}" maxlength="3000" aria-label="${t}" style="margin-bottom:14px">${E(s[p])}</textarea></details>`).join('')}</section>
+ <section><h2>Karta</h2>${popr?`<div class="f" style="margin-bottom:12px">${pole('name','Imię i nazwisko',k.name,'maxlength="80"')}${pole('player','Kto nim gra',k.player,'maxlength="80"')}</div>`:''}<button data-kk="popr" class="szer ${popr?'main':''}">${popr?'Zakończ poprawianie':'Popraw kartę'}</button><p class="soft" style="margin:6px 0 16px">Do cech, umiejętności i danych, na przykład po korekcie wieku od Strażnika.</p>
+ ${x.brak?'<p class="neg">Strażnik usunął tę kartę ze wspólnej bazy. Została tylko na tym telefonie.</p>':baza?`<p>${stanBazy?E(stanBazy):'Karta jest we wspólnej bazie i Strażnik widzi zmiany.'}</p>${x.klucz?'<button data-kk="link" class="szer" style="margin-top:10px">Kopiuj link do karty</button><p class="soft" style="margin:6px 0 16px">Otworzysz nim kartę na innym telefonie. Nie wysyłaj go nikomu, kto nie ma jej zmieniać.</p>':''}`
+ :'<p>Karta jest zapisana tylko w tej przeglądarce. Strażnik zobaczy zmiany, gdy mu ją wyślesz. Ten sam tekst jest kopią zapasową.</p>'}
+ <button data-kk="kopiuj" class="szer" style="margin-top:10px">Kopiuj kartę${baza?' jako tekst':''}</button><textarea id="k-kod" readonly hidden aria-label="Karta jako tekst"></textarea></section>
+ <section><h2>Inne postacie</h2>${inne.length>1?`<ul>${inne.filter(y=>y!=x).map(y=>`<li><span>${E(y.k.name||'Bez imienia')}</span><button data-kk="akt" data-k2="${E(y.id)}">Otwórz</button></li>`).join('')}</ul>`:''}<button data-kk="nowa" class="szer">Stwórz nową postać</button>
+ <details style="margin-top:12px"><summary>Wczytaj kartę z tekstu</summary><form data-kf="kod" class="f" style="padding-bottom:14px"><textarea data-kd="kod" aria-label="Skopiowana karta" placeholder="Badacz: … BADACZ1:…">${E(F.kod)}</textarea><button>${pewne=='kod'?'Na pewno zastąpić tę kartę?':'Wczytaj'}</button></form></details>
+ ${baza&&!x.brak?'':`<button class="link neg" data-kk="usun">${pewne=='usun'?'Na pewno usunąć tę kartę?':'Usuń tę kartę'}</button>`}<p><button class="link" data-a="wstep">Przeczytaj wstęp</button></p></section>`}};
+const rzeczy=x=>String(x.k.items||'').split('\n').map(t=>t.trim()).filter(Boolean);
+const lista=x=>{const q=szuk.trim().toLowerCase(),l=umj(x.k).map((s,i)=>[s,i]).filter(([s])=>q?String(s.n).toLowerCase().includes(q):popr||wszystkie||s.z!==false||s.t||num(s.v)>num(s.s)).sort((a,z)=>String(a[0].n).localeCompare(z[0].n,'pl'));
+ return l.map(([s,i])=>popr?`<li><span>${E(s.n)}</span><input data-ki="um.${i}" ${li} value="${num(s.v)}" aria-label="${E(s.n)}" style="width:74px;text-align:center"><button class="x" data-kk="usunUm" data-k2="${i}" aria-label="${E(s.n)}, usuń">✕</button></li>`
+ :`<li><input type="checkbox" class="zn" data-kt="${i}" ${s.t?'checked':''} ${/^(Majętność|Mity Cthulhu)$/.test(s.n)?'disabled':''} aria-label="${E(s.n)}, do rozwoju"><button class="um" data-kk="um" data-k2="${i}"><span>${E(s.n)}<small>${Math.floor(num(s.v)/2)} / ${Math.floor(num(s.v)/5)}</small></span><b>${num(s.v)}</b></button></li>`).join('')||'<li class="soft">Nie ma takiej umiejętności na karcie.</li>'};
+function rysuj(r){czeka=false;if(!V[r])r='karta';const x=c(),k=x.k;$('ttl').textContent=k.name||'Badacz';$('krok').textContent=[k.occ,num(k.age)?`${num(k.age)} lat`:''].filter(Boolean).join(', ');
+ $('v').innerHTML=(stanBazy&&r!='karta-no'?`<p class="soft" style="margin-bottom:10px">${E(stanBazy)}</p>`:'')+V[r](x);$('nv').innerHTML=ZAK.map(([h,t])=>`<a href="#${h}" ${h==r?'aria-current="page"':''}>${t}</a>`).join('');panel()}
+
+/* ---------- działania ---------- */
+const kopiuj=(t,ok,pole)=>{const bad=()=>{if(pole){pole.hidden=false;pole.value=t;pole.focus();pole.select();toast('Zaznaczyłem tekst. Skopiuj go z menu telefonu.')}else toast(t)};try{navigator.clipboard.writeText(t).then(()=>toast(ok),bad)}catch(e){bad()}};
+const kwota=s=>{s=String(s||'').trim().replace(/\s/g,'').replace(',','.');return /^\d{1,7}(\.\d{1,2})?$/.test(s)?Math.round(s*100):0};
+const gr=(f,v)=>Math.max(0,Math.min(f=='hp'?num(c().k.hpM)||99:99,v));
+const A={
+ pm(v){const [f,n]=v.split(',');zmien({[f]:gr(f,num(c().k[f])+ +n)})},
+ stat:f=>rzuc(ST.find(s=>s[0]==f)[1],num(c().k[f])),cecha:z=>rzuc(CH[z],num(c().k.ch?.[z])),um(i){const s=umj(c().k)[i];rzuc(s.n,num(s.v),s.n)},kosc:n=>kosc(+n),
+ zamknij(){ost=null},uzyta(){const n=ost.um;zmien({skills:umj(c().k).map(s=>s.n==n?{...s,t:true}:s)});ost=null;toast('Zaznaczone do rozwoju: '+n)},
+ wiecej(){wiecej=!wiecej},wszystkie(){wszystkie=!wszystkie},popr(){popr=!popr;if(popr)toast('Teraz cechy i umiejętności na karcie możesz poprawić.')},
+ plac(z){const g=kwota(F.kw);if(!g)return toast('Wpisz kwotę, np. 1,50.');const x=c(),w={id:uid(),c:g*z,w:(F.co||'').trim(),at:Date.now()};x.kasa=[...x.kasa,w];if(x.w)x.kd=[...x.kd,w.id];F.kw=F.co='';zapisz();pozniej();
+  toast(`${z<0?'Wydane':'Dostane'}: ${zl(g)}`,'Cofnij',()=>{x.kasa=x.kasa.filter(y=>y.id!=w.id);if(x.w){/* wpis mógł już trafić do bazy, więc usuwamy go i tam */x.kd=x.kd.filter(i=>i!=w.id);x.ku=[...x.ku,w.id]}zapisz();pozniej();rysujWszystko()})},
+ oddaj(i){const o=c().k.items,l=rzeczy(c()),t=l[i],x=c();zmien({items:l.filter((_,j)=>j!=i).join('\n')});toast('Usunięte: '+t,'Cofnij',()=>{zmien({items:[...rzeczy(x),t].join('\n')},x);rysujWszystko()})},
+ usunUm(i){const x=c(),l=umj(x.k),s=l[i];zmien({skills:l.filter((_,j)=>j!=i)});toast('Usunięte: '+s.n,'Cofnij',()=>{zmien({skills:[...umj(x.k),s]},x);rysujWszystko()})},
+ link(){kopiuj(W.link(c().klucz),'Link skopiowany.')},kopiuj(){kopiuj(kod(c()),'Karta skopiowana.',$('k-kod'));return false},
+ akt(i){K.akt=i;zapisz();location.hash='karta'},nowa(){location.hash='plec'},
+ usun(){if(pewne!='usun'){pewne='usun';return}pewne='';const o=K,{[K.akt]:_,...r}=K.karty;K={akt:Object.keys(r)[0]||'',karty:r};zapisz();location.hash=K.akt?'karta':'plec';toast('Karta usunięta.','Cofnij',()=>{K=o;zapisz();location.hash='karta';rysujWszystko()})}};
+const FO={kasa(){toast('Wybierz: wydaję czy dostaję.')},rzecz(){const t=(F.rz||'').trim();if(!t)return;zmien({items:[...rzeczy(c()),t].join('\n')});F.rz=''},
+ um(f){const n=f.elements.n.value.trim(),v=parseInt(f.elements.v.value);if(!n||!(v>=0&&v<=99))return toast('Podaj nazwę i wartość od 0 do 99.');zmien({skills:[...umj(c().k),{n,v,s:v,t:false,z:true}]})},
+ kod(){const x=zKodu(F.kod);if(!x)return toast('Nie widzę tu całej karty. Skopiuj tekst od słowa „Badacz” do „KONIEC”.');if(K.karty[x.id]&&!K.karty[x.id].brak){if(K.karty[x.id].w)return toast('Ta karta już tu jest, w najnowszej wersji.');if(pewne!='kod'){pewne='kod';return}}pewne='';if(K.karty[x.id]?.brak)x.id=uid();wez(x);F={};location.hash='karta'}};
+const wez=x=>{K.karty={...K.karty,[x.id]:x};K.akt=x.id;zapisz();pozniej()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-kk]');if(!b||!$('dice').hidden)return;const a=b.dataset.kk;if(a!='usun')pewne='';if(!['uzyta','zamknij'].includes(a))ost=null;if(A[a](b.dataset.k2)!==false)rysujWszystko()});
+document.addEventListener('submit',e=>{const f=e.target.dataset.kf;if(!f)return;e.preventDefault();FO[f](e.target);document.activeElement?.blur();rysujWszystko()});
+document.addEventListener('input',e=>{const t=e.target,s=t.dataset;if(t.id=='k-szuk'){szuk=t.value;$('k-um').innerHTML=lista(c());return}if(s.kd){F[s.kd]=t.value;return}if(!s.ki)return;
+ const [p,q]=s.ki.split('.'),k=c().k,n=parseInt(t.value),l=n>=0&&n<=99;
+ if(p=='story')zmien({story:{...k.story,[q]:t.value}});else if(p=='ch')l&&zmien({ch:{...k.ch,[q]:n}});else if(p=='um')l&&zmien({skills:umj(k).map((x,i)=>i==q?{...x,v:n}:x)});
+ else if(/^(zapiski|name|player)$/.test(p))zmien({[p]:t.value});else if(p=='db')zmien({db:t.value.trim().slice(0,8)});else if(p=='bld'){const b=parseInt(t.value.replace('−','-'));if(b>=-9&&b<=9)zmien({bld:b})}
+ else if(l){const v=ST.some(x=>x[0]==p)?gr(p,n):n;if(v!=n)t.value=v;zmien({[p]:v})}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='k-pr')premia=+t.value;else if(t.dataset.kt)zmien({skills:umj(c().k).map((x,i)=>i==t.dataset.kt?{...x,t:t.checked}:x)})});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(czeka&&!typing()&&naKarcie())rysujWszystko()},250));
+addEventListener('storage',e=>{if(e.key==KEY){wczytaj();if(!c())location.hash='plec';odswiez()}});
+addEventListener('hashchange',()=>{ost=null;pewne='';wiecej=false;szuk='';panel()});
+return{jest:()=>!!c(),rysuj,schowaj(){ost=null;panel()},start(x){wczytaj(x);if(W?.mozna())sync()},migawka:()=>K,/* gotowa postać z kreatora staje się kartą */
+ zacznij(t){const x=zKodu(t);if(!x)return false;x.k.how='';wez(x);if(W?.mozna()){clearTimeout(tz);sync()}return true},baza:()=>!!W?.mozna()}};

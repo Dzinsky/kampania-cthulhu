@@ -1,5 +1,7 @@
--- Uruchom raz, po pierwszym zalogowaniu Strażnika do aplikacji.
--- W miejsce ADRES wpisz e-mail Strażnika. Nie zapisuj go w repozytorium.
+-- Uruchom raz, gdy w Authentication > Users jest już konto Strażnika, a gracze jeszcze nie weszli.
+-- Kampanię dostaje jedyne konto założone z e-mailem. Gdy jest ich zero albo kilka, skrypt niczego nie robi.
 insert into public.kampanie (nazwa, straznik, kod)
-select 'Kampania', id, encode(extensions.gen_random_bytes(8), 'hex') from auth.users where email = 'ADRES'
-returning id, kod;
+select 'Kampania', (array_agg(id))[1], replace(gen_random_uuid()::text, '-', '')
+from auth.users where email is not null and email <> ''
+having count(*) = 1 and not exists (select 1 from public.kampanie);
+select count(*) as kampanie from public.kampanie;
