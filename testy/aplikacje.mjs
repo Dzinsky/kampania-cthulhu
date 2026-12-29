@@ -52,6 +52,9 @@ await g.evaluate(()=>location.hash='hobby');for(const [r,w,x] of [['Sztuka/Rzemi
 await g.fill('[data-p=oi][data-k="Język obcy (walijski)"]','20');assert.equal(await g.locator('.sk',{hasText:'walijski'}).locator('b').textContent(),'21');await g.waitForTimeout(300);await zdj('jezyki');
 {const t=await g.evaluate(()=>out());assert.match(t,/Język obcy \(walijski\) 21/);const k=JSON.parse(Buffer.from(t.match(/BADACZ1:(.+):KONIEC/)[1],'base64')).skills.map(x=>x[0]);assert.ok(k.includes('Język obcy (walijski)')&&!k.includes('Język obcy (łacina)'))}
 
+assert.deepEqual(await g.$$eval('[data-a=dod]',x=>x.map(e=>e.dataset.k)),['Język obcy','Nauka','Sztuka/Rzemiosło']);
+await g.evaluate(()=>{const o=JSON.parse(localStorage.getItem('badacz-v2'));o.oi={'Sztuka przetrwania (miasto)':15};o.ex=['Sztuka przetrwania (miasto)','Pilotowanie (łódź)'];localStorage.setItem('badacz-v2',JSON.stringify(o))});await g.reload();
+assert.deepEqual(await g.locator('.sk',{hasText:/Pilotowanie|przetrwania/}).locator('b').allTextContents(),['1','25']);await g.locator('.sk',{hasText:'przetrwania'}).scrollIntoViewIfNeeded();await zdj('plus');
 await g.evaluate(c=>{localStorage.setItem('badacz-v2',c);location.hash='umiejetnosci'},c0);await g.reload()}
 const daj=async()=>{for(const k of await g.$$eval('[data-p]',a=>a.slice(0,8).map(x=>x.dataset.k)))await g.fill(`[data-p][data-k="${k}"]`,'35')};
 await daj();assert.match(await g.textContent('#pool'),/Zostało 0 z 240/);await zdj('umiej');await dalej();await daj();assert.match(await g.textContent('#pool'),/Zostało 0 z 100/);await dalej();
