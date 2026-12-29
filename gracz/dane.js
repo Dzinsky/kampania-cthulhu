@@ -47,7 +47,7 @@ window.DANE = {
       ] },
       { tytul: 'Codzienne życie hobo', tekst: [
         ['Praca', 'Kto chce zarobić, wstaje przed świtem. W dokach, na budowie i na zapleczu restauracji biorą na dzień albo na kilka godzin. Są też biura pośrednictwa, ale każą płacić za samą nadzieję. Kiedy roboty nie ma, jest dzień wolny. Bogaci czekają na taki cały rok.'],
-        ['Jedzenie', 'Kawa z bułką kosztuje 5 centów, a talerz gulaszu w taniej jadłodajni 15. W misji nakarmią za darmo, tylko najpierw trzeba wysłuchać kazania. Niektórzy znają już wszystkie na pamięć.'],
+        ['Jedzenie', 'Kawa z bułką kosztuje 5 centów, a talerz gulaszu w taniej jadłodajni 20. W misji nakarmią za darmo, tylko najpierw trzeba wysłuchać kazania. Niektórzy znają już wszystkie na pamięć.'],
         ['Obozowisko', 'Hobo mówią na nie „dżungla”. Leży zwykle za miastem, blisko torów, wody i drewna. Do wspólnego kotła każdy coś dorzuca: cebulę, ziemniaka, kawałek mięsa niewiadomego pochodzenia. Kto nic nie ma, zbiera drewno. Garnki myje się po sobie, śpiących się nie okrada, a o przeszłość nie pyta.'],
         ['Pociągi', 'Większość towarowych kończy bieg po drugiej stronie rzeki Hudson, w New Jersey. Na Manhattan wjeżdżają te z zachodniej strony wyspy. Suną środkiem ulicy, a przed lokomotywą jedzie konny z chorągiewką. Wsiadanie w biegu to sztuka, na której co roku ktoś traci nogę albo życie. Opowiada się o tym jako o cudzej nieuwadze.'],
         ['Nocleg', 'Latem wystarczy dach albo park. Podłoga w noclegowni kosztuje 10 centów, a łóżko i skrzynia na własną kłódkę 20. Kto zapłaci za tydzień z góry, da dolara. Boks z siatką zamiast sufitu to 25 centów, a własny pokoik w hotelu Millsa 40. Miejski dom noclegowy jest darmowy, ale najwyżej trzy noce w miesiącu. Buty dobrze jest mieć pod głową.'],
@@ -176,8 +176,8 @@ window.DANE = {
      Lista odmian (np. jezyki): gracz wybiera z niej albo wpisuje własną, a rzecz nazywa się wtedy „Słownik: łacina”. Ta sama nazwa w dwóch działach to jedna rzecz. */
   sklep: {
     budzet: 1000,
-    /* Koszty życia do wglądu dla gracza. `dzien` to zwykły dzień: łóżko za 0,20 $ i około 0,40 $ na jedzenie. */
-    zycie: { dzien: 60, lista: [['Podłoga w noclegowni', '0,10 $'], ['Łóżko i skrzynia na własną kłódkę', '0,20 $'], ['To samo, tydzień z góry', '1,00 $'], ['Boks z siatką zamiast sufitu', '0,25 $'], ['Własny pokoik w hotelu Millsa', '0,40 $'], ['Zwykły tani hotel', '0,75 $'], ['Kawa z bułką', '0,05 $'], ['Obiad', '0,10–0,20 $'], ['Przejazd metrem', '0,05 $']] },
+    /* Koszty życia do wglądu dla gracza. `dzien` to najtańszy i wygodny dzień, z nich liczy się, na ile wystarczy reszta. */
+    zycie: { dzien: [50, 100], lista: [['Podłoga w noclegowni', '0,10 $'], ['Łóżko i skrzynia na własną kłódkę', '0,20 $'], ['To samo, tydzień z góry', '1,00 $'], ['Boks z siatką zamiast sufitu', '0,25 $'], ['Własny pokoik w hotelu Millsa', '0,40 $'], ['Zwykły tani hotel', '0,75 $'], ['Kawa z bułką', '0,05 $'], ['Obiad', '0,15–0,25 $'], ['Przejazd metrem', '0,05 $']] },
     darmo: ['Znoszone ubrania, 2 komplety', 'Znoszone buty', 'Mydło', 'Szczoteczka do zębów', 'Blaszany kubek i łyżka', 'Worek na plecy'],
     jezyki: ['łacina', 'niemiecki', 'francuski', 'hiszpański', 'włoski', 'polski', 'rosyjski', 'jidysz', 'grecki', 'chiński', 'arabski'],
     dzialy: [
