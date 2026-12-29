@@ -389,14 +389,14 @@ window.DANE = {
       ['Bagaż', [['Płócienna torba na ramię', 100], ['Plecak', 200]]],
       ['Ubrania (używane)', [['Rękawice robocze', 25], ['Wełniany kaszkiet', 40], ['Płaszcz przeciwdeszczowy', 200], ['Skórzane buty robocze', 250], ['Ciepły płaszcz', 500]]],
       ['Kosmetyki', [['Igła z nićmi', 10], ['Talk', 19], ['Lusterko kieszonkowe', 25], ['Nożyczki', 40], ['Brzytwa', 65], ['Peruka i sztuczne wąsy', 75], ['Koloryzator do włosów', 79], ['Zestaw do makijażu', 498]]],
-      ['Jedzenie', [['Cukierki', 5], ['Tabliczka czekolady', 5], ['Sól', 5], ['Butelka Coca-Coli', 5], ['Puszka pomidorów', 10], ['Bochenek chleba', 10], ['Puszka fasoli', 10], ['Puszka sardynek', 10], ['Kiełbasa 450 g', 19], ['Kawa mielona 450 g', 40], ['Butelka bimbru', 100]]],
+      ['Jedzenie', [['Cukierki', 5], ['Tabliczka czekolady', 5], ['Sól', 5], ['Butelka Coca-Coli', 5], ['Puszka pomidorów', 10], ['Bochenek chleba', 10], ['Puszka fasoli', 10], ['Puszka sardynek', 10], ['Kiełbasa 450 g', 19], ['Kawa mielona 450 g', 40], ['Butelka bimbru', 100, 'kontrabanda']]],
       ['Środki medyczne', [['Sól gorzka 500 g', 9], ['Aspiryna 12 tabletek', 10], ['Igła z nićmi', 10], ['Jodyna', 15], ['Spirytus 2 l', 20], ['Leki na niestrawność', 25], ['Ziołowy środek przeczyszczający', 25], ['Plaster samoprzylepny', 29], ['Bandaż z gazy 5 m', 69], ['Termometr lekarski', 69], ['Stabilizator kostki, para', 98], ['Zestaw skalpeli', 139], ['Drewniane kule', 159]]],
       ['Ekwipunek podróżny', [['Nafta 1 l', 10], ['Żyłka i haczyki', 15], ['Mapa miasta', 25], ['Konopny sznurek', 27], ['Flara jednorazowa', 27], ['Zapałki sztormowe', 48], ['Zapalniczka benzynowa', 50], ['Baterie', 60], ['Świece, tuzin', 62], ['Termos', 89], ['Siekierka', 98], ['Latarka kieszonkowa', 100], ['Zwykły koc', 100], ['Scyzoryk', 120], ['Latarka', 135], ['Lampa naftowa', 139], ['Płachta brezentu 2×2 m', 150], ['Menażka 1 l', 169], ['Nóż myśliwski', 235], ['Wnyki', 248], ['Stara wędka', 250], ['Kompas z wieczkiem', 285], ['Luneta', 345]]],
       ['Narzędzia', [['Kreda', 5], ['Gwoździe, garść', 5], ['Lekki łańcuch 30 cm', 10], ['Miarka krawiecka', 10], ['Śrubokręt', 25], ['Młotek', 50], ['Moździerz z tłuczkiem', 75], ['Kłódka', 95], ['Łopata', 95], ['Stara lina 5 m', 100], ['Stary nóż kuchenny', 100], ['Wytrychy domowej roboty', 150], ['Piła ręczna', 165], ['Gumowe rękawice', 198], ['Łom', 225]]],
       ['Rozmaitości', [['Zwykły ołówek', 5], ['Słoik z zakrętką', 5], ['Paczka papierosów', 10], ['Smakołyki dla psa', 10], ['Trutka na szczury', 15], ['Notatnik', 20], ['Szkicownik', 25], ['Świąteczne kartki na sprzedaż, plik', 25], ['Gwizdek policyjny', 30], ['Farby akwarelowe z pędzlami', 75], ['Fałszywa odznaka', 100], ['Lupa kieszonkowa', 168], ['Parasol', 179], ['Pióro wieczne', 180], ['Aparat Brownie (bez filmu)', 229], ['Film do aparatu (24 klatki)', 38, 'bez zestawu do wywoływania zdjęcia trzeba oddać do fotografa'], ['Zestaw do wywoływania zdjęć', 495, 'potrzebne ciemne miejsce i woda'], ['Kajdanki', 335]]],
       ['Książki', [['Baśnie dla dzieci', 60], ['Książka kucharska dla ubogich', 75], ['Poradnik wędkarza', 90], ['Biblia, używana', 90], ['Atlas grzybów', 120], ['Atlas ptaków', 120], ['Słownik', 120, '', 'jezyki'], ['Zielnik', 150], ['Podręcznik skauta', 150]]],
       ['Sporty i gry', [['Kości do gry', 10], ['Harmonijka ustna', 50], ['Piłka bejsbolowa', 55], ['Karty do gry', 59], ['Domino', 59], ['Kij bejsbolowy', 130], ['Szachy', 139], ['Ukulele z futerałem', 275]]],
-      ['Broń', [['Proca', 15], ['Kastet', 100], ['Siekiera 2 kg', 195], ['Bagnet', 375], ['Stary derringer .25 z 5 nabojami', 750, 'broń palna krótka, 1K6, zasięg 3 m, 1 strzał na rundę, pojemność 1, zawodność 95'], ['Amunicja .25, 100 sztuk', 150]]],
+      ['Broń', [['Proca', 15], ['Kastet', 100, 'kontrabanda'], ['Siekiera 2 kg', 195], ['Bagnet', 375], ['Stary derringer .25 z 5 nabojami', 750, 'kontrabanda, broń palna krótka, 1K6, zasięg 3 m, 1 strzał na rundę, pojemność 1, zawodność 95'], ['Amunicja .25, 100 sztuk', 150]]],
     ],
   },
 
@@ -546,7 +546,7 @@ window.DANE.popraw = tekst => {
     if (/^\[.+\]$/.test(t)) { w.push(t); od = w.length; continue; }
     const [, ile, x] = /^(?:(\d{1,4})\s*[×x]\s+)?(.+)$/i.exec(t), n = +ile || 1, p = /^((?:Amunicja|Loftki).*),\s*(\d+) sztuk$/i.exec(x);
     if (p) dodaj(n * p[2], p[1]);
-    else if (/^Stary derringer \.25 z 5 nabojami$/i.test(x)) { w.push((n > 1 ? n + ' × ' : '') + 'Stary derringer .25'); dodaj(n * 5, 'Amunicja .25'); }
+    else if (/^Stary derringer \.25 z 5 nabojami(?: \(.*\))?$/i.test(x)) { w.push((n > 1 ? n + ' × ' : '') + 'Stary derringer .25'); dodaj(n * 5, 'Amunicja .25'); }
     else if (/^(Amunicja|Loftki)/i.test(x)) dodaj(n, x);
     else w.push(t);
   }
