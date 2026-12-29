@@ -1,1 +1,1 @@
-{"name":"kampania-cthulhu","private":true,"type":"module","scripts":{"test":"node testy/reguly.mjs && node testy/aplikacje.mjs && node testy/wspolna.mjs"},"devDependencies":{"@electric-sql/pglite":"0.6.4","playwright":"1.63.0"}}
+{"name":"kampania-cthulhu","private":true,"type":"module","scripts":{"test":"node testy/reguly.mjs && node testy/aplikacje.mjs && node testy/wspolna.mjs && node testy/mistrz.mjs"},"devDependencies":{"@electric-sql/pglite":"0.6.4","playwright":"1.63.0"}}

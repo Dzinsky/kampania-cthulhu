@@ -44,6 +44,13 @@ ok('obcy: pusto',(s=>!Object.keys(s.badacze).length&&!Object.keys(s.gracze).leng
 await f(straznik,'usun',K,'badacze','a');{const s=await f(straznik,'stan',K);ok('postać znika z kasą i notatką',!('a' in s.badacze)&&!Object.keys(s.kasa).length&&!('badacz/a' in s.notatki));ok('gracz widzi brak',!Object.keys((await f(G,'karty',ta,'')).karty).length)}
 for(let i=0;i<20;i++)await f(G,'dodaj',ta,'m'+i,{name:'x'},P);await nie('limit postaci',G,'dodaj',ta,'mm',{name:'x'},P);
 await pg.query(`insert into kampania.gracze(kampania,login,pin) select $1,'g'||i,'x' from generate_series(1,49) i`,[K]);await blad('limit graczy','pelno','zaloz',KOD,'Nowy','1234',z('f'));
+/* zbiory Strażnika: NPC, potwory, ceny, walki */
+await f(straznik,'zbior_zapisz',K,'npc','n1',{n:'TAJNY'});await f(straznik,'zbior_zapisz',K,'npc','n1',{n:'TAJNY2'});await f(straznik,'zbior_zapisz',K,'potwory','n1',{n:'P'});
+ok('zbiory: zapis i odczyt',JSON.stringify(await f(straznik,'zbiory',K))===JSON.stringify({npc:{n1:{n:'TAJNY2'}},potwory:{n1:{n:'P'}}}));
+for(const u of [G,obcy]){await odm('odczyt zbiorów',u,'select * from kampania.zbiory');await odm('usuwanie zbiorów',u,'delete from kampania.zbiory');await odm('wstawienie do zbiorów',u,`insert into kampania.zbiory values($1,'npc','z','{}')`,[K]);await nie('zapis zbioru',u,'zbior_zapisz',K,'npc','n1',{n:'zły'})}
+await nie('gracz czyta zbiory',G,'zbiory',K);await nie('gracz usuwa zbiór',G,'zbior_usun',K,'npc','n1');ok('obcy: puste zbiory',JSON.stringify(await f(obcy,'zbiory',K))==='{}');await f(obcy,'zbior_usun',K,'npc','n1');
+ok('zbiory nietknięte',(await f(straznik,'zbiory',K)).npc.n1.n==='TAJNY2');await nie('zły rodzaj',straznik,'zbior_zapisz',K,'X-1','a',{});await nie('zbiór nie obiekt',straznik,'zbior_zapisz',K,'npc','a','[1]');
+await f(straznik,'zbior_usun',K,'npc','n1');ok('usunięty wpis',!('npc' in await f(straznik,'zbiory',K)));
 /* aplikacja obok */
 ok('Kawa bez zmian po 01',await odcisk(pg)===przed);ok('gracz nie widzi records',await jako(G,'select * from public.records').then(r=>!r.rows.length));await odm('gracz nie pisze do records',G,`insert into public.records(user_id,data) values($1,'{}')`,[obcy]);
 ok('Kawa działa',(await jako(obcy,`update public.records set data='{"kawa":2}'`)).affectedRows===1);

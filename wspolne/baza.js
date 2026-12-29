@@ -53,27 +53,30 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       },
     };
   } else {
-    const R = ['badacze', 'kasa', 'postepy', 'sesje'], NOT = { badacze: ['badacz', 'notes'], sesje: ['sesja', 'note'] };
+    /* Z to zbiory Strażnika z jednej tabeli `zbiory`, czytane i zapisywane całymi wpisami. */
+    const Z = window.MODULY?.zbiory || [], R = ['badacze', 'kasa', 'postepy', 'sesje', ...Z], NOT = { badacze: ['badacz', 'notes'], sesje: ['sesja', 'note'] };
     let k = null, dane = null, kolej = Promise.resolve();
     const subs = [];
     /* Odczyty i zapisy idą po kolei, więc odczyt nigdy nie cofnie wcześniejszego zapisu. */
     const wKolejce = fn => { const p = kolej.then(fn); kolej = p.catch(() => {}); return p; };
     const wyslij = () => subs.forEach(s => s.next({ metadata: { fromCache: false }, docs: Object.entries(dane[s.r]).map(([id, d]) => ({ id, data: () => d })) }));
     const odswiez = () => wKolejce(async () => {
-      const s = await rpc('kampania_stan', { p_kampania: k.id });
+      const [s, z] = await Promise.all([rpc('kampania_stan', { p_kampania: k.id }), rpc('kampania_zbiory', { p_kampania: k.id })]);
+      for (const r of Z) s[r] = z[r] || {};
       for (const r in NOT) for (const i in s[r]) s[r][i][NOT[r][1]] = s.notatki[NOT[r][0] + '/' + i] || '';
       dane = s; wyslij();
     }).catch(e => subs.forEach(s => s.error?.(e)));
     const db = {
       doc: p => { const [r, id] = p.split('/'); return {
         set: d => wKolejce(async () => {
+          if (Z.includes(r)) { await rpc('kampania_zbior_zapisz', { p_kampania: k.id, p_rodzaj: r, p_id: id, d }); dane[r][id] = d; return; }
           const o = dane[r][id];
           /* Z karty wysyłamy tylko to, co się zmieniło: resztę mógł w tym czasie zmienić gracz. */
           const w = r === 'badacze' && o ? Object.fromEntries(Object.entries(d).filter(([x, v]) => JSON.stringify(v) !== JSON.stringify(o[x]))) : d;
           if (Object.keys(w).length) await rpc('kampania_zapisz', { p_kampania: k.id, p_rodzaj: r, p_id: id, d: w });
           dane[r][id] = d;
         }),
-        delete: () => wKolejce(async () => { await rpc('kampania_usun', { p_kampania: k.id, p_rodzaj: r, p_id: id }); delete dane[r][id]; }),
+        delete: () => wKolejce(async () => { await rpc(Z.includes(r) ? 'kampania_zbior_usun' : 'kampania_usun', { p_kampania: k.id, p_rodzaj: r, p_id: id }); delete dane[r][id]; }),
       }; },
       collection: r => ({ onSnapshot(next, error) { subs.push({ r, next, error }); if (subs.length === R.length) odswiez(); } }),
     };
@@ -102,7 +105,7 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       document.getElementById('note').textContent = '';
       /* Strażnik otwiera aplikację gracza w tej samej przeglądarce bez szukania linku. */
       try { localStorage.setItem('kampania-gracz-kod', k.kod); } catch {}
-      setTimeout(() => nasluch(k.id, [...R, 'notatki', 'gracze'], odswiez), 0);
+      setTimeout(() => nasluch(k.id, ['badacze', 'kasa', 'postepy', 'sesje', 'notatki', 'gracze', 'zbiory'], odswiez), 0);
       return db;
     } };
     window.WSPOLNA = {
