@@ -142,10 +142,10 @@ window.DANE = {
      Lista odmian (np. jezyki): gracz wybiera z niej albo wpisuje własną, a rzecz nazywa się wtedy „Słownik: łacina”. Ta sama nazwa w dwóch działach to jedna rzecz. */
   sklep: {
     budzet: 1000,
-    darmo: ['Znoszone ubranie, buty i czapka', 'Mydło', 'Szczoteczka do zębów', 'Blaszany kubek i łyżka', 'Worek na plecy'],
+    darmo: ['Znoszone ubrania, 2 komplety', 'Znoszone buty', 'Mydło', 'Szczoteczka do zębów', 'Blaszany kubek i łyżka', 'Worek na plecy'],
     jezyki: ['łacina', 'niemiecki', 'francuski', 'hiszpański', 'włoski', 'polski', 'rosyjski', 'jidysz', 'grecki', 'chiński', 'arabski'],
     dzialy: [
-      ['Ubrania (używane)', [['Wełniany kaszkiet', 40], ['Płaszcz przeciwdeszczowy', 200], ['Skórzane buty robocze', 250], ['Ciepły płaszcz', 500]]],
+      ['Ubrania (używane)', [['Rękawice robocze', 25], ['Wełniany kaszkiet', 40], ['Płaszcz przeciwdeszczowy', 200], ['Skórzane buty robocze', 250], ['Ciepły płaszcz', 500]]],
       ['Kosmetyki', [['Igła z nićmi', 10], ['Talk', 19], ['Lusterko kieszonkowe', 25], ['Nożyczki', 40], ['Brzytwa', 65], ['Peruka i sztuczne wąsy', 75], ['Koloryzator do włosów', 79], ['Zestaw do makijażu', 498]]],
       ['Jedzenie', [['Cukierki', 5], ['Tabliczka czekolady', 5], ['Sól', 5], ['Puszka pomidorów', 10], ['Bochenek chleba', 10], ['Puszka fasoli', 10], ['Puszka sardynek', 10], ['Kiełbasa 450 g', 19], ['Kawa mielona 450 g', 40], ['Butelka bimbru', 100]]],
       ['Środki medyczne', [['Sól gorzka 500 g', 9], ['Aspiryna 12 tabletek', 10], ['Igła z nićmi', 10], ['Jodyna', 15], ['Spirytus 2 l', 20], ['Leki na niestrawność', 25], ['Ziołowy środek przeczyszczający', 25], ['Plaster samoprzylepny', 29], ['Bandaż z gazy 5 m', 69], ['Termometr lekarski', 69], ['Stabilizator kostki, para', 98], ['Zestaw skalpeli', 139], ['Drewniane kule', 159]]],
