@@ -24,6 +24,38 @@ window.DANE = {
       'Jaką robotę umie najlepiej i dlaczego nigdzie nie zostaje na długo?',
     ],
     koniec: 'Teraz krok po kroku stworzysz tę postać: wybierzesz imię, zawód i umiejętności, a potem opiszesz, kto i co jest dla niej ważne.',
+    /* Dla chętnych, pod wstępem. Akapit to tekst albo [nagłówek, tekst], `lista` to punkty. */
+    wiecej: [
+      { tytul: 'Czym są hobo', tekst: [
+        'Skąd wzięło się to słowo, nie wie nikt. Jedni mówią, że od „hoe boy”, chłopaka z motyką, inni, że od okrzyku kolejarzy. Każdy hobo zna jedyną prawdziwą wersję i każdy inną.',
+        'Ludzi drogi liczy się w Ameryce w setkach tysięcy. To oni kładli tory, a co roku zbierają plony i stawiają domy, w których potem mieszka ktoś inny. Hobo powie, że tak jest uczciwie: dom trzeba malować i spłacać, a drogi nie.',
+        'W drodze są też kobiety. Jest ich mniej i muszą bardziej uważać. Niektóre podróżują w męskim ubraniu, bo tak jest bezpieczniej i łatwiej o lepiej płatną robotę.',
+        'Nazwiska rzadko się przydają. Wystarczy przydomek, najlepiej z dobrą historią. Wielu hobo zapisuje go na zbiornikach z wodą i wagonach, razem z datą i kierunkiem jazdy. Kto jedzie za nimi, wie, że znajomi są już przed nim.',
+      ] },
+      { tytul: 'Kodeks hobo', tekst: ['Podobno spisano go w 1889 roku na zjeździe hobo. Mało kto widział go na papierze, ale przy ognisku każdy zna go na pamięć. Zwłaszcza te punkty, które złamał ktoś inny.'], lista: [
+        'Decyduj o swoim życiu. Nie pozwól, żeby ktoś tobą rządził.',
+        'W mieście szanuj prawo i ludzi. Ten, kto przyjdzie po tobie, też będzie chciał tu wejść.',
+        'Nie wykorzystuj nikogo, kto jest w gorszym położeniu.',
+        'Szukaj pracy, także takiej, której nikt nie chce. Zrób ją tak, żeby wzięli cię znowu.',
+        'Nie ma pracy? Zrób coś własnymi rękami i sprzedaj.',
+        'Nie upijaj się tak, żeby wstyd spadł na wszystkich hobo.',
+        'Jałmużny nie nadużywaj. Ktoś może potrzebować jej bardziej.',
+        'W obozowisku pomagaj i sprzątaj po sobie. Myj się, kiedy tylko możesz.',
+        'W pociągu i na stacji nie rób kłopotów. Kolejarze zapamiętają nie ciebie, tylko nas wszystkich.',
+        'Nie pozwól krzywdzić dzieci. Małego uciekiniera namów na powrót do domu.',
+        'Pomóż drugiemu hobo. Kiedyś to ty będziesz potrzebować pomocy.',
+      ] },
+      { tytul: 'Codzienne życie hobo', tekst: [
+        ['Praca', 'Kto chce zarobić, wstaje przed świtem. W dokach, na budowie i na zapleczu restauracji biorą na dzień albo na kilka godzin. Są też biura pośrednictwa, ale każą płacić za samą nadzieję. Kiedy roboty nie ma, jest dzień wolny. Bogaci czekają na taki cały rok.'],
+        ['Jedzenie', 'Kawa z bułką kosztuje 5 centów, a talerz gulaszu w taniej jadłodajni 15. W misji nakarmią za darmo, tylko najpierw trzeba wysłuchać kazania. Niektórzy znają już wszystkie na pamięć.'],
+        ['Obozowisko', 'Hobo mówią na nie „dżungla”. Leży zwykle za miastem, blisko torów, wody i drewna. Do wspólnego kotła każdy coś dorzuca: cebulę, ziemniaka, kawałek mięsa niewiadomego pochodzenia. Kto nic nie ma, zbiera drewno. Garnki myje się po sobie, śpiących się nie okrada, a o przeszłość nie pyta.'],
+        ['Pociągi', 'Większość towarowych kończy bieg po drugiej stronie rzeki Hudson, w New Jersey. Na Manhattan wjeżdżają te z zachodniej strony wyspy. Suną środkiem ulicy, a przed lokomotywą jedzie konny z chorągiewką. Wsiadanie w biegu to sztuka, na której co roku ktoś traci nogę albo życie. Opowiada się o tym jako o cudzej nieuwadze.'],
+        ['Nocleg', 'Latem wystarczy dach albo park. Podłoga w noclegowni kosztuje 10 centów, a łóżko i skrzynia na własną kłódkę 20. Kto zapłaci za tydzień z góry, da dolara. Boks z siatką zamiast sufitu to 25 centów, a własny pokoik w hotelu Millsa 40. Miejski dom noclegowy jest darmowy, ale najwyżej trzy noce w miesiącu. Buty dobrze jest mieć pod głową.'],
+        ['Policja', 'Za samo włóczęgostwo można trafić przed sędziego, a potem do miejskiego domu pracy, na kilka dni albo kilka miesięcy. Na torach gorsi są strażnicy kolejowi, zwani bykami. Oni rzadko zawracają głowę sędziemu.'],
+        ['Znaki', 'Mówi się, że hobo zostawiają na płotach tajne znaki: tu nakarmią, tu jest zły pies. Jedni przysięgają, że umieją je czytać, inni, że wymyśliły je gazety. Najpewniejsze wieści i tak niesie ten, kto właśnie stamtąd wraca.'],
+        ['Zima', 'Kto może, ściąga do miasta. Dni spędza się tam, gdzie grzeją, a nocleg opłaca się z tego, co odłożone. Jesienią każdy ma na to plan i zwykle jest to ten sam plan co rok temu.'],
+      ] },
+    ],
   },
 
   /* Lista od Strażnika: numer na liście to wynik k100, po 10 w wierszu. */
@@ -144,8 +176,8 @@ window.DANE = {
      Lista odmian (np. jezyki): gracz wybiera z niej albo wpisuje własną, a rzecz nazywa się wtedy „Słownik: łacina”. Ta sama nazwa w dwóch działach to jedna rzecz. */
   sklep: {
     budzet: 1000,
-    /* Koszty życia do wglądu dla gracza. `dzien` to zwykły dzień: pokoik, kawa z bułką i dwa obiady. */
-    zycie: { dzien: 60, lista: [['Podłoga w noclegowni', '0,10 $'], ['Pokoik w tanim hotelu', '0,25 $'], ['Kawa z bułką', '0,05 $'], ['Obiad', '0,10–0,20 $'], ['Przejazd metrem', '0,05 $']] },
+    /* Koszty życia do wglądu dla gracza. `dzien` to zwykły dzień: łóżko za 0,20 $ i około 0,40 $ na jedzenie. */
+    zycie: { dzien: 60, lista: [['Podłoga w noclegowni', '0,10 $'], ['Łóżko i skrzynia na własną kłódkę', '0,20 $'], ['To samo, tydzień z góry', '1,00 $'], ['Boks z siatką zamiast sufitu', '0,25 $'], ['Własny pokoik w hotelu Millsa', '0,40 $'], ['Zwykły tani hotel', '0,75 $'], ['Kawa z bułką', '0,05 $'], ['Obiad', '0,10–0,20 $'], ['Przejazd metrem', '0,05 $']] },
     darmo: ['Znoszone ubrania, 2 komplety', 'Znoszone buty', 'Mydło', 'Szczoteczka do zębów', 'Blaszany kubek i łyżka', 'Worek na plecy'],
     jezyki: ['łacina', 'niemiecki', 'francuski', 'hiszpański', 'włoski', 'polski', 'rosyjski', 'jidysz', 'grecki', 'chiński', 'arabski'],
     dzialy: [
