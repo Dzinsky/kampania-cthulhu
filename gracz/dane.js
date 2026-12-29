@@ -48,18 +48,18 @@ window.DANE = {
   /* Numer na liście to wynik k10, kolejność jak w tabelach podręcznika (str. 46–47), nazwy własne. */
   ideologia: ['Wiara w siłę wyższą', 'Życie bez religii', 'Zaufanie do nauki', 'Przeznaczenie i przesądy', 'Stowarzyszenie albo tajna organizacja', 'Walka ze złem w społeczeństwie', 'Okultyzm', 'Polityka', 'Pieniądze i władza', 'Działalność społeczna'],
   osoba: ['Matka, ojciec albo opiekun', 'Babcia albo dziadek', 'Brat albo siostra', 'Dziecko', 'Mąż, żona albo ukochana osoba', 'Nauczyciel najlepszej umiejętności', 'Przyjaciel z dzieciństwa', 'Ktoś sławny', 'Inny badacz z drużyny', 'Dawny szef albo wspólnik'],
-  /* Dlaczego ważna osoba jest ważna: [powód, pytanie]. Pytanie dopisuje się do pytania o osobę. */
+  /* Dlaczego ważna osoba jest ważna: [powód, pytanie, powód w formie żeńskiej, jeśli brzmi inaczej]. Pytanie dopisuje się do pytania o osobę. */
   powod: [
-    ['Dług wdzięczności', 'Jak ta osoba ci pomogła i jak chcesz się jej odwdzięczyć?'],
-    ['Ważna nauka', 'Czego cię nauczyła i kiedy ostatnio ci się to przydało?'],
-    ['Sens życia', 'Co dzięki tej osobie ma dla ciebie sens i co się z tobą stanie, jeśli jej zabraknie?'],
-    ['Wyrządzona krzywda', 'Co złego spotkało tę osobę przez ciebie i jak chcesz to naprawić?'],
-    ['Wspólne przeżycia', 'Co razem przeszliście i które wspomnienie wraca najczęściej?'],
-    ['Chęć zasłużenia na uznanie', 'Co chcesz tej osobie udowodnić i jak ma cię kiedyś zobaczyć?'],
-    ['Uwielbienie', 'Co cię w niej tak zachwyca i czego nie chcesz w niej dostrzec?'],
-    ['Żal i wyrzuty sumienia', 'Czego żałujesz i co chcesz powiedzieć tej osobie, choć może być za późno?'],
-    ['Chęć bycia kimś lepszym', 'Jakiej jej wady nie chcesz powtórzyć i czy na pewno ci się to udaje?'],
-    ['Zdrada i chęć zemsty', 'O co ją obwiniasz i jak daleko się posuniesz, żeby wyrównać rachunki?'],
+    ['Masz u tej osoby dług. Kiedyś ci pomogła.', 'Jak ta osoba ci pomogła i jak chcesz się jej odwdzięczyć?'],
+    ['Ta osoba nauczyła cię czegoś ważnego.', 'Czego cię nauczyła i kiedy ostatnio ci się to przydało?'],
+    ['Dzięki niej twoje życie ma sens.', 'Co dzięki tej osobie ma dla ciebie sens i co się z tobą stanie, jeśli jej zabraknie?'],
+    ['Skrzywdziłeś ją i chcesz to naprawić.', 'Co złego spotkało tę osobę przez ciebie i jak chcesz to naprawić?', 'Skrzywdziłaś ją i chcesz to naprawić.'],
+    ['Razem coś przeżyliście.', 'Co razem przeszliście i które wspomnienie wraca najczęściej?'],
+    ['Chcesz jej udowodnić, że jesteś coś wart.', 'Co chcesz tej osobie udowodnić i jak ma cię kiedyś zobaczyć?', 'Chcesz jej udowodnić, że jesteś coś warta.'],
+    ['Uwielbiasz tę osobę.', 'Co cię w niej tak zachwyca i czego nie chcesz w niej dostrzec?'],
+    ['Dręczy cię żal, że wtedy nie postąpiłeś inaczej.', 'Czego żałujesz i co chcesz powiedzieć tej osobie, choć może być za późno?', 'Dręczy cię żal, że wtedy nie postąpiłaś inaczej.'],
+    ['Chcesz być od niej lepszy.', 'Jakiej jej wady nie chcesz powtórzyć i czy na pewno ci się to udaje?', 'Chcesz być od niej lepsza.'],
+    ['Zdradziła cię i chcesz się zemścić.', 'O co ją obwiniasz i jak daleko się posuniesz, żeby wyrównać rachunki?'],
   ],
   miejsce: ['Szkoła albo inne miejsce nauki', 'Rodzinne strony', 'Miejsce pierwszej miłości', 'Miejsce cichych rozmyślań', 'Miejsce spotkań towarzyskich', 'Miejsce związane z wiarą lub przekonaniami', 'Grób bliskiej osoby', 'Dom rodzinny', 'Miejsce najszczęśliwszych chwil', 'Miejsce pracy'],
   /* Pytania do opisu, po kolei dla pozycji z trzech list powyżej. */
