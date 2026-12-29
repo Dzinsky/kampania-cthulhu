@@ -10,7 +10,7 @@ const GR={T:['Gadanina','Perswazja','Urok osobisty','Zastraszanie'],P:['Broń pa
 const STEPS=[['plec','Płeć'],['imie','Imię'],['wiek','Wiek'],['zawod','Zawód'],['cechy','Cechy'],['umiejetnosci','Umiejętności zawodowe'],['hobby','Hobby'],['ideologia','Ideologia'],['osoba','Ważna osoba'],['miejsce','Ważne miejsce'],['ekwipunek','Ekwipunek'],['rzecz','Rzecz osobista'],['gotowe','Gotowe']];
 const LOS={ideologia:['Ideologia','W co wierzy Twój badacz?'],osoba:['Ważna osoba','Kto jest najważniejszy dla Twojego badacza?'],miejsce:['Ważne miejsce','Dokąd wraca Twój badacz, choćby myślami?'],rzecz:['Rzecz osobista','Jaki drobiazg jest dla Twojego badacza ważny?']};
 const num=n=>Number.isFinite(+n)?+n:0,rnd=n=>1+Math.floor(Math.random()*n);
-const nowy=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),plec:'',imie:'',nazwisko:'',player:'',ur:{},occ:'',prop:{imie:[],nazwisko:[],occ:[]},map:Array(8).fill(null),luck:(rnd(6)+rnd(6)+rnd(6))*5,slots:{},oz:{},oi:{},ex:[],ideologia:{},osoba:{},miejsce:{},rzecz:{},eq:{},ulica:''});
+const nowy=()=>({czas:W.czas,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),plec:'',imie:'',nazwisko:'',player:'',ur:{},occ:'',prop:{imie:[],nazwisko:[],occ:[]},map:Array(8).fill(null),luck:(rnd(6)+rnd(6)+rnd(6))*5,slots:{},oz:{},oi:{},ex:[],ideologia:{},osoba:{},miejsce:{},rzecz:{},eq:{},ulica:'',skadr:''});
 let d=nowy(),q='',qz='',stale=false,arm='',tt,spec={k:'',t:''},los='',wyn='',wzi=null,pod=false;
 const KEY='badacz-v2';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d));$('note').textContent=''}catch(e){$('note').textContent='Ta przeglądarka nie zapamięta postaci. Dokończ ją bez zamykania strony.'}};
@@ -18,7 +18,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d));$('note').textCo
 /* wiek */
 const dniM=(m,y)=>new Date(y||2000,m,0).getDate(),C=W.czas;
 const urOk=()=>{const u=d.ur;return u.r>0&&u.m>=1&&u.m<=12&&u.d>=1&&u.d<=dniM(u.m,u.r)};
-const poDniu=u=>u.m>C.miesiac||u.m==C.miesiac&&u.d>C.dzien;
+const poDniu=(u,c=C)=>u.m>c.miesiac||u.m==c.miesiac&&u.d>c.dzien;
 const wiek=()=>urOk()?C.rok-d.ur.r-(poDniu(d.ur)?1:0):null;
 const ustawWiek=a=>{const u=d.ur;if(!u.m)losDzien();u.r=C.rok-a-(poDniu(u)?1:0);if(u.d>dniM(u.m,u.r))u.d=dniM(u.m,u.r)};
 const losDzien=()=>{const u=d.ur,a=wiek();u.m=rnd(12);u.d=rnd(dniM(u.m,u.r||2001));if(a!=null)u.r=C.rok-a-(poDniu(u)?1:0)};
@@ -98,7 +98,7 @@ imie:()=>`<div class="f"><label>Imię<input id="imie" data-t maxlength="40" valu
  <label style="margin-top:14px">Nazwisko<input id="nazwisko" data-t maxlength="40" value="${E(d.nazwisko)}" autocomplete="off"></label>${panel('nazwisko')}</div>`,
 wiek(){const u=d.ur,a=wiek();return `<p class="lead">Podaj wiek albo datę urodzenia, a kreator policzy resztę. W grze jest ${C.dzien} ${MIES[C.miesiac-1]} ${C.rok}.</p><div class="f"><label>Wiek<input id="wiek" inputmode="numeric" value="${a??''}" placeholder="15–90"></label>
  <div><b>Data urodzenia</b><div class="data"><input id="ud" data-u="d" inputmode="numeric" value="${u.d||''}" placeholder="dzień" aria-label="Dzień"><select id="um" data-u="m" aria-label="Miesiąc"><option value="">miesiąc</option>${MIES.map((m,i)=>`<option value="${i+1}" ${u.m==i+1?'selected':''}>${m}</option>`).join('')}</select><input id="ur" data-u="r" inputmode="numeric" value="${u.r||''}" placeholder="rok" aria-label="Rok"></div></div>
- <button data-a="dzien">Wylosuj dzień urodzin</button><p id="wu" class="neg">${uwaga()}</p></div>`},
+ <button data-a="dzien">Wylosuj dzień urodzin</button><p id="wu" class="neg">${uwaga()}</p><label>Miejsce urodzenia<input id="skadr" data-t maxlength="60" value="${E(d.skadr)}" placeholder="np. miasto albo wieś i kraj" autocomplete="off"></label></div>`},
 zawod:()=>`<p class="lead">Czym zajmował się badacz, zanim trafił na ulicę? Wylosuj trzy zawody i wybierz jeden z nich albo wybierz z całej listy.</p><div class="los3">${panel('occ')}</div>
  ${d.occ?`<p class="wyb">Wybrany zawód: <b>${E(d.occ)}</b></p>`:''}
  <h2 style="margin-top:22px">Wszystkie zawody</h2><input id="qz" value="${E(qz)}" placeholder="Szukaj zawodu" aria-label="Szukaj zawodu"><div id="zaw">${zaw()}</div>`,
@@ -115,7 +115,7 @@ hobby:()=>!full()?brak:`<p class="lead">To, czego badacz nauczył się poza prac
 ideologia:opis('ideologia'),osoba:opis('osoba'),miejsce:opis('miejsce'),rzecz:opis('rzecz'),
 ekwipunek:()=>`<p class="lead">Masz ${zl(SK.budzet)} na zakupy. Czego nie wydasz, zostaje w kieszeni. ${SK.darmo.length?'Za darmo dostajesz: '+E(SK.darmo.map(x=>x[0].toLowerCase()+x.slice(1)).join('; '))+'.':''}</p><div class="pool" id="pool"></div>
  ${SK.dzialy.map(([t,l],i)=>`<details><summary>${E(t)}<small data-dz="${i}"></small></summary>${l.map(r=>r[3]?zOdm(r):wiersz(...r)).join('')}</details>`).join('')}`,
-gotowe(){const w=warn(),c=st(),x=der(),ok=d.imie.trim()&&O()&&full();return `<h2>${E(nazwa()||'Badacz bez imienia')}</h2><p>${E([d.plec,occN(),wiek()!=null&&`${wiek()} lat (ur. ${uro()})`].filter(Boolean).join(', '))}</p>
+gotowe(){const w=warn(),c=st(),x=der(),ok=d.imie.trim()&&O()&&full();return `<h2>${E(nazwa()||'Badacz bez imienia')}</h2><p>${E([d.plec,occN(),wiek()!=null&&`${wiek()} lat (ur. ${[uro(),d.skadr.trim()].filter(Boolean).join(', ')})`].filter(Boolean).join(', '))}</p>
  ${w.length?`<div class="card" style="margin:14px 0"><b>Do uzupełnienia</b><ul>${w.map(([t,s])=>`<li><span>${E(t)}</span><button class="link" data-a="go" data-v="${s}">Popraw</button></li>`).join('')}</ul></div>`:''}
  ${full()?`<div class="sum">${CK.map(k=>`<div>${k}<b>${c[k]}</b></div>`).join('')}</div><p>Wytrzymałość <b>${x.hp}</b>, Poczytalność <b>${x.san}</b>, Szczęście <b>${d.luck}</b>, Ruch <b>${x.mov}</b>, modyfikator obrażeń <b>${x.db}</b>, Krzepa <b>${x.bld}</b></p>
  <p style="margin-top:10px">${trained().map(k=>`${E(k)} <b>${val(k)}</b>`).join(', ')}</p>`:''}
@@ -128,13 +128,13 @@ const rodzaj=k=>{const o=spec.k==k;return `<div class="sk"><span>${E(k).replace(
 const hob=()=>[...allKeys(),...Object.keys(CAT)].sort((a,b)=>a.localeCompare(b,'pl')).filter(k=>k.toLowerCase().includes(q.toLowerCase())).map(k=>k in CAT?rodzaj(k):skill('oi',k)).join('');
 const occN=()=>d.occ,nazwa=()=>`${d.imie.trim()} ${d.nazwisko.trim()}`.trim(),uro=()=>urOk()?`${d.ur.d} ${MIES[d.ur.m-1]} ${d.ur.r}`:'',trained=()=>allKeys().filter(k=>num(d.oz[k])+num(d.oi[k])>0);
 const uwaga=()=>{const u=d.ur,a=wiek();return u.r&&u.m&&u.d&&!urOk()?'Nie ma takiej daty.':a!=null&&(a<15||a>90)?'Badacz musi mieć od 15 do 90 lat.':''};
-const warn=()=>{const w=[];if(!d.plec)w.push(['Wybierz płeć.','plec']);if(!d.imie.trim())w.push(['Podaj imię.','imie']);if(!d.nazwisko.trim())w.push(['Podaj nazwisko.','imie']);if(wiek()==null||uwaga())w.push([uwaga()||'Podaj wiek i datę urodzenia.','wiek']);
+const warn=()=>{const w=[];if(!d.plec)w.push(['Wybierz płeć.','plec']);if(!d.imie.trim())w.push(['Podaj imię.','imie']);if(!d.nazwisko.trim())w.push(['Podaj nazwisko.','imie']);if(wiek()==null||uwaga())w.push([uwaga()||'Podaj wiek i datę urodzenia.','wiek']);if(!d.skadr.trim())w.push(['Podaj miejsce urodzenia.','wiek']);
  if(!O())w.push(['Wybierz zawód.','zawod']);if(!full()){w.push(['Rozdaj wszystkie wartości cech.','cechy'])}else if(O()){if(O().c.some((_,i)=>!slotKey(i)))w.push(['Wybierz wszystkie umiejętności zawodowe.','umiejetnosci']);if(left('oz'))w.push(['Umiejętności zawodowe: '+poolT('oz').toLowerCase()+(left('oz')<0?'':'.'),'umiejetnosci'])}
  if(full()&&left('oi'))w.push(['Hobby: '+poolT('oi').toLowerCase()+(left('oi')<0?'':'.'),'hobby']);for(const f in LOS)if(!d[f].w)w.push([`Wybierz: ${LOS[f][0].toLowerCase()}.`,f]);else if(f=='osoba'&&!d.osoba.p)w.push(['Wybierz, dlaczego ta osoba jest ważna.',f]);else if(!(d[f].t||'').trim())w.push([`Opisz: ${LOS[f][0].toLowerCase()}.`,f]);if(zost()<0)w.push([poolE(),'ekwipunek']);return w};
 function out(){const c=st(),w=warn(),op=f=>[d[f].w,powod(d[f].p),f=='rzecz'&&d[f].w&&osob()&&`Przedmiot: ${osob()}`,(d[f].t||'').trim()].filter(Boolean).join('\n');
- const b={id:d.id,name:nazwa(),player:d.player.trim(),sex:d.plec,born:uro(),age:wiek()||0,occ:occN(),ch:c,...der(),luck:d.luck,skills:[...allKeys().filter(k=>!(k in BRON||d.ex.includes(k)&&!occKeys().includes(k))||num(d.oz[k])+num(d.oi[k])).map(k=>[k,val(k),num(d.oz[k])+num(d.oi[k])>0?1:0]),['Majętność',0,0]],story:{ulica:d.ulica,wiara:op('ideologia'),ktos:op('osoba'),miejsce:op('miejsce'),rzecz:op('rzecz')},items:[...SK.darmo,...kosz().map(rzecz)].join('\n'),cash:kiesz(),how:w.length?'Do uzupełnienia: '+w.map(y=>y[0]).join(' '):''};
+ const b={id:d.id,name:nazwa(),player:d.player.trim(),sex:d.plec,born:uro(),bplace:d.skadr.trim(),age:wiek()||0,occ:occN(),ch:c,...der(),luck:d.luck,skills:[...allKeys().filter(k=>!(k in BRON||d.ex.includes(k)&&!occKeys().includes(k))||num(d.oz[k])+num(d.oi[k])).map(k=>[k,val(k),num(d.oz[k])+num(d.oi[k])>0?1:0]),['Majętność',0,0]],story:{ulica:d.ulica,wiara:op('ideologia'),ktos:op('osoba'),miejsce:op('miejsce'),rzecz:op('rzecz')},items:[...SK.darmo,...kosz().map(rzecz)].join('\n'),cash:kiesz(),how:w.length?'Do uzupełnienia: '+w.map(y=>y[0]).join(' '):''};
  const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(b))));
- return `Badacz: ${b.name} (gra: ${b.player||'?'})\n${[b.occ,b.age&&`${b.age} lat`,b.born&&`ur. ${b.born}`].filter(Boolean).join(', ')}\n${CK.map(k=>k+' '+c[k]).join(', ')}\n${trained().map(k=>k+' '+val(k)).join(', ')}\nEkwipunek: ${[...SK.darmo,...kosz().map(rzecz)].join('; ')}\nPieniądze: ${zl(kiesz())}\n\nKod karty:\nBADACZ1:${code}:KONIEC`}
+ return `Badacz: ${b.name} (gra: ${b.player||'?'})\n${[b.occ,b.age&&`${b.age} lat`,(b.born||b.bplace)&&`ur. ${[b.born,b.bplace].filter(Boolean).join(', ')}`].filter(Boolean).join(', ')}\n${CK.map(k=>k+' '+c[k]).join(', ')}\n${trained().map(k=>k+' '+val(k)).join(', ')}\nEkwipunek: ${[...SK.darmo,...kosz().map(rzecz)].join('; ')}\nPieniądze: ${zl(kiesz())}\n\nKod karty:\nBADACZ1:${code}:KONIEC`}
 
 /* Kafelki cech: przeciąganie palcem lub myszą, a dla klawiatury i czytników dotknięcie kafelka i cechy. */
 const poloz=(j,i)=>{const o=d.map.indexOf(j);if(i==null){if(o>=0)d.map[o]=null}else if(o!=i){if(o>=0)d.map[o]=d.map[i];d.map[i]=j}wzi=null;save();draw()};
@@ -152,14 +152,18 @@ document.addEventListener('pointercancel',()=>{dot=null;koniec()});
 document.addEventListener('click',e=>{if(e.detail===0)dotkniecie(e.target)});
 function dotkniecie(t){const k=t.closest('[data-kaf]'),w=t.closest('[data-row]');
  if(wzi!=null&&w)return poloz(wzi,+w.dataset.row);if(k){const j=+k.dataset.kaf;wzi=wzi===j?null:j;draw();document.querySelector(`[data-kaf="${j}"]`)?.focus({preventScroll:true})}else if(wzi!=null&&t.closest('[data-pula]'))poloz(wzi,null)}
-const route=()=>STEPS.some(s=>s[0]==location.hash.slice(1))?location.hash.slice(1):'plec';
+/* Wstęp otwiera stronę, dopóki gracz nie naciśnie „Zaczynam”. Potem jest pod przyciskiem u góry. */
+let skad='';
+const route=()=>{const h=location.hash.slice(1);return h=='wstep'||STEPS.some(s=>s[0]==h)?h:d.wst?'plec':'wstep'};
+const wstep=()=>{const w=W.wstep;return `<div class="wstep">${w.tekst.map(t=>`<p>${E(t)}</p>`).join('')}<h2>${E(w.zacheta)}</h2><ul>${w.pytania.map(t=>`<li>${E(t)}</li>`).join('')}</ul><p>${E(w.koniec)}</p></div>`};
 function draw(){stale=false;const r=route(),i=STEPS.findIndex(s=>s[0]==r),y=scrollY,a=document.activeElement,f=a?.dataset?.a&&['a','k','n','i'].filter(k=>a.dataset[k]).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('');
+ $('wst').hidden=r=='wstep';if(r=='wstep'){$('ttl').textContent=W.wstep.miejsce;$('krok').textContent=`${C.dzien} ${MIES[C.miesiac-1]} ${C.rok}`;$('pas').style.width=0;$('v').innerHTML=wstep();$('nv').innerHTML=`<button class="main" data-a="zacznij">${d.wst?'Wracam do postaci':'Zaczynam'}</button>`;return}
  $('ttl').textContent=STEPS[i][1];$('krok').textContent=`Krok ${i+1} z ${STEPS.length}`;$('pas').style.width=(i+1)/STEPS.length*100+'%';
  $('v').innerHTML=V[r]();if(r=='ekwipunek')sklepOdswiez();
  $('nv').innerHTML=(i?`<button data-a="go" data-v="${STEPS[i-1][0]}">Wstecz</button>`:'')+(i<STEPS.length-1?`<button class="main" data-a="go" data-v="${STEPS[i+1][0]}">Dalej</button>`:'');
  scrollTo(0,y);if(f)document.querySelector(f)?.focus({preventScroll:true})}
 const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-const A={go:b=>{location.hash=b.dataset.v},plec(b){if(d.plec!=b.dataset.k)d.prop={...d.prop,imie:[],nazwisko:[]};d.plec=b.dataset.k},imie(b){d.imie=b.dataset.k},nazwisko(b){d.nazwisko=b.dataset.k},occ(b){if(d.occ!=b.dataset.k){d.occ=b.dataset.k;d.slots={};d.oz={}}},
+const A={go:b=>{location.hash=b.dataset.v},wstep(){skad=route();location.hash='wstep'},zacznij(){d.wst=1;save();location.hash=skad||'plec'},plec(b){if(d.plec!=b.dataset.k)d.prop={...d.prop,imie:[],nazwisko:[]};d.plec=b.dataset.k},imie(b){d.imie=b.dataset.k},nazwisko(b){d.nazwisko=b.dataset.k},occ(b){if(d.occ!=b.dataset.k){d.occ=b.dataset.k;d.slots={};d.oz={}}},
   czysc(){d.map=Array(8).fill(null);wzi=null},mix(){wzi=null;d.map=SET.map((_,x)=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])},dzien:losDzien,
  los(b){los=b.dataset.k;wyn=''},rzuc(b){const f=b.dataset.k;if(d.prop[f]){const t=trzyRzuty(f);return rzut(100,t.map(i=>i.r),()=>{d.prop[f]=t;los='';save();draw()})}/* wynik bez pozycji na liście to ponowny rzut, więc losujemy od razu spośród pozycji */const r=rnd(Math.min(10,lista(f).length));rzut(kosc(f),[r],()=>wpisz(f,r))},
  wynik(b){const f=b.dataset.k,s=wyn.trim(),r=s=='00'&&kosc(f)==100?100:/^\d+$/.test(s)?+s:0;if(r<1||r>kosc(f))return toast(`Wpisz wynik od 1 do ${kosc(f)}.`);d.prop[f]?dodaj(f,r):wpisz(f,r)},
@@ -169,9 +173,9 @@ const A={go:b=>{location.hash=b.dataset.v},plec(b){if(d.plec!=b.dataset.k)d.prop
  pod(){pod=!pod},rz(b){d.rzecz={...d.rzecz,m:b.dataset.k};pod=false},
  dod(b){const k=b.dataset.k;spec={k:spec.k==k?'':k,t:''}},
  ex(){const t=spec.t.trim();if(!t)return toast(wlasna(spec.k,spec)?'Wpisz, jaka to odmiana.':'Wybierz odmianę z listy.');const k=`${spec.k} (${t})`;if(!d.ex.includes(k))d.ex.push(k);spec={k:'',t:''};q='';toast(`Dodane: ${k}. Teraz rozdaj punkty.`);setTimeout(()=>document.querySelector(`[data-p=oi][data-k="${CSS.escape(k)}"]`)?.scrollIntoView({block:'center'}))},
- reset(){if(!arm){arm='1';return}arm='';const o=d;d={...nowy(),player:o.player};location.hash='plec';toast('Zaczynasz od nowa.','Cofnij',()=>{d=o;save();draw()})},
+ reset(){if(!arm){arm='1';return}arm='';const o=d;d={...nowy(),player:o.player,wst:1};location.hash='plec';toast('Zaczynasz od nowa.','Cofnij',()=>{d=o;save();draw()})},
  copy(){const t=$('out'),bad=()=>{t.focus();t.select();toast('Zaznaczyłem tekst. Skopiuj go z menu telefonu.')};try{navigator.clipboard.writeText(t.value).then(()=>toast('Skopiowane. Wklej w wiadomości do Strażnika.'),bad)}catch(e){bad()}}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!$('dice').hidden)return;const a=b.dataset.a;if(a!='reset')arm='';A[a](b);if(['copy','go','rzuc','kup','odm'].includes(a))return;save();draw();if(a=='los')$('wyn')?.scrollIntoView({block:'nearest'})});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!$('dice').hidden)return;const a=b.dataset.a;if(a!='reset')arm='';A[a](b);if(['copy','go','wstep','zacznij','rzuc','kup','odm'].includes(a))return;save();draw();if(a=='los')$('wyn')?.scrollIntoView({block:'nearest'})});
 document.addEventListener('input',e=>{const t=e.target,s=t.dataset;
  if('t' in s){d[t.id]=t.value;if($('out'))$('out').value=out()}
  else if(s.o)d[s.o]={...d[s.o],t:t.value};
@@ -192,6 +196,6 @@ document.addEventListener('change',e=>{const t=e.target,s=t.dataset;
  else return;save();if(s.sp){stale=true;return}draw();if(t.value=='*')document.querySelector(s.spw?`[data-sp="${s.spw}"]`:'#sx')?.focus()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
 addEventListener('hashchange',()=>{koniec();wzi=null;arm='';los='';pod=false;$('toast').hidden=true;draw();scrollTo(0,0)});
-const start=x=>{let o=x?.d;try{o=o||JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o?.id){const n=nowy();/* starszy zapis może nie mieć wszystkich losowań */d={...n,...o,prop:{...n.prop,...o.prop}};/* zawód, którego nie ma już na liście */d.prop.occ=d.prop.occ.filter(i=>lista('occ').includes(i.x));if(d.occ&&!O()){d.occ='';d.slots={};d.oz={}}for(const f in LOS)if(d[f].w&&!W[f].includes(d[f].w))d[f]={...d[f],w:''};if(d.osoba.p&&!powod(d.osoba.p))d.osoba={...d.osoba,p:''};/* te dwie umiejętności miały kiedyś odmiany: punkty przechodzą na zwykłą nazwę */const stara=/^(Pilotowanie|Sztuka przetrwania) \(.*/;for(const w of ['oz','oi']){const m={};for(const k in d[w]){const n=k.replace(stara,'$1');m[n]=num(m[n])+num(d[w][k])}d[w]=m}d.ex=d.ex.filter(k=>!stara.test(k));if(O())prune()}draw()};
+const start=x=>{let o=x?.d;try{o=o||JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o?.id){const n=nowy();/* starszy zapis może nie mieć wszystkich losowań */d={...n,...o,prop:{...n.prop,...o.prop}};/* zmieniła się data gry: wiek zostaje, przesuwa się rok urodzenia (najstarsze zapisy są z 1.10.1925) */const z=o.czas||{rok:1925,miesiac:10,dzien:1};d.czas=C;if(urOk())ustawWiek(z.rok-d.ur.r-(poDniu(d.ur,z)?1:0));/* zawód, którego nie ma już na liście */d.prop.occ=d.prop.occ.filter(i=>lista('occ').includes(i.x));if(d.occ&&!O()){d.occ='';d.slots={};d.oz={}}for(const f in LOS)if(d[f].w&&!W[f].includes(d[f].w))d[f]={...d[f],w:''};if(d.osoba.p&&!powod(d.osoba.p))d.osoba={...d.osoba,p:''};/* te dwie umiejętności miały kiedyś odmiany: punkty przechodzą na zwykłą nazwę */const stara=/^(Pilotowanie|Sztuka przetrwania) \(.*/;for(const w of ['oz','oi']){const m={};for(const k in d[w]){const n=k.replace(stara,'$1');m[n]=num(m[n])+num(d[w][k])}d[w]=m}d.ex=d.ex.filter(k=>!stara.test(k));if(O())prune()}draw()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({d}));hot?.ready?hot.ready(start):start(hot?.data);
 }

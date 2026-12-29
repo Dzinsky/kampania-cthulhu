@@ -2,8 +2,28 @@
    Rzut k100 działa z listą dowolnej długości: przy 100 pozycjach wynik 37 to 37. pozycja,
    przy krótszej liście każda pozycja dostaje równy przedział wyników. */
 window.DANE = {
-  /* ZASTĘPCZE: data w grze, od której liczy się wiek */
-  czas: { rok: 1925, miesiac: 10, dzien: 1 },
+  /* Data początku gry, jedyne miejsce, gdzie jest zapisana. Po zmianie zaczęte postacie zachowują wiek,
+     a rok urodzenia przesuwa się sam. Przy innej porze roku popraw też wstęp poniżej. */
+  czas: { rok: 1921, miesiac: 5, dzien: 1 },
+
+  /* Ekran powitalny. Czytają go gracze, więc bez tajemnic kampanii. Datę dopisuje kreator. */
+  wstep: {
+    miejsce: 'Nowy Jork',
+    tekst: [
+      'Jest wiosna. Noce zrobiły się ciepłe, więc da się spać na ławce w parku, na dachu albo pod estakadą kolejki na Bowery. O mrozie nikt na razie nie myśli. Myślicie o tym, co dziś zjecie.',
+      'Wielka Wojna skończyła się niecałe trzy lata temu. Od ponad roku obowiązuje prohibicja, a mimo to łatwiej tu o wódkę niż o pracę. Rano stoicie w tłumie przy dokach i liczycie, że ktoś wskaże was palcem. Wieczorem stoicie w kolejce po zupę w misji.',
+      'Nie macie domu. Kiedyś było inaczej: był zawód, własne łóżko i ludzie, którzy na was czekali. Każde z was trafiło na ulicę inną drogą. Teraz znacie się na tyle, żeby wiedzieć, przy kim można spokojnie zasnąć.',
+      'Nie jesteście bohaterami. O duchach i potworach wiecie tyle, co wszyscy: że są w bajkach i w tanich gazetach.',
+    ],
+    zacheta: 'Zanim zaczniesz, pomyśl o swojej postaci:',
+    pytania: [
+      'Kim była, zanim wszystko się posypało?',
+      'Co straciła i czyja to była wina?',
+      'Dlaczego trafiła na ulicę i co ją tam trzyma?',
+      'Co jej zostało, czego nie odda za żadne pieniądze?',
+    ],
+    koniec: 'Teraz krok po kroku stworzysz tę postać: wybierzesz imię, zawód i umiejętności, a potem opiszesz, kto i co jest dla niej ważne.',
+  },
 
   /* Lista od Strażnika: numer na liście to wynik k100, po 10 w wierszu. */
   imiona: {
