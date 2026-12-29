@@ -38,6 +38,9 @@ window.MODULY = {
     function obrazenia(o, mo) {
       const l = String(o || '').split('/').map(t => rzut((/^[\dKkMOmo½+\-−– ]*[\dO]/.exec(t.trim()) || [''])[0], mo));
       if (!o || l.some(x => x == null)) return '';
+      /* Proca: „1K3 (kamyk)/1K4 (kamień)”, każdy wynik z nazwą swojego pocisku. */
+      const op = String(o).split('/').map(t => /\(([^)]+)\)/.exec(t)?.[1]);
+      if (l.length > 1 && op.every(Boolean)) return l.map((x, i) => `${E(op[i])} <b>${x}</b>`).join(', ');
       return l.length === 3 ? `blisko <b>${l[0]}</b>, średnio <b>${l[1]}</b>, daleko <b>${l[2]}</b>` : l.map(x => `<b>${x}</b>`).join(' albo ');
     }
     const stopien = (r, v) => r === 1 ? 'krytyczny sukces' : r === 100 || (v < 50 && r > 95) ? 'krytyczna porażka' : r <= Math.floor(v / 5) ? 'ekstremalny sukces' : r <= Math.floor(v / 2) ? 'trudny sukces' : r <= v ? 'zwykły sukces' : 'porażka';
@@ -235,7 +238,7 @@ window.MODULY = {
       const s = window.DANE?.sklep; if (!s) return [];
       const p = []; s.dzialy.forEach(([dz, l]) => l.forEach(([n, c, o]) => p.push({ k: dz, n, c, o: o || '' })));
       (s.zycie?.lista || []).forEach(([n, c]) => { const m = /(\d+),(\d\d)/.exec(c); if (m) p.push({ k: 'Życie w mieście', n, c: +m[1] * 100 + +m[2], o: /–/.test(c) ? c : '', u: 1 }); });
-      return p.map((x, i) => ({ id: 's' + i, ...x }));
+      return p.map((x, i) => { const b = window.DANE.bron?.[x.n]; return { id: 's' + i, ...x, ...(typeof b === 'string' ? { b } : {}) }; });
     }
     /* Wpis „podrecznik” to cennik wczytany prosto do bazy, bo w publicznym repozytorium nie może leżeć. */
     const cennik = () => S.ceny.get('lista')?.poz || [...zDanych(), ...(S.ceny.get('podrecznik')?.poz || [])];
@@ -270,7 +273,7 @@ window.MODULY = {
       const id = klient(), b = S.badacze.get(id); if (!b) { toast('Najpierw wybierz, dla kogo.'); return false; }
       n = String(n || '').replace(/[[\]\n|]/g, '').trim(); if (!n) { toast('Wpisz nazwę.'); return false; }
       const byl = b.items || '', w = msc(byl); let po = byl;
-      if (!usluga) { const [m, x] = szt(n); doloz(w[0].l, m * ile, bron ? x + ' | ' + bron : x); po = zloz(w); edit('badacze', id, { items: po }); }
+      if (!usluga) { const [m, x] = szt(n); doloz(w[0].l, m * ile, bron && !window.DANE?.bron?.[x] ? x + ' | ' + bron : x); po = zloz(w); edit('badacze', id, { items: po }); }
       const z = add('zakupy', { b: id, s: open()?.id || '', n: duza(n), ile, c: c * ile });
       toast(`${b.name}: ${ileT(ile, n)}, ${zl(c * ile)}`, 'Cofnij', () => {
         const t = S.badacze.get(id); if (!usluga && t && (t.items || '') !== po) return toast('Ekwipunek zdążył się zmienić. Popraw go na karcie.');
