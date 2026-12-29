@@ -360,22 +360,23 @@ window.MODULY = {
     function oknoP() {
       const x = W.poj, g = grajacy(); if (!x) return '';
       return `${tloO}<form class="okno" role="dialog" aria-modal="true" aria-label="Dodaj: ${E(x.n)}" data-f="kupF"><h2>${E(x.n)}</h2>
-        <div><p>Dla kogo?</p><div class="chipy" style="margin-bottom:0">${g.map(b => guzik('dla', b.id, E(b.name), `type="button" aria-pressed="${W.dla === b.id}"`)).join('') || '<span class="soft">Nie ma badaczy przy stole.</span>'}</div></div>
+        ${x.kosz ? `<p class="soft">Do koszyka: ${E(S.badacze.get(klient())?.name)}</p>` : `<div><p>Dla kogo?</p><div class="chipy" style="margin-bottom:0">${g.map(b => guzik('dla', b.id, E(b.name), `type="button" aria-pressed="${W.dla === b.id}"`)).join('') || '<span class="soft">Nie ma badaczy przy stole.</span>'}</div></div>`}
         <div class="two">${pole('kc', x.pk ? `Cena za ${x.pk} szt., $` : 'Cena za sztukę, $', 'inputmode="decimal"')}${pole('ki', x.pk ? 'Ile naboi' : 'Ile sztuk', 'inputmode="numeric" maxlength="4"')}</div>${pole('kn', 'Nazwa na karcie', 'maxlength="120"')}
-        <div class="two"><button type="button" data-a="zamknijP">Anuluj</button><button class="main">Dodaj</button></div>${x.id ? '<button type="button" class="link" data-a="cenaNaStale">Zapisz tę cenę w cenniku</button>' : ''}</form>`;
+        <div class="two"><button type="button" data-a="zamknijP">Anuluj</button><button class="main">${x.kosz ? 'Do koszyka' : 'Dodaj'}</button></div>${x.id && !x.kosz ? '<button type="button" class="link" data-a="cenaNaStale">Zapisz tę cenę w cenniku</button>' : ''}</form>`;
     }
     function oknoK(kto) {
       const l = kosz(); if (!W.koniecK || !kto || !l.length) return '';
       return `${tloO}<form class="okno" role="dialog" aria-modal="true" aria-label="Podsumowanie zakupów" data-f="koszyk"><h2>Zakupy: ${E(S.badacze.get(kto).name)}</h2>
         <div class="rach"><span class="soft">Nazwa</span><span class="soft">Szt.</span><span class="soft">Cena, $</span><span></span>${l.map((x, i) => `<div><textarea rows="1" maxlength="120" data-ks="${i}|n" aria-label="Nazwa, pozycja ${i + 1}">${E(x.n)}</textarea>${x.pk ? `<small class="soft">cena za ${x.pk} szt.</small>` : ''}${x.dod.length ? `<small class="soft">w zestawie ${E(x.dod.join(', '))}</small>` : ''}</div><input data-ks="${i}|ile" value="${E(x.ile)}" inputmode="numeric" maxlength="4" aria-label="Sztuki, pozycja ${i + 1}"><input data-ks="${i}|c" value="${E(x.c)}" inputmode="decimal" maxlength="9" aria-label="Cena za sztukę, pozycja ${i + 1}">${guzik('zK', i, '✕', `type="button" class="x" aria-label="Usuń z koszyka: ${E(x.n)}"`)}`).join('')}</div>
-        <p class="razem">Do zapłaty: <b id="sumak">${zl(sumaK(l))}</b></p>
+        ${guzik('zeroC', '', l.some(x => x.c0 != null) ? 'Przywróć ceny' : 'Wyzeruj ceny', 'type="button"')}
+        <p class="razem">Do zapłaty: <b id="sumak">${zl(sumaK(l))}</b><small>Aplikacja nie odejmie tego z karty gracza.</small></p>
         <div class="two"><button type="button" data-a="zamknijP">Wróć</button><button class="main">Zatwierdź</button></div></form>`;
     }
     function sklep() {
       const g = grajacy(), kto = klient(), s = open(), z = kto ? zakupyS(s?.id || '', kto) : [], l = kosz();
       return `<div class="chipy"><button data-a="klient" data-v="" aria-pressed="${!kto}">Pojedynczo</button>${g.map(b => `<button data-a="klient" data-v="${E(b.id)}" aria-pressed="${kto === b.id}">${E(b.name)}${W.kosz[b.id] ? ` (${W.kosz[b.id].length})` : ''}</button>`).join('')}</div>
         ${kto ? `<p>Na karcie: <b>${zl(reka(kto))}</b>. ${s ? 'Zakupy w tej sesji' : 'Zakupy poza sesją'}: <b>${zl(suma(z))}</b>.</p>` : ''}
-        <p class="soft">${kto ? '„Dodaj” wkłada rzecz do koszyka. Nazwy, liczby i ceny poprawisz po „Zakończ”.' : 'Po „Dodaj” wybierzesz cenę i gracza. Żeby zrobić większe zakupy, wybierz gracza powyżej.'} Gotówka na karcie się nie zmienia.</p>
+        <p class="soft">${kto ? 'Po „Dodaj” poprawisz nazwę, liczbę i cenę. „Zakończ” pokaże cały koszyk.' : 'Po „Dodaj” wybierzesz cenę i gracza. Żeby zrobić większe zakupy, wybierz gracza powyżej.'} Gotówka na karcie się nie zmienia.</p>
         <div class="row" style="flex-wrap:nowrap;margin-top:12px"><div style="flex:1">${szukaj('Szukaj w cenniku')}</div><label style="width:120px">Ceny w %<input id="proc" data-d inputmode="numeric" maxlength="4" value="${E(D.proc ?? '100')}"></label></div>
         ${W.wsp || cennik().some(p => p.e === 'w') ? przW() : ''}${polki(false)}<section style="border:0"><h2>Spoza cennika</h2><form class="pay" data-f="spozaC" style="grid-template-columns:1fr 100px">${val('on', 'Nazwa', 'maxlength="120"')}${val('oc', 'Cena', 'inputmode="decimal"')}<label class="tick" style="grid-column:1/-1"><input type="checkbox" id="oz" data-d ${D.oz ? 'checked' : ''}>Zapisz też w cenniku</label><button class="main" style="grid-column:1/-1">${kto ? 'Dodaj do koszyka' : 'Dodaj'}</button></form></section>
         ${l.length ? `<div class="kosz"><span>Koszyk: ${ileR(l)}<b>${zl(sumaK(l))}</b></span>${guzik('koniecK', '', 'Zakończ', 'class="main" id="koniecK"')}</div>` : ''}${oknoP()}${oknoK(kto)}`;
@@ -549,7 +550,9 @@ window.MODULY = {
       /* sklep i ceny */
       klient(v) { W.kto = v; }, dzial(v) { W.dzial = W.dzial === v ? '' : v; },
       zamknijP() { W.poj = null; W.koniecK = false; }, dla(v) { W.dla = v; }, koniecK() { W.koniecK = true; },
-      doK(v) { const p = cennik().find(p => p.id === v), id = klient(); if (!p || !id) return; const l = [...kosz()], i = l.findIndex(x => x.id === v), x = wierszK(p); i < 0 ? l.push(x) : l[i] = { ...l[i], ile: String(Math.min(9999, (parseInt(l[i].ile) || 0) + (x.pk || 1))) }; ustawK(id, l); },
+      doK(v) { const p = cennik().find(p => p.id === v); if (p && klient()) otworzP({ ...wierszK(p), kosz: true }); },
+      /* Płacą papierowymi pieniędzmi, więc ceny można wyzerować jednym dotknięciem i wrócić do poprzednich. */
+      zeroC() { const l = kosz(), po = l.some(x => x.c0 != null); ustawK(klient(), l.map(({ c0, ...x }) => po ? { ...x, c: c0 ?? x.c } : { ...x, c: '0,00', c0: x.c })); },
       zK(v) { ustawK(klient(), kosz().filter((_, i) => i !== +v)); if (!kosz().length) W.koniecK = false; },
       poz(v) { const p = cennik().find(p => p.id === v); if (!p) return; if (route() === 'sklep') return otworzP(wierszK(p)); D.poz = D.poz === v ? '' : v; Object.assign(D, { cn: p.n, cc: naPole(p.c), ck: p.k, co: p.o }); if (p.b) polaB(p.b).forEach((x, i) => { D['cb' + i] = x; }); },
       wsp() { W.wsp = !W.wsp; },
@@ -587,12 +590,19 @@ window.MODULY = {
         toast(`${b.name}: Poczytalność −${Math.min(n, san)}${n >= 5 ? '. Co najmniej 5 naraz: test INT, udany oznacza obłęd chwilowy.' : ''}`, 'Cofnij', () => { edit('badacze', u.id, { san }); draw(); });
       },
       spoza(e) { const id = e.target.dataset.w, n = (D.sbn || '').trim(), hp = parseInt(D.sbp); if (!n || !(hp > 0)) return toast('Wpisz nazwę i Wytrzymałość.'); edit('walki', id, { ucz: [...walka(id).ucz, { k: uid(), r: '', id: '', n, ini: num(parseInt(D.sbz)), los: Math.random(), hp, hpM: hp }] }); D.sbn = D.sbp = D.sbz = ''; },
-      kupF() { if (W.poj && sprzedaj(W.dla, [{ ...W.poj, n: D.kn, ile: D.ki, c: D.kc }])) W.poj = null; },
+      kupF() {
+        if (W.poj?.kosz) {
+          const { kosz: _, ...p } = W.poj, x = { ...p, n: (D.kn || '').trim(), ile: (D.ki || '').trim(), c: (D.kc || '').trim() }, id = klient(), l = [...kosz()], blad = !x.n ? 'Wpisz nazwę.' : !(parseInt(x.ile) > 0) ? 'Wpisz liczbę sztuk.' : kwota(x.c) == null ? 'Wpisz cenę, np. 1,50 albo 0.' : ''; if (blad) return toast(blad);
+          const i = l.findIndex(q => q.id && q.id === x.id && q.n === x.n && (q.c0 ?? q.c) === x.c); i < 0 ? l.push(x) : l[i] = { ...l[i], ile: String(Math.min(9999, (parseInt(l[i].ile) || 0) + parseInt(x.ile))) };
+          ustawK(id, l); W.poj = null; return;
+        }
+        if (W.poj && sprzedaj(W.dla, [{ ...W.poj, n: D.kn, ile: D.ki, c: D.kc }])) W.poj = null;
+      },
       koszyk() { const id = klient(), l = kosz(); if (sprzedaj(id, l, () => ustawK(id, l))) { ustawK(id, []); W.koniecK = false; scrollTo(0, 0); } },
       cena() { const n = (D.cn || '').trim(), c = kwota(D.cc); if (!n || c == null) return toast('Wpisz nazwę i cenę, np. 1,50.'); zapiszC(cennik().map(p => p.id === D.poz ? { ...p, n, c, k: (D.ck || '').trim() || 'Inne', o: (D.co || '').trim(), ...(p.b ? { b: POLA_B.map((_, i) => String(D['cb' + i] || '').replace(/\|/g, '/').trim() || '-').join(' | ') } : {}) } : p)); D.poz = ''; toast('Zapisane w cenniku.'); },
       nowaC() { const n = (D.nn || '').trim(), c = kwota(D.nc), q = (D.nk2 || '').trim() || 'Inne'; if (!n || c == null) return toast('Wpisz nazwę i cenę, np. 1,50.'); zapiszC([...cennik(), { id: uid(), n, c, k: q, o: '', ...(D.nu ? { u: 1 } : {}) }]); D.nn = D.nc = ''; W.dzial = q; toast('Dodane do cennika: ' + n); },
       nowaB() { const n = (D.nn || '').replace(/\|/g, '').trim(), c = (D.nc || '').trim() ? kwota(D.nc) : 0; if (!n || c == null) return toast('Wpisz nazwę i cenę, np. 1,50.'); const id = uid(), k = 'Moja broń'; zapiszC([...cennik(), { id, n, c, k, o: '', b: 'Walka wręcz (bijatyka) | 1K6+MO | - | 1 | - | -' }]); D.nn = D.nc = ''; W.dzial = k; akcje.poz(id); toast('Dodana broń. Uzupełnij statystyki.'); },
-      spozaC() { const n = (D.on || '').trim(), c = kwota(D.oc); if (!n || c == null) return toast('Wpisz nazwę i cenę, np. 1,50.'); const x = { ...wierszK({ id: '', n, c }, c), c: naPole(c) }, id = klient(); if (id) ustawK(id, [...kosz(), x]); else otworzP(x); if (D.oz) zapiszC([...cennik(), { id: uid(), n, c, k: 'Inne', o: '' }]); D.on = D.oc = ''; D.oz = false; },
+      spozaC() { const n = (D.on || '').trim(), c = kwota(D.oc); if (!n || c == null) return toast('Wpisz nazwę i cenę, np. 1,50.'); const x = { ...wierszK({ id: '', n, c }, c), c: naPole(c) }, id = klient(); otworzP(id ? { ...x, kosz: true } : x); if (D.oz) zapiszC([...cennik(), { id: uid(), n, c, k: 'Inne', o: '' }]); D.on = D.oc = ''; D.oz = false; },
     };
 
     document.addEventListener('input', e => {
