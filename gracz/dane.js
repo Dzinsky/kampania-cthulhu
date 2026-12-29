@@ -415,7 +415,7 @@ window.DANE = {
     'Kij bejsbolowy': 'Walka wręcz (bijatyka) | 1K8+MO | wręcz | 1 | - | -',
     'Łom': 'Walka wręcz (bijatyka) | 1K8+MO | wręcz | 1 | - | -',
     'Młotek': 'Walka wręcz (bijatyka) | 1K6+MO | wręcz | 1 | - | -',
-    'Proca': 'Rzucanie | 1K2+½MO (kamyk albo żołądź)/1K3+½MO (kamień)/1K4+½MO (metalowa nakrętka albo kulka) | S/5 m | 1 | - | -',
+    'Proca': 'Rzucanie | 1K2+½MO (kamyk albo żołądź)/1K3+½MO (kamień)/1K4+½MO (śruba albo stalowa kulka) | S/5 m | 1 | - | -',
     'Stary derringer .25 z 5 nabojami': 'Broń palna (krótka) | 1K6 | 3 m | 1 | 1 | 95',
   },
 
