@@ -313,7 +313,7 @@ window.MODULY = {
     }
     const ceny = () => `<p class="soft">Dotknij ceny, żeby poprawić pozycję. Ten cennik widzisz tylko Ty, sklep na start w aplikacji gracza się nie zmienia.</p>${szukaj('Szukaj w cenniku')}${polki(true)}
       <section style="border:0"><h2>Nowa pozycja</h2><form class="new" data-f="nowaC">${pole('nn', 'Nazwa', 'maxlength="120"')}${pole('nc', 'Cena w dolarach', 'inputmode="decimal"')}${pole('nk2', 'Dział', 'maxlength="60" list="dzialy"')}<label class="tick"><input type="checkbox" id="nu" data-d ${D.nu ? 'checked' : ''}>Usługa: nie trafia do ekwipunku</label><button class="main">Dodaj do cennika</button></form></section>`;
-    const bronie = () => `<p class="soft">Dotknij ceny, żeby zmienić broń albo jej statystyki. MO to modyfikator obrażeń. W sklepie dodasz ją graczowi, w walce wybierzesz z listy.</p>${szukaj('Szukaj broni')}${przW()}${polki(true, true)}
+    const bronie = () => `<p class="soft">Dotknij ceny, żeby zmienić broń albo jej statystyki. MO to modyfikator obrażeń. W sklepie dodasz ją graczowi i pokaże się w jego atakach w walce.</p>${szukaj('Szukaj broni')}${przW()}${polki(true, true)}
       <section style="border:0"><h2>Nowa broń</h2><form class="new" data-f="nowaB">${pole('nn', 'Nazwa', 'maxlength="120"')}${pole('nc', 'Cena w dolarach', 'inputmode="decimal"')}<button class="main">Dodaj broń</button></form></section>`;
     /* Kupno: przedmiot do plecaka i wpis w zakupach sesji. Pieniędzy na karcie nie rusza. */
     /* Paczka amunicji z cennika: [ile naboi, nazwa na karcie]. Trafia do ekwipunku na sztuki, cena zostaje za paczkę. */

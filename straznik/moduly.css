@@ -28,7 +28,7 @@ nav a{padding:11px 2px;font-size:clamp(14px,4vw,17px)}
 .poziomy{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.poziomy button{padding:4px 2px;font-size:14px;min-width:0}
 .poziomy button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .inic{margin-top:8px}.inic .row{font-size:15px;color:var(--soft)}
-.wynik{display:grid;gap:8px}.wynik p{margin:0}
+
 .ucz .kto{border:0;text-align:left;padding:4px 0;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
 .ucz .kto small{display:block;font-size:14px;color:var(--soft);font-weight:500}
 .ucz .pw{font-size:22px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -55,3 +55,11 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 .wlasny input{flex:1 1 130px;width:auto}
 .wiecej [aria-pressed=true],.zmpw [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .ucz button.pw{border:0;padding:6px 0 6px 8px;min-width:0;text-decoration:underline dotted;text-underline-offset:5px}.zmpw{margin-top:8px}
+/* Kategoria to pasek na wspólnej tabliczce z pozycjami, otwarta ciemnieje: tak samo jak w aplikacji graczy. */
+[data-gr]{background:var(--card);border-radius:5px;margin-bottom:8px;overflow:hidden}
+[data-gr]>.dzial{border:0;min-height:52px;align-items:center;gap:10px;padding:6px 14px;font:400 23px/1.1 "Caveat Brush","Comic Sans MS",cursive}
+[data-gr]>.dzial .soft{margin-left:auto;font:500 15px/1.2 Barlow,sans-serif}[data-gr]>.dzial::after{content:'+';font:600 24px/1 Barlow,sans-serif}
+[data-gr]:has(>[data-tr]:not([hidden])){margin-bottom:18px}
+[data-gr]:has(>[data-tr]:not([hidden]))>.dzial{background:var(--ink);color:var(--bg);border-radius:0}[data-gr]:has(>[data-tr]:not([hidden]))>.dzial .soft{color:inherit}[data-gr]:has(>[data-tr]:not([hidden]))>.dzial::after{content:'−'}
+[data-tr]{padding:4px 14px 8px}[data-tr]>:last-child .wiersz,[data-tr]>.wiersz:last-child{border-bottom:0}[data-gr] .ed{background:var(--bg)}
+.wynik{display:block}
