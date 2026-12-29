@@ -110,19 +110,41 @@ window.MODULY = {
       const strata = Math.max(0, num(d.v) - san), prog = Math.max(1, Math.ceil(num(d.v) / 5)); return { strata, prog, od: num(d.v), zle: strata >= prog };
     }
     const nowaDoba = id => { const b = S.badacze.get(id); if (b) ustaw('bohaterowie', id, { doba: { s: open()?.id || '', v: num(b.san) } }); };
+    /* Tarcza Poczytalności: ile bohater stracił przez dany rodzaj istoty. Każda strata zostaje osobno, z sesją, żeby odporność dało się z tego policzyć.
+       tarcze = [{ i: id wzoru w potworach albo '', n: nazwa, h: [{ s: sesja, d: data, x: ile }] }] */
+    const maxR = t => { const c = String(t || '').split('/').pop().replace(/\s/g, '').toUpperCase().replace(/D(?=\d)/g, 'K'); return /^(\d*K)?\d+([+-](\d*K)?\d+)*$/.test(c) ? [...c.matchAll(/([+-]?)(?:(\d*)K)?(\d+)/g)].reduce((a, [, z, i, n]) => a + (z === '-' ? (i == null ? -n : -(i || 1)) : (i == null ? 1 : +(i || 1)) * n), 0) : 0; };
+    const gatunek = id => { const o = S.potwory.get(id); if (!o) return null; const w = o.przyg && S.potwory.get(o.wzor); return w ? { i: o.wzor, n: w.n || '' } : { i: o.przyg ? o.wzor || id : id, n: String(o.n || '').replace(o.przyg ? /\s+\d+$/ : /$^/, '') }; };
+    const poNazwieT = n => poNazwie('potwory').find(o => String(o.n || '').trim().toLowerCase() === n.toLowerCase());
+    const tenSam = g => t => g.i ? t.i === g.i : !t.i && t.n.toLowerCase() === g.n.toLowerCase();
+    const razem = t => (t?.h || []).reduce((a, x) => a + num(x.x), 0);
+    const maxT = t => maxR(S.potwory.get(t.i)?.poczyt);
+    const stanT = t => `łącznie −${razem(t)}${maxT(t) ? `, najwięcej za jednym razem ${maxT(t)}` : ''}`;
+    /* Odejmuje Poczytalność i zapisuje, przez kogo (g = null: inna przyczyna). Jedno „Cofnij” cofa oba. */
+    function przeraz(id, n, g) {
+      const b = S.badacze.get(id), san = num(b.san), x = Math.min(n, san), byl = tj(id).tarcze || []; if (!tj(id).doba) nowaDoba(id);
+      edit('badacze', id, { san: san - x });
+      if (g && x) { const l = structuredClone(byl), w = { s: open()?.id || '', d: day(), x }, t = l.find(tenSam(g)); t ? t.h.push(w) : l.push({ ...g, h: [w] }); ustaw('bohaterowie', id, { tarcze: l }); }
+      toast(`${b.name}: Poczytalność −${x}${g && x ? ` (${g.n})` : ''}${n >= 5 ? '. Co najmniej 5 naraz: test INT, udany oznacza obłęd chwilowy.' : ''}`, 'Cofnij', () => { edit('badacze', id, { san }); if (g && x) ustaw('bohaterowie', id, { tarcze: byl }); draw(); });
+    }
+    const kiedyT = x => `${S.sesje.get(x.s) ? 'sesja ' + num(S.sesje.get(x.s).no) : 'poza sesją'}: −${num(x.x)}`;
+    const tarcza = id => `<h3>Tarcza Poczytalności</h3><p class="soft">Straty zapisane osobno dla każdego rodzaju istoty.</p>
+        ${(tj(id).tarcze || []).map((t, i) => `<div class="wiersz"><div><b>${E(t.n)}</b><small>${stanT(t)}</small><small>${t.h.map(kiedyT).join(', ')}</small></div>${guzik('usunT', `${id}|${i}`, '✕', `class="x" aria-label="Usuń zapis strat: ${E(t.n)}"`)}</div>`).join('')}
+        <form class="pay" data-f="strachK" data-b="${E(id)}" style="grid-template-columns:1fr 80px">${val('tn', 'Przez kogo, np. Ghul', 'maxlength="60" list="istoty"')}${val('tx', 'Ile', 'maxlength="12"')}<button style="grid-column:1/-1">Odejmij Poczytalność i zapisz</button></form><datalist id="istoty">${poNazwie('potwory').map(o => `<option value="${E(o.n)}">`).join('')}</datalist>`;
     function tajne(id) {
       const t = tj(id), d = doba(id);
       return `<section id="tajne"><h2>Tylko dla Ciebie</h2><p class="soft">Gracz tego nie widzi.</p>
         ${d ? `<div class="${d.zle ? 'alarm' : ''}"><p>Poczytalność od początku doby: <b>${d.strata ? '−' + d.strata : 'bez strat'}</b> (z ${d.od}). ${d.zle ? '<b>Stracił co najmniej jedną piątą: możliwy obłęd bezterminowy.</b>' : `Próg jednej piątej to ${d.prog}.`}</p></div>` : '<p>Strata Poczytalności w ciągu doby liczy się od rozpoczęcia sesji albo od teraz.</p>'}
         ${guzik('doba', id, 'Nowa doba')}
+        ${tarcza(id)}
+        <h3>Liczniki i informacje</h3>
         <ul>${(t.liczniki || []).map((l, i) => `<li><span>${E(l.n)}${num(l.m) ? `<small>najwyżej ${num(l.m)}</small>` : ''}</span>${guzik('licz', `${id}|${i}|-1`, '−', `aria-label="${E(l.n)}, minus 1"`)}<b style="font-size:20px;min-width:26px;text-align:center">${num(l.v)}</b>${guzik('licz', `${id}|${i}|1`, '+', `aria-label="${E(l.n)}, plus 1"`)}${guzik('usunLicz', `${id}|${i}`, '✕', `class="x" aria-label="Usuń licznik ${E(l.n)}"`)}</li>`).join('')}</ul>
-        <form class="pay" data-f="licznik" data-b="${E(id)}" style="grid-template-columns:1fr 80px">${val('ln', 'Nowy licznik, np. Tarcza Poczytalności', 'maxlength="60"')}${val('lv', 'Ile', 'inputmode="numeric" maxlength="3"')}<label class="tick" style="grid-column:1/-1"><input type="checkbox" id="lw" data-d ${D.lw ? 'checked' : ''}>Dodaj wszystkim badaczom</label><button style="grid-column:1/-1">Dodaj licznik</button></form>
+        <form class="pay" data-f="licznik" data-b="${E(id)}" style="grid-template-columns:1fr 80px">${val('ln', 'Nowy licznik, np. Dni bez snu', 'maxlength="60"')}${val('lv', 'Ile', 'inputmode="numeric" maxlength="3"')}<label class="tick" style="grid-column:1/-1"><input type="checkbox" id="lw" data-d ${D.lw ? 'checked' : ''}>Dodaj wszystkim badaczom</label><button style="grid-column:1/-1">Dodaj licznik</button></form>
         ${(t.wpisy || []).map((w, i) => `<div class="wiersz"><div><b>${E(w.n)}</b><small style="white-space:pre-wrap">${E(w.t)}</small></div>${guzik('usunWpis', `${id}|${i}`, '✕', `class="x" aria-label="Usuń: ${E(w.n)}"`)}</div>`).join('')}
         <form class="pay" data-f="wpisB" data-b="${E(id)}" style="grid-template-columns:1fr">${val('wn', 'Dodatkowa informacja, np. Blizna', 'maxlength="80"')}${val('wt', 'Szczegóły', 'maxlength="1000"')}<button>Dodaj informację</button></form></section>`;
     }
     const bohaterowie = () => `<p class="soft">Szybki przegląd rzeczy, których gracze nie widzą. Dodajesz je na karcie badacza.</p>${grajacy().map(b => { const t = tj(b.id), d = doba(b.id);
       return `<div class="sess"><div class="row"><a href="#b-${E(b.id)}" class="m" style="font-size:25px;color:inherit">${E(pelne(b))}</a><span>Poczytalność <b>${num(b.san)}</b>${d?.strata ? ` (−${d.strata})` : ''}</span></div>${d?.zle ? '<span class="znak">stracił jedną piątą Poczytalności w ciągu doby</span>' : ''}
-      <ul>${(t.liczniki || []).map((l, i) => `<li><span>${E(l.n)}</span>${guzik('licz', `${b.id}|${i}|-1`, '−', `aria-label="${E(l.n)}, minus 1"`)}<b>${num(l.v)}${num(l.m) ? '/' + num(l.m) : ''}</b>${guzik('licz', `${b.id}|${i}|1`, '+', `aria-label="${E(l.n)}, plus 1"`)}</li>`).join('')}${(t.wpisy || []).map(w => `<li><span><b>${E(w.n)}</b><small>${E(w.t)}</small></span></li>`).join('')}</ul></div>`; }).join('') || '<p>Nie ma jeszcze badaczy.</p>'}`;
+      <ul>${(t.tarcze || []).map(x => `<li><span><b>${E(x.n)}</b><small>Tarcza Poczytalności: ${stanT(x)}</small></span></li>`).join('')}${(t.liczniki || []).map((l, i) => `<li><span>${E(l.n)}</span>${guzik('licz', `${b.id}|${i}|-1`, '−', `aria-label="${E(l.n)}, minus 1"`)}<b>${num(l.v)}${num(l.m) ? '/' + num(l.m) : ''}</b>${guzik('licz', `${b.id}|${i}|1`, '+', `aria-label="${E(l.n)}, plus 1"`)}</li>`).join('')}${(t.wpisy || []).map(w => `<li><span><b>${E(w.n)}</b><small>${E(w.t)}</small></span></li>`).join('')}</ul></div>`; }).join('') || '<p>Nie ma jeszcze badaczy.</p>'}`;
 
     /* ---------- sesja ---------- */
     function nowaSesja() {
@@ -311,12 +333,15 @@ window.MODULY = {
       return `<div class="inic"><div class="row"><span>${u.prz ? 'Przerzut z kością premiową' : `Inicjatywa, ZR ${progi(u.ini)}`}</span>${guzik('iniR', v, 'Rzuć w aplikacji', `class="link" aria-label="Rzuć na inicjatywę: ${E(nazwaU(u))}"`)}</div>${poziomy('iniP', v, u.prz ? -1 : poziomI(u), 'Inicjatywa, ' + nazwaU(u))}</div>`;
     }
     const STR = ['wrog', 'sprzym', 'gracz'];
+    const straszni = w => { const l = []; for (const x of w.ucz || []) { const g = x.r === 'potwory' && gatunek(x.id); if (g && !l.some(tenSam(g))) l.push(g); } return l; };
+    /* Jeden rodzaj istoty w walce jest wybrany od razu; przy kilku trzeba wskazać. */
+    const ktoStraszy = (w, u) => { const l = straszni(w), v = D.sod || (l.length === 1 ? l[0].i : ''); return l.length ? `<select id="sod" data-d aria-label="Przez kogo">${l.length > 1 ? `<option value="">Przez kogo?</option>` : ''}${l.map(g => { const t = (tj(u.id).tarcze || []).find(tenSam(g)); return `<option value="${E(g.i)}" ${v === g.i ? 'selected' : ''}>${E(g.n)}${t ? ` (dotąd −${razem(t)})` : ''}</option>`; }).join('')}<option value="-" ${v === '-' ? 'selected' : ''}>inna przyczyna</option></select>` : ''; };
     function wiersz(w, u) {
       const o = wzor(u), b = u.r === 'badacze', [hp, m] = pwU(u), otw = W.otw === u.k, v = w.id + '|' + u.k, d = b && doba(u.id);
       const znaki = [u.poza && 'poza walką', hp <= 0 && (b ? (u.ciezka ? 'umiera' : 'nieprzytomny') : 'pokonany'), hp > 0 && u.ciezka && 'ciężka rana', d?.zle && 'stracił 1/5 Poczytalności', obronil(w, u) && 'obrony w rundzie: ' + obronil(w, u), u.st].filter(Boolean);
       const szcz = !otw ? '' : `<div class="wiecej">
         ${w.stan === 'trwa' ? przebieg(w, u, v) : ''}
-        ${b && o ? `<div class="rzad">${guzik('san', u.k, `Poczytalność ${num(o.san)}`, `aria-expanded="${W.san === u.k}"`)}</div>${W.san === u.k ? `<form class="rzad" data-f="strach" data-v="${E(v)}"><input id="sn" data-d value="${E(D.sn)}" placeholder="ile traci" aria-label="Utrata Poczytalności" autocomplete="off"><button class="main">Odejmij</button></form>` : ''}<p>Szczęście <b>${num(o.luck)}</b>, MO <b>${E(o.db || '0')}</b>. <a href="#b-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p><p class="soft">${(o.skills || []).filter(x => UMW.test(x.n)).map(x => `${E(x.n)} ${num(x.v)}`).join(', ')}</p>` : ''}
+        ${b && o ? `<div class="rzad">${guzik('san', u.k, `Poczytalność ${num(o.san)}`, `aria-expanded="${W.san === u.k}"`)}</div>${W.san === u.k ? `<form class="rzad" data-f="strach" data-v="${E(v)}"><input id="sn" data-d value="${E(D.sn)}" placeholder="ile traci" aria-label="Utrata Poczytalności" autocomplete="off">${ktoStraszy(w, u)}<button class="main">Odejmij</button></form>` : ''}<p>Szczęście <b>${num(o.luck)}</b>, MO <b>${E(o.db || '0')}</b>. <a href="#b-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p><p class="soft">${(o.skills || []).filter(x => UMW.test(x.n)).map(x => `${E(x.n)} ${num(x.v)}`).join(', ')}</p>` : ''}
         ${!b && o ? `<p>${num(o.pancerz) ? `Pancerz <b>${num(o.pancerz)}</b>, ` : ''}${num(o.unik) ? `Unik <b>${num(o.unik)}</b>, ` : ''}MO <b>${E(moOf(o))}</b>${o.ruch ? `, Ruch <b>${E(o.ruch)}</b>` : ''}${o.poczyt ? `, utrata Poczytalności <b>${E(o.poczyt)}</b>` : ''}${o.ileAtakow ? `, ataki na rundę: <b>${E(o.ileAtakow)}</b>` : ''}</p>
           ${o.umiej || o.moce ? `<p class="soft" style="white-space:pre-wrap">${E([o.umiej, o.moce].filter(Boolean).join('\n'))}</p>` : ''}<p><a href="#${u.r}-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p>` : ''}
         <label>Uwagi<input data-ust="${E(v)}" value="${E(u.st)}" maxlength="80" placeholder="np. przewrócony, przyparty do ściany" autocomplete="off"></label>
@@ -540,6 +565,7 @@ window.MODULY = {
       /* tajne informacje */
       doba(id) { const o = tj(id).doba || null; nowaDoba(id); toast('Straty Poczytalności liczą się od nowa.', 'Cofnij', () => { ustaw('bohaterowie', id, { doba: o }); draw(); }); },
       licz(v) { const [id, i, d] = roz(v), l = structuredClone(tj(id).liczniki || []); if (!l[i]) return; l[i].v = Math.max(0, Math.min(num(l[i].m) || 999, num(l[i].v) + +d)); ustaw('bohaterowie', id, { liczniki: l }, 1); },
+      usunT(v) { const [id, i] = roz(v), o = tj(id).tarcze || []; ustaw('bohaterowie', id, { tarcze: o.filter((_, j) => j !== +i) }); toast('Zapis strat usunięty. Poczytalność na karcie bez zmian.', 'Cofnij', () => { ustaw('bohaterowie', id, { tarcze: o }); draw(); }); },
       usunLicz(v) { const [id, i] = roz(v), o = tj(id).liczniki || []; ustaw('bohaterowie', id, { liczniki: o.filter((_, j) => j !== +i) }); toast('Licznik usunięty.', 'Cofnij', () => { ustaw('bohaterowie', id, { liczniki: o }); draw(); }); },
       usunWpis(v) { const [id, i] = roz(v), o = tj(id).wpisy || []; ustaw('bohaterowie', id, { wpisy: o.filter((_, j) => j !== +i) }); toast('Informacja usunięta.', 'Cofnij', () => { ustaw('bohaterowie', id, { wpisy: o }); draw(); }); },
       /* walka */
@@ -658,9 +684,13 @@ window.MODULY = {
         ust(n); toast(`${nazwaU(u)}: PW z ${hp} na ${n}${+t > m ? ', czyli do pełna' : ''}.`, 'Cofnij', () => { ust(hp); draw(); });
       },
       strach(e) {
-        const [id, kk] = roz(e.target.dataset.v), u = walka(id).ucz.find(u => u.k === kk), n = rzut(D.sn), b = S.badacze.get(u.id); if (n == null) return toast('Wpisz, ile Poczytalności traci.'); W.san = D.sn = '';
-        const san = num(b.san); if (!tj(u.id).doba) nowaDoba(u.id); edit('badacze', u.id, { san: Math.max(0, san - n) });
-        toast(`${b.name}: Poczytalność −${Math.min(n, san)}${n >= 5 ? '. Co najmniej 5 naraz: test INT, udany oznacza obłęd chwilowy.' : ''}`, 'Cofnij', () => { edit('badacze', u.id, { san }); draw(); });
+        const [id, kk] = roz(e.target.dataset.v), w = walka(id), u = w.ucz.find(u => u.k === kk), n = rzut(D.sn), l = straszni(w), v = D.sod || (l.length === 1 ? l[0].i : l.length ? '' : '-');
+        if (n == null) return toast('Wpisz, ile Poczytalności traci.'); if (!v) return toast('Wybierz, przez kogo ją traci.');
+        W.san = D.sn = D.sod = ''; przeraz(u.id, n, l.find(g => g.i === v) || null);
+      },
+      strachK(e) {
+        const id = e.target.dataset.b, t = (D.tn || '').trim(), n = rzut(D.tx); if (!t) return toast('Wpisz, przez kogo traci Poczytalność.'); if (!n) return toast('Wpisz, ile Poczytalności traci.');
+        const o = poNazwieT(t); D.tn = D.tx = ''; przeraz(id, n, o ? { i: o.id, n: o.n } : { i: '', n: t });
       },
       spoza(e) { const id = e.target.dataset.w, n = (D.sbn || '').trim(), hp = parseInt(D.sbp); if (!n || !(hp > 0)) return toast('Wpisz nazwę i Wytrzymałość.'); edit('walki', id, { ucz: [...walka(id).ucz, { k: uid(), r: '', id: '', n, ini: num(parseInt(D.sbz)), los: Math.random(), hp, hpM: hp }] }); D.sbn = D.sbp = D.sbz = ''; },
       kupF() {
