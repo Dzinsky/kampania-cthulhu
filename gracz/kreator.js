@@ -11,7 +11,7 @@ const STEPS=[['plec','Płeć'],['imie','Imię'],['wiek','Wiek'],['zawod','Zawód
 const LOS={ideologia:['Ideologia','W co wierzy Twój badacz?'],osoba:['Ważna osoba','Kto jest dla niego najważniejszy?'],miejsce:['Ważne miejsce','Dokąd wraca, choćby myślami?']};
 const num=n=>Number.isFinite(+n)?+n:0,rnd=n=>1+Math.floor(Math.random()*n);
 const nowy=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),plec:'',imie:'',nazwisko:'',player:'',ur:{},occ:'',prop:{imie:[],nazwisko:[],occ:[]},map:Array(8).fill(null),luck:(rnd(6)+rnd(6)+rnd(6))*5,slots:{},oz:{},oi:{},ex:[],ideologia:{},osoba:{},miejsce:{},eq:{},ulica:''});
-let d=nowy(),q='',qz='',stale=false,arm='',tt,spec={k:'Język obcy',t:''},los='',wyn='',wzi=null;
+let d=nowy(),q='',qz='',stale=false,arm='',tt,spec={k:'',t:''},los='',wyn='',wzi=null;
 const KEY='badacz-v2';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d));$('note').textContent=''}catch(e){$('note').textContent='Ta przeglądarka nie zapamięta postaci. Dokończ ją bez zamykania strony.'}};
 
@@ -51,7 +51,7 @@ const zOdm=([n,c,,l])=>`<div class="od"><span>${E(n)}<small>${zl(c)}</small></sp
 const sklepOdswiez=()=>{const z=zost();document.querySelectorAll('[data-odl]').forEach(e=>{const l=odm(RZ.get(e.dataset.odl));if([...e.children].map(x=>x.dataset.r).join('|')!=l.join('|'))e.innerHTML=l.map(k=>wiersz(k,cena(k))).join('')});document.querySelectorAll('[data-a=odm]').forEach(b=>b.disabled=cena(b.dataset.k)>z);$('pool').textContent=poolE();document.querySelectorAll('.sh').forEach(e=>{const n=num(d.eq[e.dataset.r]);e.querySelector('b').textContent=n;e.classList.toggle('mam',n>0);const [m,p]=e.querySelectorAll('button');m.disabled=!n;p.disabled=cena(e.dataset.r)>z||n>=99});
  document.querySelectorAll('[data-dz]').forEach(e=>{const n=ileW(SK.dzialy[e.dataset.dz][1]);e.textContent=n?`w koszyku: ${n}`:''})};
 
-/* losowanie z listy: k10 dla krótkich list opisów, k100 dla imion */
+/* losowanie z listy: k10 dla kategorii opisów, k100 dla imion, nazwisk i zawodów */
 const lista=f=>f=='occ'?W.zawody.map(o=>o.n):f=='imie'?W.imiona[d.plec]||[]:f=='nazwisko'?(Array.isArray(W.nazwiska)?W.nazwiska:W.nazwiska[d.plec]||[]):W[f];
 const kosc=f=>f in LOS&&lista(f).length<=10?10:100;
 const wez=(f,r)=>{if(f=='occ')return W.zawody.find(o=>o.nr==r)?.n;const l=lista(f);return l[Math.min(l.length,Math.ceil(r*l.length/kosc(f)))-1]};
@@ -59,7 +59,9 @@ const wez=(f,r)=>{if(f=='occ')return W.zawody.find(o=>o.nr==r)?.n;const l=lista(
 const ILE=f=>Math.min(3,new Set(lista(f)).size);
 const dodaj=(f,r)=>{const x=wez(f,r);if(!x){wyn='';return toast(`Wynik ${r} to dodatkowy rzut. Rzuć jeszcze raz.`)}if(d.prop[f].length>=ILE(f))d.prop[f]=[];const p=d.prop[f];if(p.some(i=>i.x==x))return toast(`Wynik ${r}: ${x} już jest na liście. Rzuć jeszcze raz.`);p.push({r,x});wyn='';if(p.length>=ILE(f))los=''};
 const trzyRzuty=f=>{const o=[];while(o.length<ILE(f)){const r=rnd(100),x=wez(f,r);if(x&&!o.some(i=>i.x==x))o.push({r,x})}return o};
-const wpisz=(f,r)=>{const x=wez(f,r);if(!x)return;f in LOS?d[f]={...d[f],w:x}:d[f]=x;los='';wyn='';save();draw();if(f in LOS)document.querySelector('.pick [aria-pressed=true]')?.scrollIntoView({block:'center'});toast(`Wynik ${r}: ${x}`)};
+/* Opis należy do kategorii: po zmianie kategorii czeka, aż gracz do niej wróci. */
+const kat=(f,w)=>{const o=d[f];if(o.w==w)return;const ts={...o.ts};if(o.w)ts[o.w]=o.t||'';d[f]={w,t:ts[w]||(o.w?'':o.t||''),ts}};
+const wpisz=(f,r)=>{const x=wez(f,r);if(!x)return;kat(f,x);save();draw();toast(`Wynik ${r}: ${x}`)};
 /* Rzut na ekranie: k100 to dwie kości dziesięciościenne, 00 i 0 razem dają 100. */
 function rzut(n,rs,cb){const o=$('dice'),two=n==100,ks=rs.flatMap(r=>two?[String(Math.floor(r%100/10)*10).padStart(2,'0'),String(r%10)]:[String(r)]),w=two?2:1;
  o.classList.toggle('male',rs.length>1);o.innerHTML=rs.map(()=>`<div>${'<div class="die"><span></span></div>'.repeat(w)}<p role="status"></p></div>`).join('');o.hidden=false;const s=[...o.querySelectorAll('span')];
@@ -73,11 +75,13 @@ const pick=(l,s,a)=>`<div class="pick">${l.map(x=>`<button data-a="${a}" data-k=
 const panel=f=>{const p=d.prop[f],n=p&&ILE(f);return (los==f?`<div class="los"><button class="main" data-a="rzuc" data-k="${f}">${p?`Rzuć ${n} razy k100 tutaj`:`Rzuć k${kosc(f)} tutaj`}</button><p>${p?`albo rzuć własną kostką ${n} razy i wpisuj wyniki po kolei. Teraz wynik ${p.length%n+1} z ${n}:`:'albo rzuć własną kostką i wpisz wynik:'}</p><div class="row" style="flex-wrap:nowrap"><input id="wyn" inputmode="numeric" value="${E(wyn)}" placeholder="1–${kosc(f)}" aria-label="Wynik k${kosc(f)}"><button data-a="wynik" data-k="${f}">Użyj</button></div></div>`:`<button data-a="los" data-k="${f}">${!p?'Losowe':p.length>=n?'Wylosuj inne trzy':'Losowe, trzy do wyboru'}</button>`)
  +(p?.length?`<div class="trzy" id="p-${f}">${p.map(i=>`<button data-a="${f}" data-k="${E(i.x)}" aria-pressed="${i.x==d[f]}" ${p.length<n?'disabled':''}>${E(i.x)}<small>${i.r}</small></button>`).join('')}${Array.from({length:Math.max(0,n-p.length)},(_,i)=>`<button disabled class="pusty">Rzut ${p.length+i+1}</button>`).join('')}</div>${p.length<n?`<p>Wybierzesz, gdy będą wszystkie ${n} propozycje.</p>`:''}`:'')};
 const skill=(w,k)=>{const i=E(k);return `<div class="sk"><span>${i.replace('/','/<wbr>')}</span><b>${val(k)}</b><button data-a="pt" data-w="${w}" data-k="${i}" data-n="-5" aria-label="${i}, minus 5">−</button><input data-p="${w}" data-k="${i}" inputmode="numeric" value="${num(d[w][k])||''}" placeholder="0" aria-label="${i}, dodane punkty"><button data-a="pt" data-w="${w}" data-k="${i}" data-n="5" aria-label="${i}, plus 5">+</button></div>`};
-/* przykładowe specjalizacje: wybrana jest zaznaczona, a wzięta gdzie indziej nieaktywna */
-const przyklady=(k,a,i,teraz,zajete)=>W.przyklady[k]?`<div class="prz">${W.przyklady[k].map(t=>`<button data-a="${a}" data-i="${i}" data-k="${E(t)}" aria-pressed="${t==teraz}" ${t!=teraz&&zajete.includes(`${k} (${t})`)?'disabled':''}>${E(t)}<small>${base(`${k} (${t})`)}</small></button>`).join('')}</div>`:'';
-const ustawSp=(i,t)=>{const a=slotKey(i);d.slots[i]={k:d.slots[i]?.k||opts(O().c[i])[0],t:t.trim()};const b=slotKey(i);if(a!=b&&d.oz[a]){d.oz[b]=num(d.oz[b])+d.oz[a];delete d.oz[a]}prune()};
+/* Specjalizacja: lista przykładów z pozycją „Własne”, która odsłania pole do wpisania. Rodzaje bez przykładów mają samo pole. */
+const PRZ={...W.przyklady,'Język obcy':SK.jezyki};
+const wlasna=(k,s)=>!PRZ[k]||!!s.wl||!!(s.t&&!PRZ[k].includes(s.t));
+const jaka=(k,s,sel,inp,zajete)=>{const l=PRZ[k],w=wlasna(k,s);return (l?`<select ${sel} aria-label="${k}, specjalizacja">${w||s.t?'':`<option value="">Wybierz ${k=='Język obcy'?'język':'specjalizację'}</option>`}${l.map(t=>`<option value="${E(t)}" ${!w&&t==s.t?'selected':''} ${t!=s.t&&zajete.includes(`${k} (${t})`)?'disabled':''}>${E(t)}</option>`).join('')}<option value="*" ${w?'selected':''}>Własne</option></select>`:'')+(w?`<input ${inp} maxlength="40" value="${E(s.t)}" placeholder="${SP[k]}" aria-label="${k}, jaka?">`:'')};
+const ustawSp=(i,t,wl)=>{const a=slotKey(i);d.slots[i]={k:d.slots[i]?.k||opts(O().c[i])[0],t:t.trim(),wl};const b=slotKey(i);if(a!=b&&d.oz[a]){d.oz[b]=num(d.oz[b])+d.oz[a];delete d.oz[a]}prune()};
 const poolT=w=>{const l=left(w);return l<0?`Rozdano o ${-l} za dużo. Odejmij punkty.`:`Zostało ${l} z ${pool(w)} punktów`};
-const opis=f=>()=>`<p class="lead">${LOS[f][1]} Wybierz z listy albo wylosuj.</p>${panel(f)}<div style="height:14px"></div>${pick(W[f],d[f].w,f)}<div class="f" style="margin-top:18px"><label>Szczegóły, jeśli chcesz<textarea id="t-${f}" data-o="${f}" maxlength="800">${E(d[f].t)}</textarea></label></div>`;
+const opis=f=>()=>{const w=d[f].w,i=W[f].indexOf(w);return `<p class="lead">${LOS[f][1]}</p><div class="kat"><select data-kat="${f}" aria-label="${LOS[f][0]}, kategoria">${w?'':'<option value="">Wybierz z listy</option>'}${W[f].map((x,n)=>`<option value="${E(x)}" ${x==w?'selected':''}>${n+1}. ${E(x)}</option>`).join('')}</select><button data-a="rzuc" data-k="${f}">Losuj</button></div>${w?`<h2 id="kat">${E(w)}</h2><p id="pyt">${E(W.pytania[f][i]||'Co to dla ciebie znaczy?')}</p><textarea class="opis" id="t-${f}" data-o="${f}" maxlength="800" aria-labelledby="kat pyt" placeholder="Napisz kilka zdań">${E(d[f].t)}</textarea>`:`<p class="soft" style="margin-top:14px">Wybierz z listy albo wylosuj. Potem odpowiesz na krótkie pytanie.</p>`}`};
 const zaw=()=>{const f=qz.trim().toLowerCase(),l=W.zawody.filter(o=>o.n.toLowerCase().includes(f));if(!l.length)return '<p style="margin-top:12px">Nie ma takiego zawodu na liście.</p>';
  return [...new Set(l.map(o=>o.d))].map(g=>`<details ${f||l.some(o=>o.d==g&&o.n==d.occ)?'open':''}><summary>${E(g)}</summary>${pick(l.filter(o=>o.d==g).map(o=>o.n),d.occ,'occ')}</details>`).join('')};
 const brak='<p class="lead">Najpierw rozdaj cechy, bo od nich zależy liczba punktów.</p><button class="main" data-a="go" data-v="cechy">Przejdź do cech</button>';
@@ -97,11 +101,10 @@ cechy:()=>{const x=full()&&der(),kaf=j=>`<button class="kaf" data-kaf="${j}" ari
  <h2 style="margin-top:24px">To liczy się samo</h2><div class="sum der">${[['Wytrzymałość',x&&x.hp],['Poczytalność',x&&x.san],['Szczęście',d.luck],['Ruch',x&&x.mov],['Modyfikator obrażeń',x&&x.db],['Krzepa',x&&x.bld]].map(([t,v])=>`<div>${t}<b>${v===false?'–':v}</b></div>`).join('')}</div><p class="soft">Szczęście kreator wylosował raz, 3k6 ×5. Zmiany związane z wiekiem wprowadzi Strażnik na pierwszej sesji.</p>`},
 umiejetnosci(){const o=O();if(!o)return '<p class="lead">Najpierw wybierz zawód, bo od niego zależą umiejętności.</p><button class="main" data-a="go" data-v="zawod">Przejdź do zawodu</button>';if(!full())return brak;const n=naj();
  return `<p class="lead">${E(occN())}: ${pool('oz')} punktów, czyli Wykształcenie ${n&&n!='WYK'?`×2 i ${CH[n]} ×2${o.a.length>1?`. ${CH[n]} jest tu najkorzystniejsza`:''}`:'×4'}.</p>
- ${o.c.length?`<h2>Do wyboru</h2><div class="cols">${o.c.map((c,i)=>{const s=d.slots[i]||{},k=opts(c),ct=k.length==1?k[0]:s.k;return `<div class="slot"><select data-slot="${i}" aria-label="Umiejętność do wyboru ${i+1}">${k.length>1?'<option value="">Wybierz umiejętność</option>':''}${opt(k,slotKey(i)?ct:'')}</select>${ct in CAT?`<input data-sp="${i}" maxlength="40" value="${E(s.t)}" placeholder="${SP[ct]}" aria-label="${ct}, jaka?">${przyklady(ct,'przyk',i,(s.t||'').trim(),occKeys())}`:''}</div>`}).join('')}</div>`:''}
+ ${o.c.length?`<h2>Do wyboru</h2><div class="cols">${o.c.map((c,i)=>{const s=d.slots[i]||{},k=opts(c),ct=k.length==1?k[0]:s.k;return `<div class="slot"><select data-slot="${i}" aria-label="Umiejętność do wyboru ${i+1}">${k.length>1?'<option value="">Wybierz umiejętność</option>':''}${opt(k,slotKey(i)?ct:'')}</select>${ct in CAT?jaka(ct,s,`data-spw="${i}"`,`data-sp="${i}"`,occKeys()):''}</div>`}).join('')}</div>`:''}
  <div class="pool" id="pool">${poolT('oz')}</div>${occKeys().map(k=>skill('oz',k)).join('')}`},
 hobby:()=>!full()?brak:`<p class="lead">To, czego badacz nauczył się poza pracą: Inteligencja ×2. Punkty dodasz do dowolnej umiejętności.</p><div class="pool" id="pool">${poolT('oi')}</div>
- <input id="q" value="${E(q)}" placeholder="Szukaj umiejętności" aria-label="Szukaj umiejętności"><div id="list">${hob()}</div>
- <section style="margin-top:22px"><h2>Dodaj własną odmianę</h2><div class="f"><select id="sk" aria-label="Rodzaj">${opt(Object.keys(CAT),spec.k)}</select><input id="sx" maxlength="40" value="${E(spec.t)}" placeholder="${SP[spec.k]}" aria-label="Jaka?">${przyklady(spec.k,'przykH','','',[...occKeys(),...d.ex,...Object.keys(d.oi)])}<button data-a="ex">Dodaj do listy</button></div></section>`,
+ <input id="q" value="${E(q)}" placeholder="Szukaj umiejętności" aria-label="Szukaj umiejętności"><div id="list">${hob()}</div>`,
 ideologia:opis('ideologia'),osoba:opis('osoba'),miejsce:opis('miejsce'),
 ekwipunek:()=>`<p class="lead">Masz ${zl(SK.budzet)} na zakupy. Czego nie wydasz, zostaje w kieszeni. ${SK.darmo.length?'Za darmo dostajesz: '+E(SK.darmo.map(x=>x[0].toLowerCase()+x.slice(1)).join('; '))+'.':''}</p><div class="pool" id="pool"></div>
  ${SK.dzialy.map(([t,l],i)=>`<details><summary>${E(t)}<small data-dz="${i}"></small></summary>${l.map(r=>r[3]?zOdm(r):wiersz(...r)).join('')}</details>`).join('')}`,
@@ -113,14 +116,16 @@ gotowe(){const w=warn(),c=st(),x=der(),ok=d.imie.trim()&&O()&&full();return `<h2
  <div class="f" style="margin-top:20px"><label>Jak badacz trafił na ulicę?<textarea id="ulica" data-t maxlength="3000" placeholder="Możesz dopisać teraz albo opowiedzieć na sesji">${E(d.ulica)}</textarea></label><label>Kto nim gra<input id="player" data-t maxlength="80" value="${E(d.player)}" autocomplete="off"></label></div>
  ${ok?`<section style="margin-top:22px"><h2>Wyślij Strażnikowi</h2><p class="lead">Skopiuj całość i wklej w wiadomości do Strażnika. Korekty wieku i pakiety doda na pierwszej sesji.</p><button class="main" data-a="copy" style="width:100%;max-width:560px">Kopiuj postać</button><textarea id="out" readonly aria-label="Postać do wysłania" style="margin-top:12px;font-size:14px;max-width:560px">${E(out())}</textarea></section>`:''}
  <button class="link neg" data-a="reset">${arm?'Na pewno skasować tę postać?':'Zacznij nową postać'}</button>`}};
-const hob=()=>allKeys().filter(k=>k.toLowerCase().includes(q.toLowerCase())).map(k=>skill('oi',k)).join('');
+/* Rodzaj umiejętności (np. Język obcy) ma plusik, który dodaje konkretną odmianę jako osobną umiejętność. */
+const rodzaj=k=>{const o=spec.k==k;return `<div class="sk"><span>${E(k).replace('/','/<wbr>')}</span><button class="dod" data-a="dod" data-k="${E(k)}" aria-expanded="${o}" aria-label="${E(k)}, ${o?'zamknij':'dodaj'}">${o?'×':'+'}</button></div>${o?`<div class="nowa">${jaka(k,spec,'id="ss"','id="sx"',allKeys())}<button class="main" data-a="ex">Dodaj</button></div>`:''}`};
+const hob=()=>[...allKeys(),...Object.keys(CAT)].sort((a,b)=>a.localeCompare(b,'pl')).filter(k=>k.toLowerCase().includes(q.toLowerCase())).map(k=>k in CAT?rodzaj(k):skill('oi',k)).join('');
 const occN=()=>d.occ,nazwa=()=>`${d.imie.trim()} ${d.nazwisko.trim()}`.trim(),uro=()=>urOk()?`${d.ur.d} ${MIES[d.ur.m-1]} ${d.ur.r}`:'',trained=()=>allKeys().filter(k=>num(d.oz[k])+num(d.oi[k])>0);
 const uwaga=()=>{const u=d.ur,a=wiek();return u.r&&u.m&&u.d&&!urOk()?'Nie ma takiej daty.':a!=null&&(a<15||a>90)?'Badacz musi mieć od 15 do 90 lat.':''};
 const warn=()=>{const w=[];if(!d.plec)w.push(['Wybierz płeć.','plec']);if(!d.imie.trim())w.push(['Podaj imię.','imie']);if(!d.nazwisko.trim())w.push(['Podaj nazwisko.','imie']);if(wiek()==null||uwaga())w.push([uwaga()||'Podaj wiek i datę urodzenia.','wiek']);
  if(!O())w.push(['Wybierz zawód.','zawod']);if(!full()){w.push(['Rozdaj wszystkie wartości cech.','cechy'])}else if(O()){if(O().c.some((_,i)=>!slotKey(i)))w.push(['Wybierz wszystkie umiejętności zawodowe.','umiejetnosci']);if(left('oz'))w.push(['Umiejętności zawodowe: '+poolT('oz').toLowerCase()+(left('oz')<0?'':'.'),'umiejetnosci'])}
- if(full()&&left('oi'))w.push(['Hobby: '+poolT('oi').toLowerCase()+(left('oi')<0?'':'.'),'hobby']);for(const f in LOS)if(!d[f].w)w.push([`Wybierz: ${LOS[f][0].toLowerCase()}.`,f]);if(zost()<0)w.push([poolE(),'ekwipunek']);return w};
-function out(){const c=st(),w=warn(),op=f=>[d[f].w,(d[f].t||'').trim()].filter(Boolean).join('. ');
- const b={id:d.id,name:nazwa(),player:d.player.trim(),sex:d.plec,born:uro(),age:wiek()||0,occ:occN(),ch:c,...der(),luck:d.luck,skills:[...allKeys().filter(k=>!(k in BRON)||num(d.oz[k])+num(d.oi[k])).map(k=>[k,val(k),num(d.oz[k])+num(d.oi[k])>0?1:0]),['Majętność',0,0]],story:{ulica:d.ulica,wiara:op('ideologia'),ktos:op('osoba'),miejsce:op('miejsce')},items:[...SK.darmo,...kosz().map(rzecz)].join('\n'),cash:kiesz(),how:w.length?'Do uzupełnienia: '+w.map(y=>y[0]).join(' '):''};
+ if(full()&&left('oi'))w.push(['Hobby: '+poolT('oi').toLowerCase()+(left('oi')<0?'':'.'),'hobby']);for(const f in LOS)if(!d[f].w)w.push([`Wybierz: ${LOS[f][0].toLowerCase()}.`,f]);else if(!(d[f].t||'').trim())w.push([`Opisz: ${LOS[f][0].toLowerCase()}.`,f]);if(zost()<0)w.push([poolE(),'ekwipunek']);return w};
+function out(){const c=st(),w=warn(),op=f=>[d[f].w,(d[f].t||'').trim()].filter(Boolean).join('\n');
+ const b={id:d.id,name:nazwa(),player:d.player.trim(),sex:d.plec,born:uro(),age:wiek()||0,occ:occN(),ch:c,...der(),luck:d.luck,skills:[...allKeys().filter(k=>!(k in BRON||d.ex.includes(k)&&!occKeys().includes(k))||num(d.oz[k])+num(d.oi[k])).map(k=>[k,val(k),num(d.oz[k])+num(d.oi[k])>0?1:0]),['Majętność',0,0]],story:{ulica:d.ulica,wiara:op('ideologia'),ktos:op('osoba'),miejsce:op('miejsce')},items:[...SK.darmo,...kosz().map(rzecz)].join('\n'),cash:kiesz(),how:w.length?'Do uzupełnienia: '+w.map(y=>y[0]).join(' '):''};
  const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(b))));
  return `Badacz: ${b.name} (gra: ${b.player||'?'})\n${[b.occ,b.age&&`${b.age} lat`,b.born&&`ur. ${b.born}`].filter(Boolean).join(', ')}\n${CK.map(k=>k+' '+c[k]).join(', ')}\n${trained().map(k=>k+' '+val(k)).join(', ')}\nEkwipunek: ${[...SK.darmo,...kosz().map(rzecz)].join('; ')}\nPieniądze: ${zl(kiesz())}\n\nKod karty:\nBADACZ1:${code}:KONIEC`}
 
@@ -154,11 +159,10 @@ const A={go:b=>{location.hash=b.dataset.v},plec(b){if(d.plec!=b.dataset.k)d.prop
  pt(b){const {w,k,n}=b.dataset;setP(w,k,num(d[w][k])+ +n)},
  kup(b){const {k,n}=b.dataset,s=num(d.eq[k])+ +n;if(s<0||n>0&&(s>99||cena(k)>zost()))return;if(s)d.eq[k]=s;else delete d.eq[k];save();sklepOdswiez()},
  odm(b){const p=b.parentNode,t=(p.querySelector('select').value||p.querySelector('input').value).trim().replace(/\s+/g,' ');if(!t)return toast('Wpisz, jaki.');const k=b.dataset.k+': '+t;if(num(d.eq[k]))return toast('To już masz w koszyku.');A.kup({dataset:{k,n:1}});p.querySelector('input').value=''},
- przyk(b){ustawSp(b.dataset.i,b.dataset.k)},przykH(b){spec.t=b.dataset.k;A.ex()},
- ex(){const t=spec.t.trim();if(!t)return toast('Wpisz, jaka to odmiana.');const k=`${spec.k} (${t})`;if(!d.ex.includes(k))d.ex.push(k);spec.t='';q=k;toast('Dodane. Teraz rozdaj punkty.');scrollTo(0,0)},
+ dod(b){const k=b.dataset.k;spec={k:spec.k==k?'':k,t:''}},
+ ex(){const t=spec.t.trim();if(!t)return toast(wlasna(spec.k,spec)?'Wpisz, jaka to odmiana.':'Wybierz odmianę z listy.');const k=`${spec.k} (${t})`;if(!d.ex.includes(k))d.ex.push(k);spec={k:'',t:''};q='';toast(`Dodane: ${k}. Teraz rozdaj punkty.`);setTimeout(()=>document.querySelector(`[data-p=oi][data-k="${CSS.escape(k)}"]`)?.scrollIntoView({block:'center'}))},
  reset(){if(!arm){arm='1';return}arm='';const o=d;d={...nowy(),player:o.player};location.hash='plec';toast('Zaczynasz od nowa.','Cofnij',()=>{d=o;save();draw()})},
  copy(){const t=$('out'),bad=()=>{t.focus();t.select();toast('Zaznaczyłem tekst. Skopiuj go z menu telefonu.')};try{navigator.clipboard.writeText(t.value).then(()=>toast('Skopiowane. Wklej w wiadomości do Strażnika.'),bad)}catch(e){bad()}}};
-for(const f in LOS)A[f]=b=>{d[f]={...d[f],w:b.dataset.k}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!$('dice').hidden)return;const a=b.dataset.a;if(a!='reset')arm='';A[a](b);if(['copy','go','rzuc','kup','odm'].includes(a))return;save();draw();if(a=='los')$('wyn')?.scrollIntoView({block:'nearest'})});
 document.addEventListener('input',e=>{const t=e.target,s=t.dataset;
  if('t' in s){d[t.id]=t.value;if($('out'))$('out').value=out()}
@@ -172,10 +176,12 @@ document.addEventListener('input',e=>{const t=e.target,s=t.dataset;
  else if(t.id=='sx'){spec.t=t.value;return}else return;save()});
 document.addEventListener('change',e=>{const t=e.target,s=t.dataset;
  if(s.ods){const i=t.parentNode.querySelector('input');i.hidden=!!t.value;if(!t.value)i.focus();return}
- if(t.id=='sk')spec.k=t.value;
+ if(t.id=='ss')spec={k:spec.k,t:t.value=='*'?'':t.value,wl:t.value=='*'};
+ else if(s.spw)ustawSp(s.spw,t.value=='*'?'':t.value,t.value=='*');
+ else if(s.kat)kat(s.kat,t.value);
  else if(s.slot){d.slots[s.slot]={k:t.value,t:''};prune()}
- else if(s.sp)ustawSp(s.sp,t.value);
- else return;save();s.sp?stale=true:draw()});
+ else if(s.sp)ustawSp(s.sp,t.value,true);
+ else return;save();if(s.sp){stale=true;return}draw();if(t.value=='*')document.querySelector(s.spw?`[data-sp="${s.spw}"]`:'#sx')?.focus()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
 addEventListener('hashchange',()=>{koniec();wzi=null;arm='';los='';$('toast').hidden=true;draw();scrollTo(0,0)});
 const start=x=>{let o=x?.d;try{o=o||JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o?.id){const n=nowy();/* starszy zapis może nie mieć wszystkich losowań */d={...n,...o,prop:{...n.prop,...o.prop}};/* zawód, którego nie ma już na liście */d.prop.occ=d.prop.occ.filter(i=>lista('occ').includes(i.x));if(d.occ&&!O()){d.occ='';d.slots={};d.oz={}}if(O())prune()}draw()};

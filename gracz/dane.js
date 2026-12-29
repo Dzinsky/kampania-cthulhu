@@ -49,6 +49,45 @@ window.DANE = {
   ideologia: ['Wiara w siłę wyższą', 'Życie bez religii', 'Zaufanie do nauki', 'Przeznaczenie i przesądy', 'Stowarzyszenie albo tajna organizacja', 'Walka ze złem w społeczeństwie', 'Okultyzm', 'Polityka', 'Pieniądze i władza', 'Działalność społeczna'],
   osoba: ['Matka, ojciec albo opiekun', 'Babcia albo dziadek', 'Brat albo siostra', 'Dziecko', 'Mąż, żona albo ukochana osoba', 'Nauczyciel najlepszej umiejętności', 'Przyjaciel z dzieciństwa', 'Ktoś sławny', 'Inny badacz z drużyny', 'Ktoś, kogo wskaże Strażnik'],
   miejsce: ['Szkoła albo inne miejsce nauki', 'Rodzinne strony', 'Miejsce pierwszej miłości', 'Miejsce cichych rozmyślań', 'Miejsce spotkań towarzyskich', 'Miejsce związane z wiarą lub przekonaniami', 'Grób bliskiej osoby', 'Dom rodzinny', 'Miejsce najszczęśliwszych chwil', 'Miejsce pracy'],
+  /* Pytania do opisu, po kolei dla pozycji z trzech list powyżej. */
+  pytania: {
+    ideologia: [
+      'Kto lub co czuwa nad tobą według ciebie? Jak się modlisz na ulicy i kiedy ostatnio ta wiara została wystawiona na próbę?',
+      'Dlaczego nie wierzysz w żadnego boga? Co trzyma cię na nogach, gdy inni idą się modlić, i co myślisz o misjach, które za zupę każą śpiewać psalmy?',
+      'Jaka dziedzina albo jakie odkrycie najbardziej cię fascynuje? Skąd czerpiesz wiedzę, odkąd nie masz domu, i czego nauka twoim zdaniem jeszcze nie wyjaśniła?',
+      'W jakie znaki wierzysz i czego nigdy nie robisz, żeby nie kusić losu? Czy utrata domu była ci pisana?',
+      'Co to za organizacja i co ci dała? Czy nadal do niej należysz i czego nie wolno ci o niej mówić?',
+      'Jakie zło najbardziej cię boli i kogo dotyka? Co robisz, żeby z nim walczyć, i ile już cię to kosztowało?',
+      'Od czego zaczęło się twoje zainteresowanie tym, co ukryte? Co udało ci się zobaczyć lub przeczytać i czy ktoś o tym wie?',
+      'Jakie masz poglądy i skąd się wzięły? Z kim się o nie kłócisz i co zmienisz, jeśli twoja strona wygra?',
+      'Do czego potrzebujesz pieniędzy albo władzy? Kto ma je teraz zamiast ciebie i jak daleko się posuniesz, żeby je zdobyć?',
+      'Komu pomagasz i w jaki sposób, choć tobie też brakuje? Dlaczego nie potrafisz przejść obok obojętnie?',
+    ],
+    osoba: [
+      'Kto cię wychował i jaki był wasz dom? Czy ta osoba żyje i czy wie, gdzie teraz śpisz?',
+      'O kim myślisz: o babci czy o dziadku? Czego cię nauczyła ta osoba i jaka jej rada pomaga ci na ulicy?',
+      'Jak ma na imię twój brat lub siostra i co was łączy? Kiedy ostatni raz rozmawialiście i o co poszło?',
+      'Jak ma na imię to dziecko i ile ma lat? Kto się nim teraz opiekuje i co chcesz mu kiedyś powiedzieć?',
+      'Jak się poznaliście i co cię w tej osobie ujęło? Czy nadal jesteście razem, a jeśli nie, co was rozdzieliło?',
+      'Czego nauczyła cię ta osoba i w jakich okolicznościach? Co pomyśli, gdy zobaczy cię dzisiaj?',
+      'Jak ma na imię ta osoba i co razem przeżyliście? Gdzie jest teraz i co jej obiecujesz, jeśli się odnajdziecie?',
+      'Kto to jest i dlaczego właśnie ta osoba? Czy wasze drogi kiedyś się przecięły i co powiesz jej, jeśli ją spotkasz?',
+      'Kto z drużyny jest ci najbliższy? Jak się poznaliście i co ta osoba dla ciebie zrobiła, gdy było najgorzej?',
+      'Zapytaj Strażnika, kto to jest. Jak ta osoba pojawiła się w twoim życiu i co do niej czujesz?',
+    ],
+    miejsce: [
+      'Co to za miejsce i czego cię tam nauczono? Kogo stamtąd pamiętasz i dlaczego ta nauka się skończyła?',
+      'Skąd pochodzisz i jak tam jest? Za czym tęsknisz najbardziej i dlaczego tam nie wracasz?',
+      'Gdzie to było i kto był tam z tobą? Co zostało z tego uczucia i czy zdarza ci się tam zaglądać?',
+      'Gdzie chodzisz, gdy chcesz mieć spokój? Co tam widać i słychać i o czym wtedy myślisz?',
+      'Gdzie się spotykacie i kto tam bywa? Co tam robicie i dlaczego czujesz się tam wśród swoich?',
+      'Co to za miejsce i w co się tam wierzy? Co się tam wydarzyło, że nadal ma dla ciebie znaczenie?',
+      'Kto tam leży i kim dla ciebie jest? Jak często tam przychodzisz i co mówisz, gdy nikt nie słyszy?',
+      'Jak wygląda ten dom i kto w nim mieszkał? Kto mieszka tam teraz i co się stało, że nie ma tam już miejsca dla ciebie?',
+      'Co to za miejsce i co się tam wydarzyło? Kto był wtedy z tobą i czy da się tam jeszcze wrócić?',
+      'Co to za miejsce i na czym polega lub polegała tam twoja praca? Kogo stamtąd wspominasz i co ta praca dla ciebie znaczy?',
+    ],
+  },
 
   /* Sklep przy tworzeniu postaci. Kwoty w centach: 1000 to 10,00 $.
      budzet ustalił Strażnik. Cała niewydana reszta zostaje badaczowi.
@@ -73,7 +112,7 @@ window.DANE = {
     ],
   },
 
-  /* Przykładowe specjalizacje do wyboru jednym dotknięciem. Własną zawsze można wpisać. */
+  /* Przykładowe specjalizacje na liście rozwijanej. Pozycję „Własne” dodaje kreator. */
   przyklady: {
     'Nauka': ['botanika', 'zoologia', 'farmacja', 'chemia', 'biologia', 'matematyka', 'geologia', 'kryminalistyka'],
     'Sztuka/Rzemiosło': ['gotowanie', 'śpiew', 'stolarstwo', 'fryzjerstwo', 'fałszerstwo', 'aktorstwo', 'malarstwo', 'fotografia'],
