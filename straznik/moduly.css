@@ -67,3 +67,7 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 .cena{font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .tlo{position:fixed;inset:0;background:rgba(20,10,5,.6);z-index:20}
 .okno{position:fixed;z-index:21;top:8vh;left:50%;transform:translateX(-50%);width:min(92vw,440px);max-height:84vh;overflow:auto;background:var(--bg);border-radius:6px;padding:16px;display:grid;gap:12px}.okno h2,.okno p{margin:0}.okno .two{align-items:end}
+.okno .chipy{margin:6px 0 0}.wk{color:var(--red)!important;font-weight:700!important}
+.kosz{position:sticky;bottom:84px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:5px;padding:8px 12px;margin-top:16px}.kosz b{display:block;font-size:20px}
+.rach{display:grid;grid-template-columns:1fr 50px 68px 30px;gap:8px 6px;align-items:start}.rach input,.rach textarea{padding:8px 6px;font-size:16px;min-height:44px;width:100%}.rach input{text-align:right}.rach textarea{field-sizing:content;resize:none;line-height:1.25}.rach small{display:block;font-size:13px}.rach button{padding:0;min-width:0}
+.razem{text-align:right;font-size:19px}.razem b{font-size:24px}
