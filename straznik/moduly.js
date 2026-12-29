@@ -46,11 +46,11 @@ window.MODULY = {
     const stopien = (r, v) => r === 1 ? 'krytyczny sukces' : r === 100 || (v < 50 && r > 95) ? 'krytyczna porażka' : r <= Math.floor(v / 5) ? 'ekstremalny sukces' : r <= Math.floor(v / 2) ? 'trudny sukces' : r <= v ? 'zwykły sukces' : 'porażka';
 
     /* ---------- broń ---------- */
-    /* Statystyki broni idą za nazwą po „ | ”: umiejętność | obrażenia | zasięg | ataki na rundę | magazynek | zawodność. Tak samo czyta je karta gracza. */
-    const POLA_B = ['Umiejętność', 'Obrażenia', 'Zasięg', 'Ataki na rundę', 'Magazynek', 'Zawodność'];
+    /* Statystyki broni idą za nazwą po „ | ”: umiejętność | obrażenia | zasięg | ataki na rundę | magazynek | zawodność | amunicja (nazwa z cennika, kilka rodzajów po „/”). Tak samo czyta je karta gracza. */
+    const POLA_B = ['Umiejętność', 'Obrażenia', 'Zasięg', 'Ataki na rundę', 'Magazynek', 'Zawodność', 'Amunicja'];
     const BAZOWE = { 'Broń palna (karabin/strzelba)': 25, 'Broń palna (krótka)': 20, 'Broń palna (karabin maszynowy)': 10, 'Broń palna (łuk)': 15, 'Broń palna (pistolet maszynowy)': 15, 'Rzucanie': 20, 'Elektryka': 10, 'Walka wręcz (bijatyka)': 25, 'Walka wręcz (bicz)': 5, 'Walka wręcz (broń obuchowa)': 10, 'Walka wręcz (garota)': 15, 'Walka wręcz (miecz)': 20, 'Walka wręcz (topór/siekiera)': 15, 'Walka wręcz (włócznia)': 20 };
     const naz = t => String(t || '').split(' | ')[0].trim(), polaB = b => String(b || '').split(' | ').map(x => x.trim());
-    const opisB = b => { const [um, ob, za, at, mag, zaw] = polaB(b), j = x => x && x !== '-'; return [um, j(ob) && 'obrażenia ' + ob, j(za) && 'zasięg ' + za, j(at) && 'ataki: ' + at, j(mag) && 'magazynek ' + mag, j(zaw) && 'zawodność ' + zaw].filter(j).join(', '); };
+    const opisB = b => { const [um, ob, za, at, mag, zaw, am] = polaB(b), j = x => x && x !== '-'; return [um, j(ob) && 'obrażenia ' + ob, j(za) && 'zasięg ' + za, j(at) && 'ataki: ' + at, j(mag) && 'magazynek ' + mag, j(zaw) && 'zawodność ' + zaw, j(am) && 'na: ' + am.split('/').join(' albo ')].filter(j).join(', '); };
     /* Broń ze sklepu na start ma statystyki w gracz/dane.js, reszta w cenniku. */
     function statB(n) {
       const q = n.toLowerCase(), d = window.DANE?.bron, w = Array.isArray(d) ? d.map(x => Array.isArray(x) ? x.join(' | ') : String(x)) : Object.entries(d || {}).map(([a, x]) => [a, ...(Array.isArray(x) ? x : [x])].join(' | '));
@@ -58,7 +58,8 @@ window.MODULY = {
     }
     const bronPoz = () => cennik().filter(p => p.b && (W.wsp || p.e !== 'w'));
     const szansa = (u, um) => { const b = u.r === 'badacze' && S.badacze.get(u.id), x = b && (b.skills || []).find(q => q.n === um); return x ? num(x.v) : b ? BAZOWE[um] || 0 : num(wzor(u)?.ataki?.[0]?.v) || BAZOWE[um] || 0; };
-    const zB = (u, n, b) => { const [um, o, , , , zaw] = polaB(b); return { n, um, o: o === '-' ? '' : o, v: szansa(u, um), zaw: num(zaw) }; };
+    const zB = (u, n, b) => { const [um, o, , , , zaw, am] = polaB(b); return { n, um, o: o === '-' ? '' : o, v: szansa(u, um), zaw: num(zaw), am: am && am !== '-' ? am : '' }; };
+    const ileNaboi = (u, am) => { const l = am.toLowerCase().split('/').map(x => x.trim()); return msc(S.badacze.get(u.id)?.items).flatMap(m => m.l).map(szt).reduce((s, [n, x]) => s + (l.includes(x.toLowerCase()) ? n : 0), 0); };
     const bronieB = u => [zB(u, 'Pięści i kopniaki', 'Walka wręcz (bijatyka) | 1K3+MO'), ...msc(S.badacze.get(u.id)?.items).flatMap(m => m.l).map(t => { const x = szt(t)[1], n = naz(x), b = x.includes(' | ') ? x.slice(x.indexOf(' | ') + 3) : statB(n); return b && zB(u, n, b); }).filter(Boolean)];
     const wyborB = id => { const l = bronPoz(); return l.length ? `<select id="${id}" data-d aria-label="Broń z listy"><option value="">Wybierz broń z listy</option>${dzialy(l).map(g => `<optgroup label="${E(g)}">${l.filter(p => (p.k || 'Inne') === g).map(p => `<option value="${E(p.id)}" ${D[id] === p.id ? 'selected' : ''}>${E(p.n)} (${E(polaB(p.b)[1])})</option>`).join('')}</optgroup>`).join('')}</select>` : ''; };
     /* Długie listy z bazy są zwinięte w działy, szukanie rozwija je samo. */
@@ -189,7 +190,7 @@ window.MODULY = {
       const szcz = !otw ? '' : `<div class="wiecej">
         <div class="rzad"><input id="ob-${E(u.k)}" data-d value="${E(D['ob-' + u.k])}" placeholder="np. 4 lub 1K6" aria-label="Ile" autocomplete="off">${guzik('obr', v, 'Obrażenia', 'class="main"')}${!b && num(o?.pancerz) ? guzik('obrP', v, 'Bez pancerza') : ''}${b ? guzik('strach', v, 'Utrata Poczyt.') : ''}${guzik('lecz', v, 'Leczenie')}</div>
         ${b && o ? `<p>Poczytalność <b>${num(o.san)}</b>, Szczęście <b>${num(o.luck)}</b>, MO <b>${E(o.db || '0')}</b>. <a href="#b-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p><p class="soft">${(o.skills || []).filter(x => UMW.test(x.n)).map(x => `${E(x.n)} ${num(x.v)}`).join(', ')}</p>` : ''}
-        ${b && o ? `<div class="rzad">${bronieB(u).map((a, i) => guzik('atak', `${v}|b${i}`, `${E(a.n)} ${a.v}%<small style="display:block;font-weight:500">${E(a.o)}</small>`)).join('')}</div>` : ''}
+        ${b && o ? `<div class="rzad">${bronieB(u).map((a, i) => guzik('atak', `${v}|b${i}`, `${E(a.n)} ${a.v}%<small style="display:block;font-weight:500">${E(a.o)}${a.am ? `, naboje: ${ileNaboi(u, a.am)}` : ''}</small>`)).join('')}</div>` : ''}
         ${!b && o ? `<p>${num(o.pancerz) ? `Pancerz <b>${num(o.pancerz)}</b>, ` : ''}${num(o.unik) ? `Unik <b>${num(o.unik)}</b>, ` : ''}MO <b>${E(moOf(o))}</b>${o.ruch ? `, Ruch <b>${E(o.ruch)}</b>` : ''}${o.poczyt ? `, utrata Poczytalności <b>${E(o.poczyt)}</b>` : ''}${o.ileAtakow ? `, ataki na rundę: <b>${E(o.ileAtakow)}</b>` : ''}</p>
           <div class="rzad">${(o.ataki || []).map((a, i) => guzik('atak', `${v}|${i}`, `${E(a.n || 'Atak')} ${num(a.v)}%${a.o ? `<small style="display:block;font-weight:500">${E(a.o)}</small>` : ''}`)).join('')}${num(o.unik) ? guzik('atak', `${v}|unik`, 'Unik') : ''}</div>
           ${o.umiej || o.moce ? `<p class="soft" style="white-space:pre-wrap">${E([o.umiej, o.moce].filter(Boolean).join('\n'))}</p>` : ''}<p><a href="#${u.r}-${E(u.id)}" style="color:inherit">Otwórz kartę</a></p>` : ''}
@@ -234,11 +235,13 @@ window.MODULY = {
 
     /* ---------- cennik i sklep ---------- */
     /* Dopóki nic nie zmienisz, cennik bierze się z gracz/dane.js. Pierwsza zmiana zapisuje go w Twojej bazie. */
+    /* „Stary derringer .25 z 5 nabojami” to na karcie derringer i osobno naboje. */
+    const bezN = n => window.DANE?.popraw && !/^(Amunicja|Loftki)\b/i.test(n) ? window.DANE.popraw(n).split('\n')[0].trim() : n;
     function zDanych() {
       const s = window.DANE?.sklep; if (!s) return [];
       const p = []; s.dzialy.forEach(([dz, l]) => l.forEach(([n, c, o]) => p.push({ k: dz, n, c, o: o || '' })));
       (s.zycie?.lista || []).forEach(([n, c]) => { const m = /(\d+),(\d\d)/.exec(c); if (m) p.push({ k: 'Życie w mieście', n, c: +m[1] * 100 + +m[2], o: /–/.test(c) ? c : '', u: 1 }); });
-      return p.map((x, i) => { const b = window.DANE.bron?.[x.n]; return { id: 's' + i, ...x, ...(typeof b === 'string' ? { b } : {}) }; });
+      return p.map((x, i) => { const b = window.DANE.bron?.[bezN(x.n)]; return { id: 's' + i, ...x, ...(typeof b === 'string' ? { b } : {}) }; });
     }
     /* Wpis „podrecznik” to cennik wczytany prosto do bazy, bo w publicznym repozytorium nie może leżeć. */
     const cennik = () => S.ceny.get('lista')?.poz || [...zDanych(), ...(S.ceny.get('podrecznik')?.poz || [])];
@@ -252,9 +255,9 @@ window.MODULY = {
     const przW = () => `<div class="chipy">${guzik('wsp', '', (W.wsp ? '✓ ' : '') + 'Pokaż broń współczesną', `aria-pressed="${!!W.wsp}"`)}</div>`;
     function polki(tryb, tylkoB) {
       const l = cennik().filter(p => (W.wsp || p.e !== 'w') && (!tylkoB || p.b)), dz = dzialy(l);
-      return dz.map(q => `<div data-gr="${E(q)}"><button class="dzial" data-a="dzial" data-v="${E(q)}" aria-expanded="${W.dzial === q}"><span>${E(q)}</span><span class="soft">${l.filter(p => (p.k || 'Inne') === q).length}</span></button><div data-tr>${l.filter(p => (p.k || 'Inne') === q).map(p => `<div data-nz="${E(p.n)}"><div class="wiersz"><div>${E(p.n)}${p.b ? `<small>${E(opisB(p.b))}</small>` : ''}${p.o ? `<small>${E(p.o)}</small>` : ''}</div><button data-a="poz" data-v="${E(p.id)}" aria-expanded="${D.poz === p.id}" aria-label="Zmień: ${E(p.n)}, ${zl(cenaT(p))}">${p.b && !num(p.c) ? 'bez ceny' : zl(tryb ? num(p.c) : cenaT(p))}</button>${tryb ? '' : guzik('kup', p.id, 'Dodaj', `class="main" aria-label="Dodaj: ${E(p.n)}"`)}</div>${D.poz !== p.id ? '' : tryb ?
+      return dz.map(q => `<div data-gr="${E(q)}"><button class="dzial" data-a="dzial" data-v="${E(q)}" aria-expanded="${W.dzial === q}"><span>${E(q)}</span><span class="soft">${l.filter(p => (p.k || 'Inne') === q).length}</span></button><div data-tr>${l.filter(p => (p.k || 'Inne') === q).map(p => `<div data-nz="${E(p.n)}"><div class="wiersz"><div>${E(p.n)}${p.b ? `<small>${E(opisB(p.b))}</small>` : ''}${p.o ? `<small>${E(p.o)}</small>` : ''}</div><button data-a="poz" data-v="${E(p.id)}" aria-expanded="${D.poz === p.id}" aria-label="Zmień: ${E(p.n)}, ${zl(cenaT(p))}">${(p.b || p.e === 'w') && !num(p.c) ? 'bez ceny' : zl(tryb ? num(p.c) : cenaT(p))}</button>${tryb ? '' : guzik('kup', p.id, 'Dodaj', `class="main" aria-label="Dodaj: ${E(p.n)}"`)}</div>${D.poz !== p.id ? '' : tryb ?
         `<form class="ed" data-f="cena">${pole('cn', 'Nazwa', 'maxlength="120"')}${pole('cc', 'Cena w dolarach', 'inputmode="decimal"')}${pole('ck', 'Dział', 'maxlength="60" list="dzialy"')}${pole('co', 'Uwaga', 'maxlength="200"')}${p.b ? POLA_B.map((t, i) => pole('cb' + i, t, 'maxlength="60"')).join('') : ''}<div class="two"><button type="button" data-a="usunC">Usuń</button><button class="main">Zapisz</button></div></form>` :
-        `<form class="ed" data-f="kupF">${pole('kn', 'Nazwa na karcie', 'maxlength="120"')}${pole('kc', 'Cena za sztukę dziś', 'inputmode="decimal"')}${pole('ki', 'Ile sztuk', 'inputmode="numeric" maxlength="3"')}<div class="two"><button type="button" data-a="cenaNaStale">Zapisz cenę na stałe</button><button class="main">Dodaj</button></div></form>`}</div>`).join('')}</div></div>`).join('') + `<datalist id="dzialy">${dz.map(q => `<option value="${E(q)}">`).join('')}</datalist>`;
+        `<form class="ed" data-f="kupF">${pole('kn', 'Nazwa na karcie', 'maxlength="120"')}${pole('kc', naboje(p) ? `Cena za paczkę (${naboje(p)[0]} szt.) dziś` : 'Cena za sztukę dziś', 'inputmode="decimal"')}${pole('ki', naboje(p) ? 'Ile naboi' : 'Ile sztuk', 'inputmode="numeric" maxlength="4"')}<div class="two"><button type="button" data-a="cenaNaStale">Zapisz cenę na stałe</button><button class="main">Dodaj</button></div></form>`}</div>`).join('')}</div></div>`).join('') + `<datalist id="dzialy">${dz.map(q => `<option value="${E(q)}">`).join('')}</datalist>`;
     }
     function sklep() {
       const g = grajacy(), kto = klient(), s = open(), z = kto ? zakupyS(s?.id || '', kto) : [];
@@ -269,13 +272,15 @@ window.MODULY = {
     const bronie = () => `<p class="soft">Dotknij ceny, żeby zmienić broń albo jej statystyki. MO to modyfikator obrażeń. W sklepie dodasz ją graczowi, w walce wybierzesz z listy.</p>${szukaj('Szukaj broni')}${przW()}${polki(true, true)}
       <section style="border:0"><h2>Nowa broń</h2><form class="new" data-f="nowaB">${pole('nn', 'Nazwa', 'maxlength="120"')}${pole('nc', 'Cena w dolarach', 'inputmode="decimal"')}<button class="main">Dodaj broń</button></form></section>`;
     /* Kupno: przedmiot do plecaka i wpis w zakupach sesji. Pieniędzy na karcie nie rusza. */
-    function sprzedaj(n, c, ile, usluga, bron) {
+    /* Paczka amunicji z cennika: [ile naboi, nazwa na karcie]. Trafia do ekwipunku na sztuki, cena zostaje za paczkę. */
+    const naboje = p => { const [n, x] = szt(p.k === 'Amunicja' && !/^(Amunicja|Loftki)\b/i.test(p.n) ? 'Amunicja ' + p.n : p.n); return n > 1 && /^(Amunicja|Loftki)\b/i.test(x) ? [n, x] : null; };
+    function sprzedaj(n, c, ile, usluga, bron, razem = c * ile) {
       const id = klient(), b = S.badacze.get(id); if (!b) { toast('Najpierw wybierz, dla kogo.'); return false; }
       n = String(n || '').replace(/[[\]\n|]/g, '').trim(); if (!n) { toast('Wpisz nazwę.'); return false; }
       const byl = b.items || '', w = msc(byl); let po = byl;
-      if (!usluga) { const [m, x] = szt(n); doloz(w[0].l, m * ile, bron && !window.DANE?.bron?.[x] ? x + ' | ' + bron : x); po = zloz(w); edit('badacze', id, { items: po }); }
-      const z = add('zakupy', { b: id, s: open()?.id || '', n: duza(n), ile, c: c * ile });
-      toast(`${b.name}: ${ileT(ile, n)}, ${zl(c * ile)}`, 'Cofnij', () => {
+      if (!usluga) { const [m, x] = szt(n); doloz(w[0].l, m * ile, bron && !window.DANE?.bron?.[bezN(x)] ? x + ' | ' + bron : x); po = zloz(msc(zloz(w))); edit('badacze', id, { items: po }); }
+      const z = add('zakupy', { b: id, s: open()?.id || '', n: duza(n), ile, c: razem });
+      toast(`${b.name}: ${ileT(ile, n)}, ${zl(razem)}`, 'Cofnij', () => {
         const t = S.badacze.get(id); if (!usluga && t && (t.items || '') !== po) return toast('Ekwipunek zdążył się zmienić. Popraw go na karcie.');
         if (!usluga && t) edit('badacze', id, { items: byl }); save('zakupy', z, null); draw();
       });
@@ -401,8 +406,8 @@ window.MODULY = {
       usunWyd(id) { drop('kalendarz', id, 'Wydarzenie usunięte.'); },
       /* sklep i ceny */
       klient(v) { W.kto = v; }, dzial(v) { W.dzial = W.dzial === v ? '' : v; },
-      kup(v) { const p = cennik().find(p => p.id === v); if (p) sprzedaj(p.n, cenaT(p), 1, p.u, p.b); },
-      poz(v) { const p = cennik().find(p => p.id === v); if (!p) return; D.poz = D.poz === v ? '' : v; Object.assign(D, { cn: p.n, cc: naPole(p.c), ck: p.k, co: p.o, kn: p.n, kc: naPole(cenaT(p)), ki: '1' }); if (p.b) polaB(p.b).forEach((x, i) => { D['cb' + i] = x; }); },
+      kup(v) { const p = cennik().find(p => p.id === v); if (!p) return; const a = naboje(p); a ? sprzedaj(a[1], 0, a[0], 0, '', cenaT(p)) : sprzedaj(p.n, cenaT(p), 1, p.u, p.b); },
+      poz(v) { const p = cennik().find(p => p.id === v); if (!p) return; D.poz = D.poz === v ? '' : v; Object.assign(D, { cn: p.n, cc: naPole(p.c), ck: p.k, co: p.o, kn: p.n, kc: naPole(cenaT(p)), ki: '1' }); const a = naboje(p); if (a) Object.assign(D, { kn: a[1], ki: String(a[0]) }); if (p.b) polaB(p.b).forEach((x, i) => { D['cb' + i] = x; }); },
       wsp() { W.wsp = !W.wsp; },
       bronKarty(v) { const [r, id] = roz(v), p = cennik().find(p => p.id === D.brk), o = S[r].get(id); if (!p) return toast('Najpierw wybierz broń z listy.'); const [um, ob] = polaB(p.b); edit(r, id, { ataki: [...(o.ataki || []), { n: p.n, v: String(num(o.ataki?.[0]?.v) || BAZOWE[um] || ''), o: ob === '-' ? '' : ob }] }); D.brk = ''; toast('Dodana broń: ' + p.n + '. Sprawdź szansę trafienia.'); },
       cenaNaStale() { const c = kwota(D.kc); if (c == null) return toast('Wpisz cenę, np. 1,50.'); const o = cennik(); zapiszC(o.map(p => p.id === D.poz ? { ...p, c } : p)); D.poz = ''; toast('Cena zapisana w cenniku.', 'Cofnij', () => { zapiszC(o); draw(); }); },
@@ -425,7 +430,7 @@ window.MODULY = {
       wydarzenie() { const t = (D.kt || '').trim(); if (!t) return toast('Wpisz, co się wydarzyło.'); add('kalendarz', { d: W.dzien, t, o: '', s: open()?.id || '' }); D.kt = ''; },
       scenariusz() { const n = (D.scn || '').trim(); if (!n) return toast('Wpisz nazwę.'); idz('w-' + add('walki', { stan: 'plan', n, sklad: [], notatki: '' })); },
       spoza(e) { const id = e.target.dataset.w, n = (D.sbn || '').trim(), hp = parseInt(D.sbp); if (!n || !(hp > 0)) return toast('Wpisz nazwę i Wytrzymałość.'); edit('walki', id, { ucz: [...walka(id).ucz, { k: uid(), r: '', id: '', n, ini: num(parseInt(D.sbz)), rz: k(100), los: Math.random(), hp, hpM: hp }] }); D.sbn = D.sbp = D.sbz = ''; },
-      kupF() { const p = cennik().find(p => p.id === D.poz), c = kwota(D.kc), i = parseInt(D.ki); if (!p) return; if (c == null) return toast('Wpisz cenę, np. 1,50.'); if (!(i > 0)) return toast('Wpisz liczbę sztuk.'); if (sprzedaj(D.kn, c, i, p.u, p.b)) D.poz = ''; },
+      kupF() { const p = cennik().find(p => p.id === D.poz), c = kwota(D.kc), i = parseInt(D.ki); if (!p) return; if (c == null) return toast('Wpisz cenę, np. 1,50.'); if (!(i > 0)) return toast('Wpisz liczbę sztuk.'); const a = naboje(p); if (sprzedaj(D.kn, c, i, p.u, p.b, a ? Math.round(c * i / a[0]) : c * i)) D.poz = ''; },
       cena() { const n = (D.cn || '').trim(), c = kwota(D.cc); if (!n || c == null) return toast('Wpisz nazwę i cenę, np. 1,50.'); zapiszC(cennik().map(p => p.id === D.poz ? { ...p, n, c, k: (D.ck || '').trim() || 'Inne', o: (D.co || '').trim(), ...(p.b ? { b: POLA_B.map((_, i) => String(D['cb' + i] || '').replace(/\|/g, '/').trim() || '-').join(' | ') } : {}) } : p)); D.poz = ''; toast('Zapisane w cenniku.'); },
       nowaC() { const n = (D.nn || '').trim(), c = kwota(D.nc), q = (D.nk2 || '').trim() || 'Inne'; if (!n || c == null) return toast('Wpisz nazwę i cenę, np. 1,50.'); zapiszC([...cennik(), { id: uid(), n, c, k: q, o: '', ...(D.nu ? { u: 1 } : {}) }]); D.nn = D.nc = ''; W.dzial = q; toast('Dodane do cennika: ' + n); },
       nowaB() { const n = (D.nn || '').replace(/\|/g, '').trim(), c = (D.nc || '').trim() ? kwota(D.nc) : 0; if (!n || c == null) return toast('Wpisz nazwę i cenę, np. 1,50.'); const id = uid(), k = 'Moja broń'; zapiszC([...cennik(), { id, n, c, k, o: '', b: 'Walka wręcz (bijatyka) | 1K6+MO | - | 1 | - | -' }]); D.nn = D.nc = ''; W.dzial = k; akcje.poz(id); toast('Dodana broń. Uzupełnij statystyki.'); },
