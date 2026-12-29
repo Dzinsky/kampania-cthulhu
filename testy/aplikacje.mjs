@@ -11,7 +11,7 @@ const dalej=async()=>{const k=await g.textContent('#krok');await g.click('nav >>
 const zdj=n=>process.env.ZDJ&&g.screenshot({path:`${process.env.ZDJ}/${n}.png`});
 await g.click('text=Kobieta');await dalej();
 await g.click('[data-a=los][data-k=imie]');await g.fill('#wyn','101');await g.click('[data-a=wynik]');assert.equal(await g.inputValue('#imie'),'');
-const imie=async w=>{await g.fill('#wyn',w);await g.click('[data-a=wynik]')},tr=()=>g.$$eval('#p-imie button',b=>b.map(x=>x.firstChild.textContent));
+const imie=async w=>{await g.fill('#wyn',w);await g.click('[data-a=wynik]')},tr=()=>g.$$eval('#p-imie button:not(.pusty)',b=>b.map(x=>x.firstChild.textContent));
 await imie('00');await imie('100');assert.deepEqual(await tr(),['Winifred']);await imie('1');await imie('50');assert.deepEqual(await tr(),['Winifred','Adele','Irene']);assert.equal(await g.inputValue('#imie'),'');
 await g.click('#p-imie >> text=Adele');assert.equal(await g.inputValue('#imie'),'Adele');await zdj('imie3');
 await g.click('[data-a=los][data-k=imie]');await g.click('[data-a=rzuc]');await g.waitForTimeout(1600);await zdj('kosci3');const wyniki=await g.$$eval('#dice p',p=>p.map(x=>x.textContent));await czekaj();assert.equal(new Set(await tr()).size,3);assert.deepEqual(await g.$$eval('#p-imie small',b=>b.map(x=>x.textContent)),wyniki);
@@ -21,7 +21,8 @@ await g.click('#p-nazwisko button');assert.equal(await g.inputValue('#nazwisko')
 await g.fill('#imie','Zofia');await g.fill('#nazwisko','<Ćma>');await dalej();
 await g.fill('#wiek','45');const rok=+await g.inputValue('#ur');assert.ok(rok==1880||rok==1879);await g.fill('#ud','2');await g.selectOption('#um','10');await g.fill('#ur','1880');assert.equal(await g.inputValue('#wiek'),'44');await g.fill('#ud','1');assert.equal(await g.inputValue('#wiek'),'45');
 await g.selectOption('#um','2');await g.fill('#ud','30');assert.match(await g.textContent('#wu'),/Nie ma/);await g.fill('#ud','3');await zdj('wiek');await dalej();
-await g.click('[data-a=los][data-k=occ]');for(const w of ['100','83','2'])await imie(w);const zw=()=>g.$$eval('#p-occ button',b=>b.map(x=>x.firstChild.textContent));assert.deepEqual(await zw(),['Farmer','Przywódca gangu']);await imie('99');assert.equal((await zw())[2],'Dżentelmen/dama');await zdj('zawod');
+await g.evaluate(()=>{const k='badacz-v2',o=JSON.parse(localStorage.getItem(k));delete o.prop.occ;localStorage.setItem(k,JSON.stringify(o))});await g.reload();assert.match(await g.textContent('.los3'),/trzy do wyboru/); // zapis sprzed losowania trzech zawodów
+await g.click('[data-a=los][data-k=occ]');for(const w of ['100','83','2'])await imie(w);const zw=()=>g.$$eval('#p-occ button:not(.pusty)',b=>b.map(x=>x.firstChild.textContent));assert.deepEqual(await zw(),['Farmer','Przywódca gangu']);assert.equal(await g.locator('#p-occ button:disabled').count(),3);await zdj('zawod2z3');await imie('99');assert.equal((await zw())[2],'Dżentelmen/dama');await zdj('zawod');
 await g.click('[data-a=los][data-k=occ]');await g.click('[data-a=rzuc]');await g.waitForTimeout(200);await czekaj();assert.equal(new Set(await zw()).size,3);
 {const zle=await g.evaluate(()=>{const z=DANE.zawody;return{kr:document.querySelectorAll('#zaw button').length,n:z.length,nr:new Set(z.map(o=>o.nr)).size,osiem:z.filter(o=>o.f.length+o.c.length!=8).map(o=>o.n)}});assert.deepEqual(zle,{kr:99,n:99,nr:99,osiem:[]})}
 await g.fill('#qz','farm');await g.click('#zaw >> text="Farmer"');await dalej();

@@ -71,7 +71,7 @@ function toast(t,label,fn){clearTimeout(tt);const o=$('toast');o.hidden=false;o.
 const opt=(l,s)=>l.map(x=>`<option ${x==s?'selected':''}>${E(x)}</option>`).join('');
 const pick=(l,s,a)=>`<div class="pick">${l.map(x=>`<button data-a="${a}" data-k="${E(x)}" aria-pressed="${x==s}">${E(x)}</button>`).join('')}</div>`;
 const panel=f=>{const p=d.prop[f],n=p&&ILE(f);return (los==f?`<div class="los"><button class="main" data-a="rzuc" data-k="${f}">${p?`Rzuć ${n} razy k100 tutaj`:`Rzuć k${kosc(f)} tutaj`}</button><p>${p?`albo rzuć własną kostką ${n} razy i wpisuj wyniki po kolei. Teraz wynik ${p.length%n+1} z ${n}:`:'albo rzuć własną kostką i wpisz wynik:'}</p><div class="row" style="flex-wrap:nowrap"><input id="wyn" inputmode="numeric" value="${E(wyn)}" placeholder="1–${kosc(f)}" aria-label="Wynik k${kosc(f)}"><button data-a="wynik" data-k="${f}">Użyj</button></div></div>`:`<button data-a="los" data-k="${f}">${!p?'Losowe':p.length>=n?'Wylosuj inne trzy':'Losowe, trzy do wyboru'}</button>`)
- +(p?.length?`<div class="trzy" id="p-${f}">${p.map(i=>`<button data-a="${f}" data-k="${E(i.x)}" aria-pressed="${i.x==d[f]}">${E(i.x)}<small>${i.r}</small></button>`).join('')}</div>`:'')};
+ +(p?.length?`<div class="trzy" id="p-${f}">${p.map(i=>`<button data-a="${f}" data-k="${E(i.x)}" aria-pressed="${i.x==d[f]}" ${p.length<n?'disabled':''}>${E(i.x)}<small>${i.r}</small></button>`).join('')}${Array.from({length:Math.max(0,n-p.length)},(_,i)=>`<button disabled class="pusty">Rzut ${p.length+i+1}</button>`).join('')}</div>${p.length<n?`<p>Wybierzesz, gdy będą wszystkie ${n} propozycje.</p>`:''}`:'')};
 const skill=(w,k)=>{const i=E(k);return `<div class="sk"><span>${i.replace('/','/<wbr>')}</span><b>${val(k)}</b><button data-a="pt" data-w="${w}" data-k="${i}" data-n="-5" aria-label="${i}, minus 5">−</button><input data-p="${w}" data-k="${i}" inputmode="numeric" value="${num(d[w][k])||''}" placeholder="0" aria-label="${i}, dodane punkty"><button data-a="pt" data-w="${w}" data-k="${i}" data-n="5" aria-label="${i}, plus 5">+</button></div>`};
 const poolT=w=>{const l=left(w);return l<0?`Rozdano o ${-l} za dużo. Odejmij punkty.`:`Zostało ${l} z ${pool(w)} punktów`};
 const opis=f=>()=>`<p class="lead">${LOS[f][1]} Wybierz z listy albo wylosuj.</p>${panel(f)}<div style="height:14px"></div>${pick(W[f],d[f].w,f)}<div class="f" style="margin-top:18px"><label>Szczegóły, jeśli chcesz<textarea id="t-${f}" data-o="${f}" maxlength="800">${E(d[f].t)}</textarea></label></div>`;
@@ -174,6 +174,6 @@ document.addEventListener('change',e=>{const t=e.target,s=t.dataset;
  else return;save();s.sp?stale=true:draw()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
 addEventListener('hashchange',()=>{koniec();wzi=null;arm='';los='';$('toast').hidden=true;draw();scrollTo(0,0)});
-const start=x=>{let o=x?.d;try{o=o||JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o?.id){d={...nowy(),...o};if(O())prune()}draw()};
+const start=x=>{let o=x?.d;try{o=o||JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o?.id){const n=nowy();/* starszy zapis może nie mieć wszystkich losowań */d={...n,...o,prop:{...n.prop,...o.prop}};if(O())prune()}draw()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({d}));hot?.ready?hot.ready(start):start(hot?.data);
 }
