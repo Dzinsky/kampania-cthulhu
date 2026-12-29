@@ -100,6 +100,8 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       if (n !== 'db') return null;
       for (;;) { try { k = await konto() || await loguj(); break; } catch { document.getElementById('note').textContent = 'Nie mogę połączyć się z bazą. Próbuję dalej.'; await new Promise(r => setTimeout(r, 4000)); } }
       document.getElementById('note').textContent = '';
+      /* Strażnik otwiera aplikację gracza w tej samej przeglądarce bez szukania linku. */
+      try { localStorage.setItem('kampania-gracz-kod', k.kod); } catch {}
       setTimeout(() => nasluch(k.id, [...R, 'notatki', 'gracze'], odswiez), 0);
       return db;
     } };
