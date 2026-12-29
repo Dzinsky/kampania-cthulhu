@@ -1,7 +1,7 @@
 /* Wirtualna karta postaci gracza. Kreator oddaje jej gotową postać, a karta żyje dalej w trakcie sesji.
    Zapis jest zawsze w przeglądarce, a gdy jest wspólna baza (WSPOLNA), także tam. */
-window.KARTA=({$,E,zl,num,rnd,rzut,toast,CH,rysujWszystko})=>{
-const KEY='karta-v1',W=window.WSPOLNA,CK=Object.keys(CH),ZAK=[['karta','Karta'],['karta-um','Umiejętności'],['karta-rz','Rzeczy'],['karta-no','Notatki']];
+window.KARTA=({$,E,zl,num,rnd,rzut,toast,CH,PODST,rysujWszystko})=>{
+const KEY='karta-v1',W=window.WSPOLNA,CK=Object.keys(CH),ZAK=[['karta','Karta'],['karta-um','Umiejętności'],['karta-wa','Walka'],['karta-rz','Rzeczy'],['karta-no','Notatki']];
 const HI=[['wyglad','Wygląd'],['ulica','Początek życia w drodze'],['wiara','Ideologia'],['ktos','Ważna osoba'],['miejsce','Ważne miejsce'],['rzecz','Przedmiot osobisty'],['fobia','Fobia'],['mania','Mania']],ST=[['hp','Wytrzymałość'],['san','Poczytalność'],['luck','Szczęście']];
 let K={akt:'',karty:{}},premia=0,szuk='',wszystkie=false,popr=false,pewne='',wiecej=false,czeka=false,F={},stanBazy='',ost=null,trwa=false,znow=false,schN='',nowyS=false,tz;
 /* imię z ulicznym przydomkiem; przydomek leży w historii postaci, więc baza nie potrzebuje nowego pola */
@@ -88,6 +88,8 @@ karta(x){const k=x.k,ch=k.ch||{};return `${ST.map(([f,t])=>`<div class="tr"><div
  <section><h2>Inne kości</h2><div class="kosci">${[3,4,6,8,10,20].map(n=>`<button data-kk="kosc" data-k2="${n}">1K${n}</button>`).join('')}</div></section>
  <section><h2>Ostatnie rzuty</h2><ul>${x.rzuty.slice(0,wiecej?30:5).map(r=>`<li><span>${E(r.n)}${r.l?`<small>${E(r.l)}, próg ${num(r.v)}</small>`:''}</span><b>${num(r.r)}</b></li>`).join('')||'<li class="soft">Dotknij cechy albo umiejętności, żeby rzucić k100.</li>'}</ul>${x.rzuty.length>5?`<button class="link" data-kk="wiecej">${wiecej?'Pokaż mniej':'Pokaż więcej'}</button>`:''}</section>`},
 'karta-um':x=>`${popr?'':wybPr()}<input id="k-szuk" value="${E(szuk)}" placeholder="Szukaj umiejętności" aria-label="Szukaj umiejętności"><p class="soft" style="margin-top:8px">${popr?'Popraw wartości albo dopisz umiejętność.':'Dotknij umiejętności, żeby rzucić. Zaznaczone czekają na rozwój po sesji.'}</p><ul id="k-um">${lista(x)}</ul>${popr?`<form class="pay" data-kf="um" style="grid-template-columns:1fr 70px auto"><input name="n" maxlength="90" placeholder="Umiejętność" aria-label="Umiejętność"><input name="v" ${li} placeholder="%" aria-label="Wartość"><button>Dodaj</button></form>`:`<button class="link" data-kk="wszystkie">${wszystkie?'Pokaż tylko rozwinięte':'Pokaż wszystkie umiejętności'}</button>`}`,
+'karta-wa'(x){const k=x.k,{pod,sch}=uz(x),u=umie(k,'Unik');return `${wybPr()}<p style="margin:0 0 12px">Wytrzymałość <b>${num(k.hp)}</b> z ${num(k.hpM)}, modyfikator obrażeń <b>${E(k.db||'0')}</b>, Krzepa <b>${num(k.bld)}</b></p>${pod.map(kartaB).join('')}
+ <div class="bron"><div class="row" style="flex-wrap:nowrap"><h3>Unik</h3><span class="pg">${prog(u)}</span></div><div class="row at"><button class="main" data-kk="unik">Rzuć na Unik</button></div></div>${sch.length?`<section style="margin-top:20px"><h2>W schowkach</h2><p class="soft" style="margin-bottom:10px">Tej broni nie masz teraz pod ręką.</p>${sch.map(b=>kartaB(b)).join('')}</section>`:''}`},
 'karta-rz'(x){const w=miejsca(x),g=przySobie(x,w),wS=kasa(x)-g;return `<div class="cash big ${g<0?'neg':''}">${zl(g)}</div>${wS?`<p class="soft" id="wsch">Tyle masz w plecaku. W schowkach: ${zl(wS)}.</p>`:''}
  <form class="pay" data-kf="kasa" style="grid-template-columns:1fr 1fr">${pola('dol','cen')}<div class="two"><button type="button" data-kk="plac" data-k2="-1">Wydaję</button><button type="button" class="main" data-kk="plac" data-k2="1">Dostaję</button></div></form>
  <section><h2>Ekwipunek</h2>${w[0].l.map(pozycja).join('')||'<p class="soft">Nic przy sobie.</p>'}</section>
@@ -119,11 +121,24 @@ const pola=(a,b)=>`<label>Dolary<input data-kd="${a}" value="${E(F[a])}" inputmo
 /* dokłada sztuki do takiej samej pozycji albo dopisuje nową */
 const doloz=(l,t,q)=>{const [n,z]=sztuki(t),e=l.findIndex(y=>sztuki(y)[1].toLowerCase()==z.toLowerCase());if(e<0)return l.push(q==n?t:ileCzego(q,z));const [a,b]=sztuki(l[e]);l[e]=ileCzego(a+q,b)};
 const wSrodku=m=>[m.l.length&&m.l.reduce((a,t)=>a+sztuki(t)[0],0)+' szt.',m.z&&zl(m.z)].filter(Boolean).join(', ')||'pusty';
+/* Broń: statystyki stoją w ekwipunku po nazwie, oddzielone „ | ”, albo są w DANE.bron. */
+const nm=z=>z.split(' | ')[0].trim(),BRN=Object.fromEntries(Object.entries(window.DANE.bron).map(([n,s])=>[n.toLowerCase(),s]));
+const bron=(t,k)=>{const z=sztuki(t)[1],p=z.split(' | ').map(q=>q.trim()),s=p.length>2?p.slice(1):BRN[p[0].toLowerCase()]?.split(' | ');return s&&broni(duza(p[0]),s,k)};
+const broni=(n,[u,o,z,a,m,j],k)=>{const ok=q=>q&&!/^[-–—]$/.test(q)?q:'';return{n,u,v:umie(k,u),o:obraz(ok(o),k.db),z:/^S\/5/.test(z||'')?Math.floor(num(k.ch?.S)/5)+' m':ok(z),a:ok(a),m:ok(m),j:ok(j)}};
+/* Umiejętność spoza karty ma wartość podstawową. */
+const umie=(k,u)=>{const s=umj(k).find(q=>String(q.n).toLowerCase()==u.toLowerCase());return s?num(s.v):u=='Unik'?Math.floor(num(k.ch?.ZR)/2):PODST[u]??0};
+const obraz=(o,db)=>{const m=String(db||'').replace(/−/g,'-').trim();return o.replace(/1\/2(?=\s*MO)/g,'½').replace(/\s*\+\s*(½?)\s*MO/g,(_,p)=>!m||/^[+-]?0?$/.test(m)?'':(m[0]=='-'?'−':'+')+(p?`½(${m.replace(/^[+-]/,'')})`:m.replace(/^[+-]/,'')))};
+/* „1K8+1K4” albo „4K6/2K6/1K6” (kolejne zasięgi): z każdego wariantu suma kości i liczb. */
+const kosci=o=>o.split('/').map(t=>t.trim()).filter(t=>/^\d+K\d+/.test(t));
+const licz=t=>{let s=0;t=t.replace(/(½?)\([^)]*\)/g,(q,p)=>p?q:'');const w=[];for(const [,zn,p,a,b,l] of t.matchAll(/([+−-]?)\s*(½?)\(?(?:(\d+)K(\d+)|(\d+))\)?/g)){let q=0;if(b)for(let i=0;i<Math.min(20,+a);i++){const r=rnd(+b);w.push(r);q+=r}else q=+l;if(p)q=Math.floor(q/2);s+=/[−-]/.test(zn)?-q:q}return [Math.max(0,s),w]};
+const uz=x=>{const k=x.k,m=miejsca(x),wsz=(l,g)=>l.map(t=>{const b=bron(t,k);return b&&{...b,ile:sztuki(t)[0],g}}).filter(Boolean);return{pod:[...wsz(m[0].l),broni('Bez broni',['Walka wręcz (bijatyka)','1K3+MO','wręcz','1'],k)],sch:m.slice(1).flatMap(q=>wsz(q.l,q.n))}};
+const prog=v=>`<b>${v}</b> <small>${Math.floor(v/2)} / ${Math.floor(v/5)}</small>`;
+const kartaB=(b,i)=>`<div class="bron"><div class="row" style="flex-wrap:nowrap"><h3>${E(b.n)}${b.ile>1?' ×'+b.ile:''}</h3><span class="pg">${prog(b.v)}</span></div><p class="soft">${E(b.u)}${b.g?`. Leży w: ${E(b.g)}`:''}</p><dl>${[['Obrażenia',b.o],['Zasięg',b.z],['Ataki',b.a],['Magazynek',b.m],['Zawodność',b.j]].filter(q=>q[1]).map(([t,w])=>`<div><dt>${t}</dt><dd>${E(w)}</dd></div>`).join('')}</dl>${i==null?'':`<div class="row at"><button class="main" data-kk="atak" data-k2="${i}">Atak</button>${kosci(b.o).map((t,j)=>`<button data-kk="obr" data-k2="${i},${j}">Rzuć ${E(t)}</button>`).join('')}</div>`}</div>`;
 /* Przedmioty dodaje i usuwa tylko Strażnik w Notesie. */
-const pozycja=t=>{const [n,z]=sztuki(t);return `<div class="sh jed"><span>${E(duza(z))}</span><b>${n>1?'×'+n:''}</b></div>`};
+const pozycja=t=>{const [n,z]=sztuki(t);return `<div class="sh jed"><span>${E(duza(nm(z)))}</span><b>${n>1?'×'+n:''}</b></div>`};
 /* Przenoszenie: plecak po lewej, otwarty schowek po prawej. Dotknięcie rzeczy przekłada jedną sztukę na drugą stronę. */
 const otwarty=w=>w.findIndex((m,i)=>i&&m.n==schN);
-const kolumna=(m,z,d)=>`<div class="kol"><h3>${E(m.n||'Plecak')}</h3><p class="kz">${zl(z)}</p>${m.l.map((t,i)=>{const [n,nz]=sztuki(t);return `<button data-kk="prze" data-k2="${d},${i}" aria-label="${E(duza(nz))}, przełóż do ${d?'plecaka':'schowka'}">${d?'<i>←</i>':''}<span>${E(duza(nz))}${n>1?` <b>×${n}</b>`:''}</span>${d?'':'<i>→</i>'}</button>`}).join('')||'<p class="soft">Pusto</p>'}</div>`;
+const kolumna=(m,z,d)=>`<div class="kol"><h3>${E(m.n||'Plecak')}</h3><p class="kz">${zl(z)}</p>${m.l.map((t,i)=>{const [n,nz]=sztuki(t);return `<button data-kk="prze" data-k2="${d},${i}" aria-label="${E(duza(nm(nz)))}, przełóż do ${d?'plecaka':'schowka'}">${d?'<i>←</i>':''}<span>${E(duza(nm(nz)))}${n>1?` <b>×${n}</b>`:''}</span>${d?'':'<i>→</i>'}</button>`}).join('')||'<p class="soft">Pusto</p>'}</div>`;
 const lista=x=>{const q=szuk.trim().toLowerCase(),l=umj(x.k).map((s,i)=>[s,i]).filter(([s])=>q?String(s.n).toLowerCase().includes(q):popr||wszystkie||s.z!==false||s.t||num(s.v)>num(s.s)).sort((a,z)=>String(a[0].n).localeCompare(z[0].n,'pl'));
  return l.map(([s,i])=>popr?`<li><span>${E(s.n)}</span><input data-ki="um.${i}" ${li} value="${num(s.v)}" aria-label="${E(s.n)}" style="width:74px;text-align:center"><button class="x" data-kk="usunUm" data-k2="${i}" aria-label="${E(s.n)}, usuń">✕</button></li>`
  :`<li><input type="checkbox" class="zn" data-kt="${i}" ${s.t?'checked':''} ${/^(Majętność|Mity Cthulhu)$/.test(s.n)?'disabled':''} aria-label="${E(s.n)}, do rozwoju"><button class="um" data-kk="um" data-k2="${i}"><span>${E(s.n)}<small>${Math.floor(num(s.v)/2)} / ${Math.floor(num(s.v)/5)}</small></span><b>${num(s.v)}</b></button></li>`).join('')||'<li class="soft">Nie ma takiej umiejętności na karcie.</li>'};
@@ -136,6 +151,8 @@ const gr=(f,v)=>Math.max(0,Math.min(f=='hp'?num(c().k.hpM)||99:99,v));
 const A={
  pm(v){const [f,n]=v.split(',');zmien({[f]:gr(f,num(c().k[f])+ +n)})},
  stat:f=>rzuc(ST.find(s=>s[0]==f)[1],num(c().k[f])),cecha:z=>rzuc(CH[z],num(c().k.ch?.[z])),um(i){const s=umj(c().k)[i];rzuc(s.n,num(s.v),s.n)},kosc:n=>kosc(+n),
+ atak(i){const b=uz(c()).pod[i];if(b)rzuc(b.n+', atak',b.v,b.u)},unik(){rzuc('Unik',umie(c().k,'Unik'),'Unik')},
+ obr(v){const [i,j]=v.split(',').map(Number),b=uz(c()).pod[i],t=b&&kosci(b.o)[j];if(!t)return;const [s,w]=licz(t),x=c(),n=b.n+', obrażenia';rzut(Math.max(...[...t.matchAll(/K(\d+)/g)].map(q=>+q[1])),w,()=>{x.rzuty=[{n,r:s,at:Date.now()},...x.rzuty].slice(0,30);zapisz();rysujWszystko();toast(`${n} (${t}): ${s}`)})},
  zamknij(){ost=null},uzyta(){const n=ost.um;zmien({skills:umj(c().k).map(s=>s.n==n?{...s,t:true}:s)});ost=null;toast('Zaznaczone do rozwoju: '+n)},
  wiecej(){wiecej=!wiecej},wszystkie(){wszystkie=!wszystkie},popr(){popr=!popr;if(popr)toast('Teraz cechy i umiejętności na karcie możesz poprawić.')},
  plac(z){const g=kwota(F.dol,F.cen);if(!g)return toast(zla(g));const x=c(),w={id:uid(),c:g*z,w:'',at:Date.now()};x.kasa=[...x.kasa,w];if(x.w)x.kd=[...x.kd,w.id];F.dol=F.cen='';zapisz();pozniej();

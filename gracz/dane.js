@@ -400,6 +400,25 @@ window.DANE = {
     ],
   },
 
+  /* Statystyki broni, którą można kupić na start: umiejętność | obrażenia | zasięg | ataki na rundę | magazynek | zawodność.
+     MO to modyfikator obrażeń, S/5 m liczy się z Siły. Inna broń ma te same pola dopisane w ekwipunku po nazwie:
+     „Rewolwer .38 | Broń palna (krótka) | 1K10 | 15 m | 1 (3) | 6 | 100”. */
+  bron: {
+    'Kastet': 'Walka wręcz (bijatyka) | 1K3+1+MO | wręcz | 1 | - | -',
+    'Siekierka': 'Walka wręcz (topór/siekiera) | 1K6+1+MO | wręcz | 1 | - | -',
+    'Siekiera 2 kg': 'Walka wręcz (topór/siekiera) | 1K8+2+MO | wręcz | 1 | - | -',
+    'Bagnet': 'Walka wręcz (bijatyka) | 1K8+MO | wręcz | 1 | - | -',
+    'Nóż myśliwski': 'Walka wręcz (bijatyka) | 1K4+2+MO | wręcz | 1 | - | -',
+    'Stary nóż kuchenny': 'Walka wręcz (bijatyka) | 1K4+2+MO | wręcz | 1 | - | -',
+    'Scyzoryk': 'Walka wręcz (bijatyka) | 1K4+MO | wręcz | 1 | - | -',
+    'Brzytwa': 'Walka wręcz (bijatyka) | 1K4+MO | wręcz | 1 | - | -',
+    'Kij bejsbolowy': 'Walka wręcz (bijatyka) | 1K8+MO | wręcz | 1 | - | -',
+    'Łom': 'Walka wręcz (bijatyka) | 1K8+MO | wręcz | 1 | - | -',
+    'Młotek': 'Walka wręcz (bijatyka) | 1K6+MO | wręcz | 1 | - | -',
+    'Proca': 'Rzucanie | 1K4+½MO | S/5 m | 1 | - | -',
+    'Stary derringer .25 z 5 nabojami': 'Broń palna (krótka) | 1K6 | 3 m | 1 | 1 | 95',
+  },
+
   /* Przykładowe specjalizacje na liście rozwijanej. Pozycję „Własne” dodaje kreator. */
   przyklady: {
     'Nauka': ['botanika', 'zoologia', 'farmacja', 'chemia', 'biologia', 'matematyka', 'geologia', 'kryminalistyka'],
