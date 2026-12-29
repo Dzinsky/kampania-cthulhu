@@ -1,0 +1,38 @@
+{
+ "id": "../straznik/",
+ "name": "Notes Strażnika",
+ "short_name": "Notes",
+ "description": "Karty postaci, pieniądze i sesje dla Strażnika.",
+ "lang": "pl",
+ "start_url": "../straznik/",
+ "scope": "../straznik/",
+ "display": "standalone",
+ "background_color": "#c39868",
+ "theme_color": "#c39868",
+ "icons": [
+  {
+   "src": "ikona-straznik-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikona-straznik-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "ikona-straznik-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikona-straznik-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

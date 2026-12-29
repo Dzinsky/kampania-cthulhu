@@ -22,7 +22,11 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
     /* Wspólny link od Strażnika niesie kod kampanii, który znika z paska adresu. Gracz wchodzi loginem i PIN-em,
        a telefon pamięta potem tylko losowy żeton. PIN nie jest nigdzie zapisywany. */
     const m = /^#kampania=([A-Za-z0-9]+)$/.exec(location.hash);
-    if (m) { pamiec.set('-kod', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+    const kodZ = t => /[#?&](?:kampania|k)=([A-Za-z0-9]+)/.exec(t)?.[1] || '';
+    if (m) { pamiec.set('-kod', m[1]); history.replaceState(null, '', location.pathname); }
+    else if (kodZ(location.search)) pamiec.set('-kod', kodZ(location.search));
+    /* iPhone: ikona na ekranie zapamiętuje adres, więc kod musi w nim zostać. */
+    if (window.NA_IOS && pamiec.get('-kod')) history.replaceState(null, '', location.pathname + '?k=' + pamiec.get('-kod') + location.hash);
     const z = () => pamiec.get('-zeton');
     let nowy = '';
     const wejdz = async (co, login, pin) => {
@@ -33,7 +37,7 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       return r;
     };
     window.WSPOLNA = {
-      kod: () => !!pamiec.get('-kod'), zalogowany: () => !!z(), login: () => pamiec.get('-login'),
+      kod: () => !!pamiec.get('-kod'), zLinku: t => { const k = kodZ(t); if (k) pamiec.set('-kod', k); return !!k; }, zalogowany: () => !!z(), login: () => pamiec.get('-login'),
       zaloz: (l, p) => wejdz('zaloz', l, p), wejdz: (l, p) => wejdz('wejdz', l, p),
       zapomnij: () => pamiec.set('-zeton', ''),
       wyjdz: async () => { const t = z(); pamiec.set('-zeton', ''); pamiec.set('-login', ''); await rpc('kampania_wyjdz', { p_zeton: t }); },
@@ -76,18 +80,20 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
     const konto = async () => { const { data } = await sb.auth.getSession(); return data.session ? rpc('kampania_moja') : null; };
     const loguj = () => new Promise(ok => {
       const o = document.createElement('div'); o.id = 'log';
-      o.style.cssText = 'position:fixed;inset:0;z-index:9;background:var(--bg);padding:24px 16px;overflow:auto';
+      o.style.cssText = 'position:fixed;inset:0;z-index:9;background:var(--bg);padding:8px 16px;overflow:auto';
       o.innerHTML = '<form class="new" style="margin:40px auto"><h1>Notes Strażnika</h1><label>E-mail<input type="email" name="e" autocomplete="username" required></label><label>Hasło<input type="password" name="h" autocomplete="current-password" required></label><button class="main">Zaloguj</button><p role="alert" class="neg"></p></form>';
-      const f = o.firstChild, blad = t => { f.querySelector('p').textContent = t; f.querySelector('button').disabled = false; };
+      const f = o.querySelector('form'), blad = t => { f.querySelector('p').textContent = t; f.querySelector('button').disabled = false; };
       f.addEventListener('submit', async e => {
         e.preventDefault(); e.stopPropagation(); f.querySelector('button').disabled = true;
         try {
           const { error } = await sb.auth.signInWithPassword({ email: f.elements.e.value.trim(), password: f.elements.h.value });
           if (error) return blad(error.status === 400 ? 'E-mail albo hasło się nie zgadza.' : 'Nie udało się połączyć. Spróbuj jeszcze raz.');
           const x = await konto(); if (!x) { await sb.auth.signOut(); return blad('To konto nie prowadzi kampanii.'); }
+          if (inst) document.querySelector('header').before(inst);
           o.remove(); ok(x);
         } catch { blad('Nie udało się połączyć. Spróbuj jeszcze raz.'); }
       });
+      const inst = document.getElementById('inst'); if (inst) o.prepend(inst);
       document.body.append(o); f.elements.e.focus();
     });
     window.claude = { ...window.claude, use: async n => {

@@ -1,0 +1,38 @@
+{
+ "id": "../gracz/",
+ "name": "Karta badacza",
+ "short_name": "Badacz",
+ "description": "Postać do Zewu Cthulhu: kreator i karta do gry.",
+ "lang": "pl",
+ "start_url": "../gracz/",
+ "scope": "../gracz/",
+ "display": "standalone",
+ "background_color": "#c39868",
+ "theme_color": "#c39868",
+ "icons": [
+  {
+   "src": "ikona-gracz-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikona-gracz-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "ikona-gracz-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikona-gracz-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
