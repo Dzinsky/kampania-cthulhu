@@ -47,7 +47,20 @@ window.DANE = {
 
   /* Numer na liście to wynik k10, kolejność jak w tabelach podręcznika (str. 46–47), nazwy własne. */
   ideologia: ['Wiara w siłę wyższą', 'Życie bez religii', 'Zaufanie do nauki', 'Przeznaczenie i przesądy', 'Stowarzyszenie albo tajna organizacja', 'Walka ze złem w społeczeństwie', 'Okultyzm', 'Polityka', 'Pieniądze i władza', 'Działalność społeczna'],
-  osoba: ['Matka, ojciec albo opiekun', 'Babcia albo dziadek', 'Brat albo siostra', 'Dziecko', 'Mąż, żona albo ukochana osoba', 'Nauczyciel najlepszej umiejętności', 'Przyjaciel z dzieciństwa', 'Ktoś sławny', 'Inny badacz z drużyny', 'Ktoś, kogo wskaże Strażnik'],
+  osoba: ['Matka, ojciec albo opiekun', 'Babcia albo dziadek', 'Brat albo siostra', 'Dziecko', 'Mąż, żona albo ukochana osoba', 'Nauczyciel najlepszej umiejętności', 'Przyjaciel z dzieciństwa', 'Ktoś sławny', 'Inny badacz z drużyny'],
+  /* Dlaczego ważna osoba jest ważna: [powód, pytanie]. Pytanie dopisuje się do pytania o osobę. */
+  powod: [
+    ['Dług wdzięczności', 'Jak ta osoba ci pomogła i jak chcesz się jej odwdzięczyć?'],
+    ['Ważna nauka', 'Czego cię nauczyła i kiedy ostatnio ci się to przydało?'],
+    ['Sens życia', 'Co dzięki tej osobie ma dla ciebie sens i co się z tobą stanie, jeśli jej zabraknie?'],
+    ['Wyrządzona krzywda', 'Co złego spotkało tę osobę przez ciebie i jak chcesz to naprawić?'],
+    ['Wspólne przeżycia', 'Co razem przeszliście i które wspomnienie wraca najczęściej?'],
+    ['Chęć zasłużenia na uznanie', 'Co chcesz tej osobie udowodnić i jak ma cię kiedyś zobaczyć?'],
+    ['Uwielbienie', 'Co cię w niej tak zachwyca i czego nie chcesz w niej dostrzec?'],
+    ['Żal i wyrzuty sumienia', 'Czego żałujesz i co chcesz powiedzieć tej osobie, choć może być za późno?'],
+    ['Chęć bycia kimś lepszym', 'Jakiej jej wady nie chcesz powtórzyć i czy na pewno ci się to udaje?'],
+    ['Zdrada i chęć zemsty', 'O co ją obwiniasz i jak daleko się posuniesz, żeby wyrównać rachunki?'],
+  ],
   miejsce: ['Szkoła albo inne miejsce nauki', 'Rodzinne strony', 'Miejsce pierwszej miłości', 'Miejsce cichych rozmyślań', 'Miejsce spotkań towarzyskich', 'Miejsce związane z wiarą lub przekonaniami', 'Grób bliskiej osoby', 'Dom rodzinny', 'Miejsce najszczęśliwszych chwil', 'Miejsce pracy'],
   /* Pytania do opisu, po kolei dla pozycji z trzech list powyżej. */
   pytania: {
@@ -64,16 +77,15 @@ window.DANE = {
       'Komu pomagasz i w jaki sposób, choć tobie też brakuje? Dlaczego nie potrafisz przejść obok obojętnie?',
     ],
     osoba: [
-      'Kto cię wychował i jaki był wasz dom? Czy ta osoba żyje i czy wie, gdzie teraz śpisz?',
-      'O kim myślisz: o babci czy o dziadku? Czego cię nauczyła ta osoba i jaka jej rada pomaga ci na ulicy?',
-      'Jak ma na imię twój brat lub siostra i co was łączy? Kiedy ostatni raz rozmawialiście i o co poszło?',
-      'Jak ma na imię to dziecko i ile ma lat? Kto się nim teraz opiekuje i co chcesz mu kiedyś powiedzieć?',
-      'Jak się poznaliście i co cię w tej osobie ujęło? Czy nadal jesteście razem, a jeśli nie, co was rozdzieliło?',
-      'Czego nauczyła cię ta osoba i w jakich okolicznościach? Co pomyśli, gdy zobaczy cię dzisiaj?',
-      'Jak ma na imię ta osoba i co razem przeżyliście? Gdzie jest teraz i co jej obiecujesz, jeśli się odnajdziecie?',
-      'Kto to jest i dlaczego właśnie ta osoba? Czy wasze drogi kiedyś się przecięły i co powiesz jej, jeśli ją spotkasz?',
-      'Kto z drużyny jest ci najbliższy? Jak się poznaliście i co ta osoba dla ciebie zrobiła, gdy było najgorzej?',
-      'Zapytaj Strażnika, kto to jest. Jak ta osoba pojawiła się w twoim życiu i co do niej czujesz?',
+      'Kto to jest i jak ma na imię? Czy ta osoba wie, gdzie teraz śpisz?',
+      'Babcia czy dziadek? Jak ma na imię ta osoba i jaka jest lub była?',
+      'Jak ma na imię twój brat lub siostra? Kiedy ostatni raz rozmawialiście?',
+      'Jak ma na imię to dziecko i ile ma lat? Kto się nim teraz opiekuje?',
+      'Jak ma na imię ta osoba i jak się poznaliście? Czy nadal jesteście razem?',
+      'Jak się nazywa ta osoba i gdzie cię uczyła? Która to umiejętność?',
+      'Jak ma na imię ta osoba i skąd się znacie? Gdzie jest teraz?',
+      'Kto to jest i z czego słynie? Czy udało wam się kiedyś spotkać?',
+      'Kto z drużyny to jest? Jak się poznaliście?',
     ],
     miejsce: [
       'Co to za miejsce i czego cię tam nauczono? Kogo stamtąd pamiętasz i dlaczego ta nauka się skończyła?',
