@@ -182,19 +182,28 @@ window.MODULY = {
     const spadek = () => all('bohaterowie').filter(o => (o.tarcze || []).some(tar)).map(o => ustaw('bohaterowie', o.id, { tarcze: o.tarcze.map(t => ({ ...t, t: Math.max(0, tar(t) - 1) })) })).length > 0;
     const kiedyT = x => `${S.sesje.get(x.s) ? 'sesja ' + num(S.sesje.get(x.s).no) : 'poza sesją'}: −${num(x.x)}`;
     const licznikT = (id, i, f, t, ile, n) => `<span class="ltar">${t} ${guzik('tarT', `${id}|${i}|-1|${f}`, '−', `aria-label="${t}, ${E(n)}, minus 1"`)}<b>${ile}</b>${guzik('tarT', `${id}|${i}|1|${f}`, '+', `aria-label="${t}, ${E(n)}, plus 1"`)}</span>`;
-    const tarcza = id => `<h3>Tarcza Poczytalności</h3><p class="soft">Osobna dla każdej istoty, odejmuje się sama. Nowa sesja obniża zwykłą o 1, stała nie spada.</p>
-        ${(tj(id).tarcze || []).map((t, i) => `<div class="wiersz"><div><b>${E(t.n)}</b><small>${t.h.length ? `Stracone, ${t.h.map(kiedyT).join(', ')}` : 'Bez strat'}</small><div class="rzad" style="margin-top:6px">${licznikT(id, i, 't', 'Zwykła', tar(t), t.n)}${licznikT(id, i, 'st', 'Stała', stala(t), t.n)}</div></div>${guzik('usunT', `${id}|${i}`, '✕', `class="x" aria-label="Usuń tarczę: ${E(t.n)}"`)}</div>`).join('')}
-        <form class="rzad" data-f="strachK" data-b="${E(id)}" style="margin-top:12px">${val('tn', 'Przez kogo, np. Ghul', 'maxlength="60" list="istoty" style="flex:1 1 100%"')}${poziomyP()}${poleP('tx', poNazwieT((D.tn || '').trim())?.poczyt)}<button>Zapisz</button></form><datalist id="istoty">${poNazwie('potwory').map(o => `<option value="${E(o.n)}">`).join('')}</datalist>`;
-    function tajne(id) {
+    const tarcza = (id, zwin) => `<h2>Tarcza Poczytalności</h2>
+        ${(tj(id).tarcze || []).map((t, i) => `<div class="wiersz"><div><b>${E(t.n)}</b><small>${t.h.length ? `Stracone, ${t.h.map(kiedyT).join(', ')}` : 'Bez strat'}</small><div class="rzad" style="margin-top:6px">${licznikT(id, i, 't', 'Zwykła', tar(t), t.n)}${licznikT(id, i, 'st', 'Stała', stala(t), t.n)}</div></div>${guzik('usunT', `${id}|${i}`, '✕', `class="x" aria-label="Usuń tarczę: ${E(t.n)}"`)}</div>`).join('') || '<p class="soft">Jeszcze żadnej.</p>'}
+        ${zwin('strata', 'Zapisz rzut na Poczytalność', `<p class="soft">Tarcza jest osobna dla każdej istoty i odejmuje się sama. Nowa sesja obniża zwykłą o 1, stała nie spada.</p><form class="rzad" data-f="strachK" data-b="${E(id)}" style="margin-top:12px">${val('tn', 'Przez kogo, np. Ghul', 'maxlength="60" list="istoty" style="flex:1 1 100%"')}${poziomyP()}${poleP('tx', poNazwieT((D.tn || '').trim())?.poczyt)}<button>Zapisz</button></form><datalist id="istoty">${poNazwie('potwory').map(o => `<option value="${E(o.n)}">`).join('')}</datalist>`)}`;
+    /* Broń do przeglądu na karcie: to, co ma w plecaku, a na końcu pięści. */
+    function bronK(id) {
+      const u = { r: 'badacze', id }, j = x => x && x !== '-', [p, ...l] = bronieB(u);
+      return [...l, p].map(b => {
+        const [, , za, , mag] = polaB((msc(S.badacze.get(id)?.items)[0]?.l || []).map(t => szt(t)[1]).filter(x => naz(x) === b.n).map(x => x.includes(' | ') ? x.slice(x.indexOf(' | ') + 3) : statB(b.n))[0]);
+        return { n: b.n, o: b.o, t: [`${b.v}% (${Math.floor(b.v / 2)}/${Math.floor(b.v / 5)})`, j(za) && 'zasięg ' + za, j(mag) && 'magazynek ' + mag, b.am && 'zapas naboi ' + ileNaboi(u, b.am)].filter(Boolean).join(', ') };
+      });
+    }
+    function tajne(id, zwin) {
       const t = tj(id), d = doba(id);
-      return `<section id="tajne"><h2>Tylko dla Ciebie</h2><p class="soft">Gracz tego nie widzi.</p>
-        ${d ? `<div class="${d.zle ? 'alarm' : ''}"><p>Poczytalność od początku dnia: <b>${d.strata ? '−' + d.strata : 'bez strat'}</b> (z ${d.od}). ${d.zle ? '<b>Stracił co najmniej jedną piątą: możliwy obłęd bezterminowy.</b>' : `Próg jednej piątej to ${d.prog}.`}</p></div>` : '<p>Straty Poczytalności z jednego dnia liczą się od początku sesji, a potem od „Następny dzień” w widoku sesji.</p>'}
-        ${tarcza(id)}
-        <h3>Liczniki i informacje</h3>
+      return `<div id="tajne"><p class="soft" style="margin-bottom:10px">Gracz tego nie widzi.</p>
+        <div class="dwa"><div class="blok">${d ? `<div class="${d.zle ? 'alarm' : ''}"><p>Poczytalność od początku dnia: <b>${d.strata ? '−' + d.strata : 'bez strat'}</b> (z ${d.od}). ${d.zle ? '<b>Stracił co najmniej jedną piątą: możliwy obłęd bezterminowy.</b>' : `Próg jednej piątej to ${d.prog}.`}</p></div>` : '<p class="soft">Dzienne straty Poczytalności liczą się od początku sesji.</p>'}
+        <div style="margin-top:14px">${tarcza(id, zwin)}</div></div>
+        <div class="blok"><h2>Liczniki i informacje</h2>
         <ul>${(t.liczniki || []).map((l, i) => `<li><span>${E(l.n)}${num(l.m) ? `<small>najwyżej ${num(l.m)}</small>` : ''}</span>${guzik('licz', `${id}|${i}|-1`, '−', `aria-label="${E(l.n)}, minus 1"`)}<b style="font-size:20px;min-width:26px;text-align:center">${num(l.v)}</b>${guzik('licz', `${id}|${i}|1`, '+', `aria-label="${E(l.n)}, plus 1"`)}${guzik('usunLicz', `${id}|${i}`, '✕', `class="x" aria-label="Usuń licznik ${E(l.n)}"`)}</li>`).join('')}</ul>
-        <form class="pay" data-f="licznik" data-b="${E(id)}" style="grid-template-columns:1fr 80px">${val('ln', 'Nowy licznik, np. Dni bez snu', 'maxlength="60"')}${val('lv', 'Ile', 'inputmode="numeric" maxlength="3"')}<label class="tick" style="grid-column:1/-1"><input type="checkbox" id="lw" data-d ${D.lw ? 'checked' : ''}>Dodaj wszystkim badaczom</label><button style="grid-column:1/-1">Dodaj licznik</button></form>
         ${(t.wpisy || []).map((w, i) => `<div class="wiersz"><div><b>${E(w.n)}</b><small style="white-space:pre-wrap">${E(w.t)}</small></div>${guzik('usunWpis', `${id}|${i}`, '✕', `class="x" aria-label="Usuń: ${E(w.n)}"`)}</div>`).join('')}
-        <form class="pay" data-f="wpisB" data-b="${E(id)}" style="grid-template-columns:1fr">${val('wn', 'Dodatkowa informacja, np. Blizna', 'maxlength="80"')}${val('wt', 'Szczegóły', 'maxlength="1000"')}<button>Dodaj informację</button></form></section>`;
+        ${(t.liczniki || []).length + (t.wpisy || []).length ? '' : '<p class="soft">Jeszcze nic.</p>'}
+        ${zwin('licznik', 'Nowy licznik', `<form class="pay" data-f="licznik" data-b="${E(id)}" style="grid-template-columns:1fr 80px">${val('ln', 'Nazwa, np. Dni bez snu', 'maxlength="60"')}${val('lv', 'Ile', 'inputmode="numeric" maxlength="3"')}<label class="tick" style="grid-column:1/-1"><input type="checkbox" id="lw" data-d ${D.lw ? 'checked' : ''}>Dodaj wszystkim badaczom</label><button style="grid-column:1/-1">Dodaj licznik</button></form>`)}
+        ${zwin('info', 'Nowa informacja', `<form class="pay" data-f="wpisB" data-b="${E(id)}" style="grid-template-columns:1fr">${val('wn', 'Nazwa, np. Blizna', 'maxlength="80"')}${val('wt', 'Szczegóły', 'maxlength="1000"')}<button>Dodaj informację</button></form>`)}</div></div></div>`;
     }
     const bohaterowie = () => `<p class="soft">Szybki przegląd rzeczy, których gracze nie widzą. Dodajesz je na karcie badacza.</p>${grajacy().map(b => { const t = tj(b.id), d = doba(b.id);
       return `<div class="sess"><div class="row"><a href="#b-${E(b.id)}" class="m" style="font-size:25px;color:inherit">${E(pelne(b))}</a><span>Poczytalność <b>${num(b.san)}</b>${d?.strata ? ` (−${d.strata})` : ''}</span></div>${d?.zle ? '<span class="znak">stracił jedną piątą Poczytalności w ciągu dnia</span>' : ''}
@@ -892,6 +901,6 @@ window.MODULY = {
     });
     /* Po usunięciu badacza znikają też jego tajne informacje i zakupy. */
     const usunieto = ids => { ids.forEach(i => S.bohaterowie.has(i) && save('bohaterowie', i, null)); all('zakupy').filter(z => ids.includes(z.b)).forEach(z => save('zakupy', z.id, null)); };
-    return { widok, pasek, przelacznik, skad, po, akcje, formularze, tajne, wSesji, usunieto };
+    return { widok, pasek, przelacznik, skad, po, akcje, formularze, tajne, doba, bronK, opisB, wSesji, usunieto };
   },
 };
