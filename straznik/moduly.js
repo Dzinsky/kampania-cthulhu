@@ -154,7 +154,11 @@ window.MODULY = {
     const kolej = w => (w.ucz || []).map((u, i) => ({ u, i })).sort((a, z) => poziomI(z.u) - poziomI(a.u) || num(z.u.ini) - num(a.u.ini) || strona(z.u) - strona(a.u) || num(z.u.los) - num(a.u.los) || a.i - z.i).map(x => x.u);
     /* Dopóki nikt nie zaczął działać, tura należy do pierwszego w kolejności. */
     const poRzutach = (w, ucz) => edit('walki', w.id, { ucz, ...(w.szlo ? {} : { tura: kolej({ ...w, ucz }).find(dziala)?.k || '' }) });
-    const rzuc = u => ({ ...u, rz: k(100), los: Math.random() });
+    /* Gotowa broń palna daje kość premiową: druga kość dziesiątek, liczy się niższy wynik. u.bron: 'plan' czeka na początek następnej rundy, 'tak' już działa. */
+    const premia = rz => { const j = rz % 10, w = t => t * 10 + j || 100; return Math.min(rz, w(k(10) - 1)); };
+    const rzuc = u => { const rz = k(100); return { ...u, rz: u.bron === 'tak' ? premia(rz) : rz, los: Math.random() }; };
+    /* Początek rundy: kto wyjął broń, rzuca jeszcze raz i zostaje przy starym wyniku, jeśli nowy nie jest lepszy. */
+    const wyjeli = ucz => ucz.map(u => { if (u.bron !== 'plan' || !dziala(u)) return u; const n = rzuc({ ...u, bron: 'tak' }), lepiej = poziomI(n) > poziomI(u); return { ...(lepiej ? n : { ...u, bron: 'tak' }), info: `Przerzut za broń: ${n.rz}, ${lepiej ? 'lepiej niż ' + (num(u.rz) || 'brak rzutu') : 'zostaje ' + num(u.rz)}.` }; });
     const dziala = u => !u.poza && pwU(u)[0] > 0 && !(u.r === 'badacze' && !wzor(u));
     const zmienU = (id, kk, ch, wolno) => edit('walki', id, { ucz: walka(id).ucz.map(u => u.k === kk ? { ...u, ...ch } : u) }, wolno);
     const zrGracza = b => num(b.ch?.ZR) || 50;
@@ -189,8 +193,8 @@ window.MODULY = {
         ${bronPoz().length ? `<div class="rzad">${wyborB('br-' + u.k)}${guzik('atak', `${v}|lista`, 'Atak tą bronią')}</div>` : ''}
         ${W.wyn[u.k] ? `<p class="wynik" role="status">${W.wyn[u.k]}</p>` : ''}
         <label>Uwagi<input data-ust="${E(v)}" value="${E(u.st)}" maxlength="80" placeholder="np. przewrócony, przyparty do ściany" autocomplete="off"></label>
-        <div class="rzad"><label style="width:110px">ZR<input data-zr="${E(v)}" value="${num(u.ini)}" inputmode="numeric" maxlength="3" aria-label="ZR: ${E(nazwaU(u))}"></label>${b ? '' : guzik('stronaU', v, swoj(u) ? 'Sprzymierzeniec' : 'Przeciwnik', 'aria-label="Zmień stronę"')}${guzik('poza', v, u.poza ? 'Wraca do walki' : 'Poza walką')}${guzik('usunU', v, 'Usuń z listy', 'class="link neg"')}</div></div>`;
-      return `<div class="ucz ${w.tura === u.k ? 'teraz' : ''} ${dziala(u) ? '' : 'poza'}" id="u-${E(u.k)}"><div class="gora"><input data-ini="${E(v)}" value="${num(u.rz) || ''}" inputmode="numeric" maxlength="3" placeholder="k100" aria-label="Rzut na inicjatywę: ${E(nazwaU(u))}"><button class="kto" data-a="otw" data-v="${E(u.k)}" aria-expanded="${otw}">${E(nazwaU(u))}<small>${w.tura === u.k ? 'Teraz działa. ' : ''}${num(u.rz) ? `${POZIOMY[poziomI(u)]}, ` : 'Rzut na inicjatywę? '}ZR ${num(u.ini)}. ${otw ? 'Zwiń' : 'Rozwiń'}</small></button><span class="pw ${hp <= m / 2 ? 'neg' : ''}">${hp}/${m}</span></div>${znaki.map(z => `<span class="znak">${E(z)}</span>`).join('')}${szcz}</div>`;
+        <div class="rzad"><label style="width:110px">ZR<input data-zr="${E(v)}" value="${num(u.ini)}" inputmode="numeric" maxlength="3" aria-label="ZR: ${E(nazwaU(u))}"></label>${guzik('bron', v, u.bron === 'plan' ? 'Broń palna: od następnej rundy' : 'Broń palna gotowa', `aria-pressed="${!!u.bron}" class="here" style="width:auto"`)}${b ? '' : guzik('stronaU', v, swoj(u) ? 'Sprzymierzeniec' : 'Przeciwnik', 'aria-label="Zmień stronę"')}${guzik('poza', v, u.poza ? 'Wraca do walki' : 'Poza walką')}${guzik('usunU', v, 'Usuń z listy', 'class="link neg"')}</div></div>`;
+      return `<div class="ucz ${w.tura === u.k ? 'teraz' : ''} ${dziala(u) ? '' : 'poza'}" id="u-${E(u.k)}"><div class="gora"><input data-ini="${E(v)}" value="${num(u.rz) || ''}" inputmode="numeric" maxlength="3" placeholder="k100" aria-label="Rzut na inicjatywę: ${E(nazwaU(u))}"><button class="kto" data-a="otw" data-v="${E(u.k)}" aria-expanded="${otw}">${E(nazwaU(u))}<small>${w.tura === u.k ? 'Teraz działa. ' : ''}${num(u.rz) ? `${POZIOMY[poziomI(u)]}, ` : 'Rzut na inicjatywę? '}ZR ${num(u.ini)}. ${u.bron === 'tak' ? 'Broń gotowa, kość premiowa. ' : u.bron ? 'Wyjmuje broń. ' : ''}${u.info ? E(u.info) + ' ' : ''}${otw ? 'Zwiń' : 'Rozwiń'}</small></button><span class="pw ${hp <= m / 2 ? 'neg' : ''}">${hp}/${m}</span></div>${znaki.map(z => `<span class="znak">${E(z)}</span>`).join('')}${szcz}</div>`;
     }
     function dolacz(w) {
       const sk = (w.sklad || []).filter(x => S[x.r]?.has(x.id)), inni = ['potwory', 'npc'].flatMap(r => poNazwie(r).filter(o => !sk.some(x => x.r === r && x.id === o.id)).map(o => ({ r, id: o.id })));
@@ -350,14 +354,25 @@ window.MODULY = {
         const n = { ...w, stan: 'trwa', runda: 1, ucz }; edit('walki', id, { stan: 'trwa', runda: 1, szlo: false, ucz, tura: kolej(n).find(dziala)?.k || '', s: open()?.id || '' }); W.wyn = {}; W.otw = ''; scrollTo(0, 0);
       },
       tura(v) {
-        const [id, d] = roz(v), w = walka(id), l = kolej(w); if (!l.some(dziala)) return toast('Nikt nie może teraz działać.');
+        const [id, d] = roz(v), w = walka(id); let l = kolej(w), ucz = w.ucz; if (!l.some(dziala)) return toast('Nikt nie może teraz działać.');
         let i = l.findIndex(u => u.k === w.tura), r = num(w.runda); if (i < 0) i = +d > 0 ? -1 : l.length;
-        for (let n = 0; n <= l.length; n++) { i += +d; if (i >= l.length) { i = 0; r++; } if (i < 0) { if (r <= 1) return toast('To początek walki.'); i = l.length - 1; r--; } if (dziala(l[i])) break; }
-        edit('walki', id, { tura: l[i].k, runda: r, szlo: true }); setTimeout(() => document.getElementById('u-' + l[i].k)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 0);
+        for (let n = 0; n <= l.length; n++) {
+          i += +d;
+          if (i >= l.length) { i = 0; r++; ucz = wyjeli(ucz.map(u => u.info ? { ...u, info: '' } : u)); l = kolej({ ...w, ucz }); }
+          if (i < 0) { if (r <= 1) return toast('To początek walki.'); i = l.length - 1; r--; }
+          if (dziala(l[i])) break;
+        }
+        edit('walki', id, { tura: l[i].k, runda: r, szlo: true, ...(ucz === w.ucz ? {} : { ucz }) }); setTimeout(() => document.getElementById('u-' + l[i].k)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 0);
       },
       otw(v) { W.otw = W.otw === v ? '' : v; }, dol() { D.dol = !D.dol; },
       dolP(v) { const [id, r, p] = roz(v), w = walka(id), n = r === 'badacze' ? [{ k: uid(), r, id: p, ini: zrGracza(S.badacze.get(p)), los: Math.random() }] : wystaw(r, p, 1, w.ucz); edit('walki', id, { ucz: [...w.ucz, ...n] }); toast('Dołącza: ' + nazwaU(n[0])); },
       usunU(v) { const [id, kk] = roz(v), o = walka(id).ucz, t = walka(id).tura; if (t === kk && o.length > 1) akcje.tura(id + '|1'); edit('walki', id, { ucz: o.filter(u => u.k !== kk) }); toast('Usunięte z walki.', 'Cofnij', () => { edit('walki', id, { ucz: o, tura: t }); draw(); }); },
+      bron(v) {
+        const [id, kk] = roz(v), w = walka(id), u = w.ucz.find(u => u.k === kk), na = ch => w.ucz.map(x => x.k === kk ? { ...x, ...ch } : x);
+        if (u.bron) return zmienU(id, kk, { bron: '', info: '' });
+        if (w.szlo) { zmienU(id, kk, { bron: 'plan', info: '' }); return toast(`${nazwaU(u)}: przerzut z kością premiową na początku następnej rundy.`); }
+        const rz = num(u.rz) && premia(num(u.rz)); poRzutach(w, na({ bron: 'tak', ...(rz ? { rz } : {}) })); toast(`${nazwaU(u)}: ${rz ? `kość premiowa, ${rz === num(u.rz) ? 'zostaje ' + rz : `z ${u.rz} na ${rz}`}.` : 'rzuć na ZR z kością premiową.'}`);
+      },
       stronaU(v) { const [id, kk] = roz(v), w = walka(id); poRzutach(w, w.ucz.map(u => u.k === kk ? { ...u, str: swoj(u) ? 'p' : 's' } : u)); },
       rzuty(v) { const [id, od] = roz(v), w = walka(id), byl = w.ucz, t = w.tura; poRzutach(od ? { ...w, szlo: false } : w, byl.map(u => od || !num(u.rz) ? rzuc(u) : u)); toast('Rzuty na inicjatywę gotowe.', 'Cofnij', () => { edit('walki', id, { ucz: byl, tura: t }); draw(); }); },
       poza(v) { const [id, kk] = roz(v); zmienU(id, kk, { poza: !walka(id).ucz.find(u => u.k === kk).poza }); },
