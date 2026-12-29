@@ -550,20 +550,44 @@ window.MODULY = {
     const dzisG = () => S.kalendarz.get('dzis')?.d || (c => dataT(c.rok, c.miesiac, c.dzien))(window.DANE?.czas || { rok: 1921, miesiac: 9, dzien: 1 });
     const wydarzenia = () => all('kalendarz').filter(w => w.id !== 'dzis').sort((a, z) => String(a.d).localeCompare(z.d) || num(a.at) - num(z.at));
     const wDniu = d => wydarzenia().filter(w => w.d === d);
+    /* Oprócz wpisów Pawła kalendarz sam dodaje urodziny z kart, święta i historię z czas.js. Tych trzech nie ma w bazie. */
+    const RODZ = [['m', 'Moje wpisy', 'moje'], ['u', 'Urodziny', 'ur'], ['s', 'Święta', 'sw'], ['n', 'Nowy Jork', 'hi'], ['k', 'Ameryka', 'hi'], ['w', 'Świat', 'hi']], MSC = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+    const ukryte = () => { try { return JSON.parse(localStorage['kal-ukryte'] || '[]'); } catch (e) { return []; } };
+    /* „5 maja 1890”, „5.05.1890” albo „1890-05-05” */
+    function urodzony(t) {
+      const x = String(t || '').toLowerCase(); let q = /(\d{1,2})\s+([a-ząćęłńóśźż]+)\s+(\d{4})/.exec(x), m = q && MSC.indexOf(q[2]) + 1;
+      if (m) return [+q[3], m, +q[1]];
+      if ((q = /(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/.exec(x))) return [+q[3], +q[2], +q[1]];
+      return (q = /(\d{4})-(\d\d)-(\d\d)/.exec(x)) ? [+q[1], +q[2], +q[3]] : null;
+    }
+    const latT = n => n === 1 ? 'rok' : n % 10 > 1 && n % 10 < 5 && !(n % 100 > 11 && n % 100 < 15) ? 'lata' : 'lat';
+    /* Wszystko, co przypada w miesiącu „1921-09”: k to rodzaj z RODZ, m to miejsce. */
+    function wMiesiacu(m) {
+      const [r, mm] = m.split('-').map(Number), C = window.CZAS, ost = new Date(Date.UTC(r, mm, 0)).getUTCDate();
+      return [...badacze().flatMap(b => { const u = urodzony(b.born); return u && u[1] === mm && r > u[0] ? [{ k: 'u', d: dataT(r, mm, Math.min(u[2], ost)), n: 'Urodziny: ' + b.name, o: `Kończy ${r - u[0]} ${latT(r - u[0])}.`, b: b.id }] : []; }),
+        ...(C ? C.swieta(r).filter(x => x.d.startsWith(m)).map(x => ({ ...x, k: 's' })) : []), ...(C ? C.historia.filter(x => x.d.startsWith(m)).map(x => ({ ...x, k: { n: 'n', u: 'k', s: 'w' }[x.g] })) : []),
+        ...wydarzenia().filter(x => x.d.startsWith(m)).map(x => ({ k: 'm', d: x.d, n: x.t || 'Bez nazwy', o: String(x.o || '').slice(0, 140) }))].sort((a, z) => a.d.localeCompare(z.d) || RODZ.findIndex(q => q[0] === a.k) - RODZ.findIndex(q => q[0] === z.k));
+    }
+    const klasaK = k => RODZ.find(q => q[0] === k)[2];
+    const wpisK = x => `<span class="co">${{ m: 'Mój wpis', u: 'Urodziny', s: x.w ? 'Święto, dzień wolny' : 'Święto' }[x.k] || 'Historia'}</span>${x.m ? `<b class="gdzie">${E(x.m)}</b>` : ''}<b>${E(x.n)}</b>${x.o ? `<span>${E(x.o)}</span>` : ''}`;
     function kalendarz() {
-      const dz = dzisG(), w = W.dzien ||= dz, m = W.mies ||= w.slice(0, 7), [r, mm] = m.split('-').map(Number), l = wydarzenia(), ile = new Date(Date.UTC(r, mm, 0)).getUTCDate(), od = (new Date(Date.UTC(r, mm - 1, 1)).getUTCDay() + 6) % 7;
-      const wMies = l.filter(x => x.d.startsWith(m)), wd = wDniu(w);
+      const dz = dzisG(), w = W.dzien ||= dz, m = W.mies ||= w.slice(0, 7), [r, mm] = m.split('-').map(Number), ile = new Date(Date.UTC(r, mm, 0)).getUTCDate(), od = (new Date(Date.UTC(r, mm - 1, 1)).getUTCDay() + 6) % 7;
+      const uk = ukryte(), wid = l => l.filter(x => !uk.includes(x.k)), wM = wid(wMiesiacu(m)), wd = wDniu(w), inne = wid(wMiesiacu(w.slice(0, 7))).filter(x => x.d === w && x.k !== 'm');
+      const opis = l => { const n = f => l.filter(f), a = n(x => x.k === 'm').length, h = n(x => /[nkw]/.test(x.k)).length; return (a ? ', wydarzenia: ' + a : '') + n(x => x.k === 'u' || x.k === 's').map(x => ', ' + (x.k === 's' ? 'święto: ' : '') + x.n).join('') + (h ? ', historia: ' + h : ''); };
+      const lista = Array.from({ length: num(W.ileM) || 1 }, (_, i) => dataT(r, mm + i, 1).slice(0, 7)), bez = badacze().filter(b => !urodzony(b.born));
       return `<p>Dziś w grze: <b>${napis(dz, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b></p><div class="chipy">${guzik('dzisPlus', '-1', 'Dzień wstecz')}${guzik('dzisPlus', '1', 'Następny dzień', 'class="main" id="nastdz"')}${w !== dz ? guzik('dzisUst', w, 'Ustaw na ' + napis(w, { day: 'numeric', month: 'long' }), 'id="ustdz"') : ''}</div>
         <div class="row" style="margin-top:14px;flex-wrap:nowrap">${guzik('mies', '-1', '‹', 'aria-label="Poprzedni miesiąc"')}<h2 style="margin:0;text-align:center">${napis(m + '-01', { month: 'long', year: 'numeric' })}</h2>${guzik('mies', '1', '›', 'aria-label="Następny miesiąc"')}</div>
-        <div class="kal">${['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'].map(x => `<span class="soft">${x}</span>`).join('')}${'<span></span>'.repeat(od)}${Array.from({ length: ile }, (_, i) => { const d = dataT(r, mm, i + 1), n = l.filter(x => x.d === d).length;
-          return `<button data-a="dzien" data-v="${d}" aria-pressed="${d === w}" class="${d === dz ? 'dzis' : ''}" aria-label="${napis(d, { day: 'numeric', month: 'long' })}${d === dz ? ', dziś w grze' : ''}${n ? ', wydarzenia: ' + n : ''}">${i + 1}<i>${'•'.repeat(Math.min(3, n))}</i></button>`; }).join('')}</div>
-        <section><h2>${napis(w, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>${wd.map(x => { const s = S.sesje.get(x.s); return `<div class="sess">${poleB('kalendarz', x, 't', 'Wydarzenie', 'maxlength="160"')}<div style="height:10px"></div>${tekstB('kalendarz', x, 'o', 'Szczegóły')}<div class="row" style="margin-top:8px"><label>Dzień<input type="date" data-dz="${E(x.id)}" value="${E(x.d)}"></label><span class="soft">${s ? 'Sesja ' + num(s.no) : ''}</span>${guzik('usunWyd', x.id, 'Usuń', 'class="link neg"')}</div></div>`; }).join('') || '<p class="soft">Tego dnia nic nie zapisano.</p>'}
+        <div class="kal">${['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'].map(x => `<span class="soft">${x}</span>`).join('')}${'<span></span>'.repeat(od)}${Array.from({ length: ile }, (_, i) => { const d = dataT(r, mm, i + 1), l = wM.filter(x => x.d === d);
+          return `<button data-a="dzien" data-v="${d}" aria-pressed="${d === w}" class="${d === dz ? 'dzis' : ''}" aria-label="${E(napis(d, { day: 'numeric', month: 'long' }) + (d === dz ? ', dziś w grze' : '') + opis(l))}">${i + 1}<i>${[...new Set(l.map(x => klasaK(x.k)))].map(k => `<s class="kr ${k}"></s>`).join('')}</i></button>`; }).join('')}</div>
+        <div class="chipy filtr" role="group" aria-label="Co pokazywać">${RODZ.map(([k, t, kl]) => guzik('kalUkryj', k, `<s class="kr ${kl}"></s>${t}`, `aria-pressed="${!uk.includes(k)}"`)).join('')}</div>
+        <section><h2>${napis(w, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>${inne.map((x, i) => `<div class="zd ${klasaK(x.k)}">${wpisK(x)}${x.b ? `<a href="#b-${E(x.b)}">Karta postaci</a>` : guzik('doMoich', i, 'Dopisz do moich', 'class="link"')}</div>`).join('')}${wd.map(x => { const s = S.sesje.get(x.s); return `<div class="sess">${poleB('kalendarz', x, 't', 'Wydarzenie', 'maxlength="160"')}<div style="height:10px"></div>${tekstB('kalendarz', x, 'o', 'Szczegóły')}<div class="row" style="margin-top:8px"><label>Dzień<input type="date" data-dz="${E(x.id)}" value="${E(x.d)}"></label><span class="soft">${s ? 'Sesja ' + num(s.no) : ''}</span>${guzik('usunWyd', x.id, 'Usuń', 'class="link neg"')}</div></div>`; }).join('') || (inne.length ? '' : '<p class="soft">Tego dnia nic nie zapisano.</p>')}
         <form class="new" data-f="wydarzenie">${val('kt', 'Co się wydarzyło albo wydarzy', 'maxlength="160"')}<button class="main">Dodaj wydarzenie</button></form></section>
-        ${wMies.length ? `<section><h2>W tym miesiącu</h2>${wMies.map(x => `<button class="dzial wpis" data-a="dzien" data-v="${E(x.d)}"><span>${E(x.t || 'Bez nazwy')}</span><span class="soft">${napis(x.d, { day: 'numeric', month: 'short' })}</span></button>`).join('')}</section>` : ''}`;
+        <section id="lista-k">${lista.map((q, i) => { const l = i ? wid(wMiesiacu(q)) : wM; return `<h2>${i ? napis(q + '-01', { month: 'long', year: 'numeric' }) : 'W tym miesiącu'}</h2>${l.map(x => `<button class="zd wpis ${klasaK(x.k)}" data-a="dzienL" data-v="${x.d}"><span class="kiedy">${napis(x.d, { day: 'numeric', month: 'long' })}, ${napis(x.d, { weekday: 'long' })}</span>${wpisK(x)}</button>`).join('') || '<p class="soft">Nic tu nie ma.</p>'}`; }).join('')}${guzik('dalejK', '', 'Pokaż: ' + napis(dataT(r, mm + lista.length, 1), { month: 'long', year: 'numeric' }), 'id="dalejk" style="width:100%"')}</section>
+        ${bez.length && !uk.includes('u') ? `<p class="soft">Bez pełnej daty urodzenia na karcie: ${bez.map(b => E(b.name)).join(', ')}.</p>` : ''}`;
     }
 
     /* ---------- widoki ---------- */
-    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'karty postaci i notatki', poNazwie('npc').length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'wydarzenia w świecie gry', wydarzenia().length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
+    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'karty postaci i notatki', poNazwie('npc').length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'Twoje wpisy, święta i historia', wydarzenia().length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
     /* Dwa widoki tych samych danych: poza sesją (bazy b, scenariusze c) i w sesji (s). Karta zostaje w tym widoku, z którego się ją otworzyło. */
     const czescR = r => /^(sesj|rozlicz|nowa$|walk|sklep)/.test(r) ? 's' : r.startsWith('w-') ? (walka(r.slice(2))?.stan === 'plan' ? 'c' : 's') : r === 'scenariusze' ? 'c' : /^(baza|ceny|bronie|bohaterowie|npc|potwory)$/.test(r) ? 'b' : W.cz || (open() ? 's' : 'b');
     /* „Wróć” z karty prowadzi tam, skąd się ją otworzyło: do sesji, walki albo scenariusza. */
@@ -717,7 +741,10 @@ window.MODULY = {
       koniecW(id) { edit('walki', id, { stan: 'koniec', s: open()?.id || walka(id).s || '' }); idz(walka(id).wyd && open() ? 'sesja' : 'walki'); toast('Walka zakończona.', 'Cofnij', () => { edit('walki', id, { stan: 'trwa' }); idz('w-' + id); draw(); }); },
       usunWalke(id) { const w = walka(id), l = kopie(id).map(({ r, id: k }) => [r, k, S[r].get(k)]); idz('walki'); l.forEach(([r, k]) => save(r, k, null)); save('walki', id, null); toast('Usunięte.', 'Cofnij', () => { save('walki', id, w); l.forEach(([r, k, o]) => save(r, k, o)); draw(); }); },
       /* kalendarz */
-      dzien(v) { W.dzien = v; W.mies = v.slice(0, 7); }, mies(v) { const [r, m] = W.mies.split('-').map(Number); W.mies = dataT(r, m + +v, 1).slice(0, 7); },
+      dzien(v) { if (W.mies !== v.slice(0, 7)) W.ileM = 1; W.dzien = v; W.mies = v.slice(0, 7); }, dzienL(v) { akcje.dzien(v); setTimeout(() => document.querySelector('.kal')?.scrollIntoView({ block: 'start' }), 0); }, dalejK() { W.ileM = (num(W.ileM) || 1) + 1; },
+      kalUkryj(v) { const u = ukryte(); localStorage['kal-ukryte'] = JSON.stringify(u.includes(v) ? u.filter(x => x !== v) : [...u, v]); },
+      doMoich(v) { const u = ukryte(), x = wMiesiacu(W.dzien.slice(0, 7)).filter(q => q.d === W.dzien && q.k !== 'm' && !u.includes(q.k))[+v]; if (!x) return; const id = add('kalendarz', { d: x.d, t: x.n.slice(0, 160), o: [x.m, x.o].filter(Boolean).join('. '), s: open()?.id || '' }); toast('Dopisane do Twoich wpisów.', 'Cofnij', () => { save('kalendarz', id, null); draw(); }); },
+      mies(v) { W.ileM = 1; const [r, m] = W.mies.split('-').map(Number); W.mies = dataT(r, m + +v, 1).slice(0, 7); },
       dzisUst(v) { ustaw('kalendarz', 'dzis', { d: v }); akcje.dzien(v); }, dzisPlus(v) { akcje.dzisUst(przesun(dzisG(), +v)); },
       usunWyd(id) { drop('kalendarz', id, 'Wydarzenie usunięte.'); },
       /* sklep i ceny */

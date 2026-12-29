@@ -43,10 +43,15 @@ nav a{padding:11px 2px;font-size:clamp(14px,4vw,17px)}
 main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pasek „Cofnij” */
 .kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0 20px;text-align:center;max-width:620px}
 .kal button{min-width:0;min-height:50px;padding:4px 0;border-color:var(--line);line-height:1.1;font-size:17px}
-.kal i{display:block;height:12px;font-style:normal;color:var(--red)}
+.kal i{display:flex;height:12px;gap:3px;justify-content:center;align-items:center}
+/* rodzaje wpisów: Pawła, urodziny, święta, historia */
+.moje{--rk:var(--red)}.ur{--rk:light-dark(#1c4f8a,#8fbcf0)}.sw{--rk:light-dark(#2f6b2c,#93cf8c)}.hi{--rk:light-dark(#5b3413,#e2b06a)}
+.kr{width:8px;height:8px;border-radius:50%;background:var(--rk);display:inline-block;flex:none}.kr.ur{border-radius:0}.kr.sw{border-radius:0;transform:rotate(45deg)}.kr.hi{background:none;border:2px solid var(--rk)}
+.filtr button{font-size:15px;padding:6px 10px;display:flex;align-items:center;gap:6px;min-width:0}.filtr button[aria-pressed=false]{opacity:.55;text-decoration:line-through}.filtr button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+.zd{display:grid;gap:2px;justify-items:start;width:100%;text-align:left;font-size:16px;font-weight:500;line-height:1.35;background:var(--card);border:0;border-left:8px solid var(--rk);border-radius:5px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}
+.zd>b{font-size:18px}.zd .gdzie{font-size:16px}.zd .co{color:var(--rk);font-size:14px;font-weight:700}.zd .kiedy{font-weight:700}.zd a{color:inherit}
 .kal .dzis{border:3px solid var(--red)}
-.kal button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.kal button[aria-pressed=true] i{color:inherit}
-.wpis{border-bottom-width:1px;font-size:16px;font-weight:500;gap:10px}.wpis span:last-child{white-space:nowrap}
+.kal button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.kal button[aria-pressed=true] .kr{--rk:var(--bg)}
 
 /* przebieg ataku */
 .wiecej h3{margin:10px 0 0;font-size:16px}.wiecej .chipy{margin:6px 0}.wiecej .chipy small{display:block;font-size:13px;font-weight:500}
@@ -92,3 +97,4 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 /* typy ludzi: zakresy od–do */
 .zaki{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px}.zak{display:grid;grid-template-columns:1fr 50px 50px;gap:6px;align-items:center;font-weight:600}.zak input,.zumr input[inputmode]{text-align:center;padding:6px 2px}
 .zumr{display:grid;grid-template-columns:1fr 50px 50px 44px;gap:6px;margin-bottom:8px}.zumr button{padding:0}.atakt{margin-bottom:14px}.atakt input:last-child{grid-column:1/-1}
+#lista-k h2:not(:first-child){margin-top:26px}
