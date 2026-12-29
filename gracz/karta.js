@@ -2,7 +2,7 @@
    Zapis jest zawsze w przeglądarce, a gdy jest wspólna baza (WSPOLNA), także tam. */
 window.KARTA=({$,E,zl,num,rnd,rzut,toast,CH,rysujWszystko})=>{
 const KEY='karta-v1',W=window.WSPOLNA,CK=Object.keys(CH),ZAK=[['karta','Karta'],['karta-um','Umiejętności'],['karta-rz','Rzeczy'],['karta-no','Notatki']];
-const HI=[['ulica','Początek życia w drodze'],['wiara','Ideologia'],['ktos','Ważna osoba'],['miejsce','Ważne miejsce'],['rzecz','Przedmiot osobisty']],ST=[['hp','Wytrzymałość'],['san','Poczytalność'],['luck','Szczęście']];
+const HI=[['wyglad','Wygląd'],['ulica','Początek życia w drodze'],['wiara','Ideologia'],['ktos','Ważna osoba'],['miejsce','Ważne miejsce'],['rzecz','Przedmiot osobisty'],['fobia','Fobia'],['mania','Mania']],ST=[['hp','Wytrzymałość'],['san','Poczytalność'],['luck','Szczęście']];
 let K={akt:'',karty:{}},premia=0,szuk='',wszystkie=false,popr=false,pewne='',wiecej=false,czeka=false,F={},stanBazy='',ost=null,trwa=false,znow=false,schN='',nowyS=false,tz;
 /* imię z ulicznym przydomkiem; przydomek leży w historii postaci, więc baza nie potrzebuje nowego pola */
 const pelne=k=>{const p=(k.story?.przydomek||'').trim();return (k.name||'')+(p?` „${p}”`:'')};
