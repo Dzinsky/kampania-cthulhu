@@ -188,8 +188,7 @@ window.MODULY = {
     function tajne(id) {
       const t = tj(id), d = doba(id);
       return `<section id="tajne"><h2>Tylko dla Ciebie</h2><p class="soft">Gracz tego nie widzi.</p>
-        ${d ? `<div class="${d.zle ? 'alarm' : ''}"><p>Poczytalność od początku doby: <b>${d.strata ? '−' + d.strata : 'bez strat'}</b> (z ${d.od}). ${d.zle ? '<b>Stracił co najmniej jedną piątą: możliwy obłęd bezterminowy.</b>' : `Próg jednej piątej to ${d.prog}.`}</p></div>` : '<p>Strata Poczytalności w ciągu doby liczy się od rozpoczęcia sesji albo od teraz.</p>'}
-        ${guzik('doba', id, 'Nowa doba')}
+        ${d ? `<div class="${d.zle ? 'alarm' : ''}"><p>Poczytalność od początku dnia: <b>${d.strata ? '−' + d.strata : 'bez strat'}</b> (z ${d.od}). ${d.zle ? '<b>Stracił co najmniej jedną piątą: możliwy obłęd bezterminowy.</b>' : `Próg jednej piątej to ${d.prog}.`}</p></div>` : '<p>Straty Poczytalności z jednego dnia liczą się od początku sesji, a potem od „Następny dzień” w widoku sesji.</p>'}
         ${tarcza(id)}
         <h3>Liczniki i informacje</h3>
         <ul>${(t.liczniki || []).map((l, i) => `<li><span>${E(l.n)}${num(l.m) ? `<small>najwyżej ${num(l.m)}</small>` : ''}</span>${guzik('licz', `${id}|${i}|-1`, '−', `aria-label="${E(l.n)}, minus 1"`)}<b style="font-size:20px;min-width:26px;text-align:center">${num(l.v)}</b>${guzik('licz', `${id}|${i}|1`, '+', `aria-label="${E(l.n)}, plus 1"`)}${guzik('usunLicz', `${id}|${i}`, '✕', `class="x" aria-label="Usuń licznik ${E(l.n)}"`)}</li>`).join('')}</ul>
@@ -198,7 +197,7 @@ window.MODULY = {
         <form class="pay" data-f="wpisB" data-b="${E(id)}" style="grid-template-columns:1fr">${val('wn', 'Dodatkowa informacja, np. Blizna', 'maxlength="80"')}${val('wt', 'Szczegóły', 'maxlength="1000"')}<button>Dodaj informację</button></form></section>`;
     }
     const bohaterowie = () => `<p class="soft">Szybki przegląd rzeczy, których gracze nie widzą. Dodajesz je na karcie badacza.</p>${grajacy().map(b => { const t = tj(b.id), d = doba(b.id);
-      return `<div class="sess"><div class="row"><a href="#b-${E(b.id)}" class="m" style="font-size:25px;color:inherit">${E(pelne(b))}</a><span>Poczytalność <b>${num(b.san)}</b>${d?.strata ? ` (−${d.strata})` : ''}</span></div>${d?.zle ? '<span class="znak">stracił jedną piątą Poczytalności w ciągu doby</span>' : ''}
+      return `<div class="sess"><div class="row"><a href="#b-${E(b.id)}" class="m" style="font-size:25px;color:inherit">${E(pelne(b))}</a><span>Poczytalność <b>${num(b.san)}</b>${d?.strata ? ` (−${d.strata})` : ''}</span></div>${d?.zle ? '<span class="znak">stracił jedną piątą Poczytalności w ciągu dnia</span>' : ''}
       <ul>${(t.tarcze || []).filter(tarS).map(x => `<li><span>${E(x.n)}<small>Tarcza Poczytalności</small></span><b>${opisT(x)}</b></li>`).join('')}${(t.liczniki || []).map((l, i) => `<li><span>${E(l.n)}</span>${guzik('licz', `${b.id}|${i}|-1`, '−', `aria-label="${E(l.n)}, minus 1"`)}<b>${num(l.v)}${num(l.m) ? '/' + num(l.m) : ''}</b>${guzik('licz', `${b.id}|${i}|1`, '+', `aria-label="${E(l.n)}, plus 1"`)}</li>`).join('')}${(t.wpisy || []).map(w => `<li><span><b>${E(w.n)}</b><small>${E(w.t)}</small></span></li>`).join('')}</ul></div>`; }).join('') || '<p>Nie ma jeszcze badaczy.</p>'}`;
 
     /* ---------- sesja ---------- */
@@ -325,7 +324,7 @@ window.MODULY = {
       const s = open(), tr = all('walki').filter(w => w.stan === 'trwa' || w.stan === 'start').sort((a, z) => num(z.at) - num(a.at)), trH = tr.filter(w => !s || !w.wyd).map(w => `<div class="sess row"><span><b>${E(w.n || 'Walka')}</b> <span class="soft">${w.stan === 'trwa' ? 'runda ' + num(w.runda) : 'ustawianie'}</span></span>${guzik('go', 'w-' + w.id, 'Wróć do walki', 'class="main"')}</div>`).join('');
       if (!s) return `<p>Żadna sesja nie trwa. Gdy ją zaczniesz, znajdziesz tu grany scenariusz, karty graczy, walkę i sklep.</p><button id="start" class="main" data-a="nowa">Nowa sesja</button>${trH}<p style="margin-top:20px"><a href="#sesje" style="color:inherit">Poprzednie sesje</a></p>`;
       const w = grana(), pl = plany(), l = w ? wWyd(w, '') : [];
-      return `<div class="sklad">${grajacy().map(b => `<a href="#b-${E(b.id)}"><b>${E(b.name)}</b><span>PW ${num(b.hp)}/${num(b.hpM)}</span><span>Poczyt. ${num(b.san)}</span></a>`).join('')}</div>${trH}
+      return `<div class="sklad">${grajacy().map(b => `<a href="#b-${E(b.id)}"><b>${E(b.name)}</b><span>PW ${num(b.hp)}/${num(b.hpM)}</span><span>Poczyt. ${num(b.san)}</span></a>`).join('')}</div><div class="row" style="margin-top:14px"><span>Dziś w grze: <b>${napis(dzisG(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b></span>${guzik('nastDzien', '', 'Następny dzień', 'id="nastd"')}</div>${trH}
         ${pl.length ? `<label style="margin-top:14px">Grany scenariusz<select data-gram><option value="">Bez scenariusza</option>${pl.map(x => `<option value="${E(x.id)}" ${x.gra ? 'selected' : ''}>${E(x.n || 'Bez nazwy')}</option>`).join('')}</select></label>` : '<p style="margin-top:14px">Nie masz jeszcze scenariusza. <a href="#scenariusze" style="color:inherit">Przygotuj scenariusz</a></p>'}
         ${w ? `${w.notatki ? `<p class="not">${E(w.notatki)}</p>` : ''}${(w.akty || []).map((a, i) => { const e = a.wyd || [], z = e.filter(x => x.zr).length; return `<section class="akt"><h2>${E(a.n || `Akt ${i + 1}`)}${e.length ? ` <small class="soft">${z} z ${e.length}</small>` : ''}</h2>${a.o ? `<p class="not">${E(a.o)}</p>` : ''}${e.map(x => naSesji(w, a, x)).join('')}</section>`; }).join('')}
         ${l.length ? `<section><h2>Pod ręką</h2><p>${l.map(({ r, id, o }) => `<a href="#${r}-${E(id)}" style="color:inherit">${E(o.n)}</a>${padl(id) ? ' (pokonany)' : ''}`).join(', ')}</p></section>` : ''}<p style="margin-top:14px"><a href="#w-${E(w.id)}" style="color:inherit">Popraw scenariusz</a></p>` : ''}
@@ -688,7 +687,12 @@ window.MODULY = {
       nowyAtak(v) { const [r, id] = roz(v); edit(r, id, { ataki: [...(S[r].get(id).ataki || []), { n: '', v: '', o: '' }] }); },
       usunAtak(v) { const [r, id, i] = roz(v), o = S[r].get(id).ataki; edit(r, id, { ataki: o.filter((_, j) => j !== +i) }); toast('Atak usunięty.', 'Cofnij', () => { edit(r, id, { ataki: o }); draw(); }); },
       /* tajne informacje */
-      doba(id) { const o = tj(id).doba || null; nowaDoba(id); toast('Straty Poczytalności liczą się od nowa.', 'Cofnij', () => { ustaw('bohaterowie', id, { doba: o }); draw(); }); },
+      /* Kolejny dzień w grze: data o jeden do przodu, a dzienne straty Poczytalności od nowa u obecnych i u tych, którzy grali wcześniej w tej sesji. */
+      nastDzien() {
+        const s = open(); if (!s) return; const o = S.kalendarz.get('dzis') || null, h = here(s), kto = badacze().filter(b => h.includes(b.id) || tj(b.id).doba?.s === s.id).map(b => [b.id, tj(b.id).doba || null]);
+        akcje.dzisUst(przesun(dzisG(), 1)); kto.forEach(([id]) => nowaDoba(id));
+        toast(`Nowy dzień: ${napis(dzisG(), { weekday: 'long', day: 'numeric', month: 'long' })}. Dzienne straty Poczytalności liczą się od nowa.`, 'Cofnij', () => { save('kalendarz', 'dzis', o); kto.forEach(([id, d]) => ustaw('bohaterowie', id, { doba: d })); W.dzien = W.mies = ''; draw(); });
+      },
       licz(v) { const [id, i, d] = roz(v), l = structuredClone(tj(id).liczniki || []); if (!l[i]) return; l[i].v = Math.max(0, Math.min(num(l[i].m) || 999, num(l[i].v) + +d)); ustaw('bohaterowie', id, { liczniki: l }, 1); },
       pp(v) { W.pp = W.pp === v ? '' : v; },
       tarT(v) { const [id, i, d, f] = roz(v), l = structuredClone(tj(id).tarcze || []), t = l[i]; if (!t) return; t[f] = Math.max(0, (f === 't' ? tar(t) : stala(t)) + +d); ustaw('bohaterowie', id, { tarcze: l }, 1); },
@@ -784,7 +788,7 @@ window.MODULY = {
       kalUkryj(v) { const u = ukryte(); localStorage['kal-ukryte'] = JSON.stringify(u.includes(v) ? u.filter(x => x !== v) : [...u, v]); },
       doMoich(v) { const u = ukryte(), x = wMiesiacu(W.dzien.slice(0, 7)).filter(q => q.d === W.dzien && q.k !== 'm' && !u.includes(q.k))[+v]; if (!x) return; const id = add('kalendarz', { d: x.d, t: x.n.slice(0, 160), o: [x.m, x.o].filter(Boolean).join('. '), s: open()?.id || '' }); toast('Dopisane do Twoich wpisów.', 'Cofnij', () => { save('kalendarz', id, null); draw(); }); },
       mies(v) { W.ileM = 1; const [r, m] = W.mies.split('-').map(Number); W.mies = dataT(r, m + +v, 1).slice(0, 7); },
-      dzisUst(v) { ustaw('kalendarz', 'dzis', { d: v }); akcje.dzien(v); }, dzisPlus(v) { akcje.dzisUst(przesun(dzisG(), +v)); },
+      dzisUst(v) { ustaw('kalendarz', 'dzis', { d: v }); akcje.dzien(v); }, dzisPlus(v) { if (+v === 1 && open()) return akcje.nastDzien(); akcje.dzisUst(przesun(dzisG(), +v)); },
       usunWyd(id) { drop('kalendarz', id, 'Wydarzenie usunięte.'); },
       /* sklep i ceny */
       klient(v) { W.kto = v; }, dzial(v) { W.dzial = W.dzial === v ? '' : v; },
