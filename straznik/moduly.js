@@ -2,12 +2,12 @@
    index.html podaje swoje funkcje w `api`, a dostaje widoki, akcje przycisków (data-a) i formularze (data-f).
    Zbiory leżą w tabeli kampania.zbiory, której gracze nie widzą. W tym pliku nie ma treści kampanii. */
 window.MODULY = {
-  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy'],
+  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz'],
   start(api) {
     const { S, all, num, zl, E, save, edit, add, drop, toast, draw, open, here, pelne, msc, zloz, szt, doloz, ileT, duza, reka, val, pole, day, me, route, uid } = api;
     const D = new Proxy({}, { get: (_, k) => api.D()[k], set: (_, k, v) => { api.D()[k] = v; return true; } });
     /* Wybory, które mają przetrwać przejście między widokami, ale nie muszą trafić do bazy. */
-    const W = { sklad: null, kto: '', dzial: '', wyn: {}, otw: '' };
+    const W = { sklad: null, kto: '', dzial: '', wyn: {}, otw: '', mies: '', dzien: '' };
     const idz = h => { location.hash = h; };
     const ustaw = (k, id, ch, wolno) => S[k].has(id) ? edit(k, id, ch, wolno) : save(k, id, ch, wolno);
     const poNazwie = k => all(k).sort((a, z) => String(a.n || '').localeCompare(z.n || '', 'pl'));
@@ -235,8 +235,28 @@ window.MODULY = {
       return true;
     }
 
+    /* ---------- kalendarz w świecie gry ---------- */
+    /* Wydarzenia to wpisy {d: '1921-09-01', t, o}. Wpis o id „dzis” pamięta, jaki dzień jest teraz w grze. */
+    const dataT = (r, m, d) => new Date(Date.UTC(r, m - 1, d)).toISOString().slice(0, 10);
+    const przesun = (d, n) => { const [r, m, q] = d.split('-').map(Number); return dataT(r, m, q + n); };
+    const napis = (d, o) => new Date(d + 'T12:00Z').toLocaleDateString('pl', { timeZone: 'UTC', ...o });
+    const dzisG = () => S.kalendarz.get('dzis')?.d || (c => dataT(c.rok, c.miesiac, c.dzien))(window.DANE?.czas || { rok: 1921, miesiac: 9, dzien: 1 });
+    const wydarzenia = () => all('kalendarz').filter(w => w.id !== 'dzis').sort((a, z) => String(a.d).localeCompare(z.d) || num(a.at) - num(z.at));
+    const wDniu = d => wydarzenia().filter(w => w.d === d);
+    function kalendarz() {
+      const dz = dzisG(), w = W.dzien ||= dz, m = W.mies ||= w.slice(0, 7), [r, mm] = m.split('-').map(Number), l = wydarzenia(), ile = new Date(Date.UTC(r, mm, 0)).getUTCDate(), od = (new Date(Date.UTC(r, mm - 1, 1)).getUTCDay() + 6) % 7;
+      const wMies = l.filter(x => x.d.startsWith(m)), wd = wDniu(w);
+      return `<p>Dziś w grze: <b>${napis(dz, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b></p><div class="chipy">${guzik('dzisPlus', '-1', 'Dzień wstecz')}${guzik('dzisPlus', '1', 'Następny dzień', 'class="main" id="nastdz"')}${w !== dz ? guzik('dzisUst', w, 'Ustaw na ' + napis(w, { day: 'numeric', month: 'long' }), 'id="ustdz"') : ''}</div>
+        <div class="row" style="margin-top:14px;flex-wrap:nowrap">${guzik('mies', '-1', '‹', 'aria-label="Poprzedni miesiąc"')}<h2 style="margin:0;text-align:center">${napis(m + '-01', { month: 'long', year: 'numeric' })}</h2>${guzik('mies', '1', '›', 'aria-label="Następny miesiąc"')}</div>
+        <div class="kal">${['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'].map(x => `<span class="soft">${x}</span>`).join('')}${'<span></span>'.repeat(od)}${Array.from({ length: ile }, (_, i) => { const d = dataT(r, mm, i + 1), n = l.filter(x => x.d === d).length;
+          return `<button data-a="dzien" data-v="${d}" aria-pressed="${d === w}" class="${d === dz ? 'dzis' : ''}" aria-label="${napis(d, { day: 'numeric', month: 'long' })}${d === dz ? ', dziś w grze' : ''}${n ? ', wydarzenia: ' + n : ''}">${i + 1}<i>${'•'.repeat(Math.min(3, n))}</i></button>`; }).join('')}</div>
+        <section><h2>${napis(w, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>${wd.map(x => { const s = S.sesje.get(x.s); return `<div class="sess">${poleB('kalendarz', x, 't', 'Wydarzenie', 'maxlength="160"')}<div style="height:10px"></div>${tekstB('kalendarz', x, 'o', 'Szczegóły')}<div class="row" style="margin-top:8px"><label>Dzień<input type="date" data-dz="${E(x.id)}" value="${E(x.d)}"></label><span class="soft">${s ? 'Sesja ' + num(s.no) : ''}</span>${guzik('usunWyd', x.id, 'Usuń', 'class="link neg"')}</div></div>`; }).join('') || '<p class="soft">Tego dnia nic nie zapisano.</p>'}
+        <form class="new" data-f="wydarzenie">${val('kt', 'Co się wydarzyło albo wydarzy', 'maxlength="160"')}<button class="main">Dodaj wydarzenie</button></form></section>
+        ${wMies.length ? `<section><h2>W tym miesiącu</h2>${wMies.map(x => `<button class="dzial wpis" data-a="dzien" data-v="${E(x.d)}"><span>${E(x.t || 'Bez nazwy')}</span><span class="soft">${napis(x.d, { day: 'numeric', month: 'short' })}</span></button>`).join('')}</section>` : ''}`;
+    }
+
     /* ---------- widoki ---------- */
-    const baza = () => `<div class="kafle">${[['bohaterowie', 'Bohaterowie', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'karty postaci i notatki', S.npc.size], ['potwory', 'Potwory', 'statystyki i ataki', S.potwory.size], ['ceny', 'Ceny', 'cennik do sklepu', cennik().length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
+    const baza = () => `<div class="kafle">${[['bohaterowie', 'Bohaterowie', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'karty postaci i notatki', S.npc.size], ['potwory', 'Potwory', 'statystyki i ataki', S.potwory.size], ['ceny', 'Ceny', 'cennik do sklepu', cennik().length], ['kalendarz', 'Kalendarz', 'wydarzenia w świecie gry', wydarzenia().length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
     function widok(r) {
       const x = (t, h, hd = '') => ({ t, h, hd }), m = /^(npc|potwory|w)-(.+)$/.exec(r);
       if (m?.[1] === 'w') { const w = walka(m[2]); if (!w) return x('Walka', '<p>Tej walki już nie ma. <a href="#walki" style="color:inherit">Wróć do listy</a></p>');
@@ -244,9 +264,10 @@ window.MODULY = {
       if (m) return x(S[m[1]].get(m[2])?.n || TYPY[m[1]].jeden, karta(m[1], m[2]), wroc(m[1]));
       if (r === 'walka') { const w = trwajaca(); return w ? widok('w-' + w.id) : widok('walki'); }
       return { baza: () => x('Baza', baza()), npc: () => x('NPC', listaKart('npc'), wroc('baza')), potwory: () => x('Potwory', listaKart('potwory'), wroc('baza')), bohaterowie: () => x('Bohaterowie', bohaterowie(), wroc('baza')), ceny: () => x('Ceny', ceny(), wroc('baza')),
+        kalendarz: () => x('Kalendarz', kalendarz(), wroc('baza')),
         nowa: () => open() ? x('Sesja trwa', '<p>Sesja już trwa. <a href="#druzyna" style="color:inherit">Przejdź do drużyny</a></p>') : x('Nowa sesja', nowaSesja(), wroc('druzyna')), rozlicz: () => x('Koniec sesji', rozlicz(), wroc('sesje')), walki: () => x('Walka', listaWalk()), sklep: () => x('Sklep', sklep()) }[r]?.() || null;
     }
-    const zakladka = r => /^(walk|w-)/.test(r) ? 'n3' : r === 'sklep' ? 'n4' : /^(baza|npc|potwory|bohaterowie|ceny)/.test(r) ? 'n5' : /^(sesje|rozlicz)/.test(r) ? 'n2' : 'n1';
+    const zakladka = r => /^(walk|w-)/.test(r) ? 'n3' : r === 'sklep' ? 'n4' : /^(baza|npc|potwory|bohaterowie|ceny|kalendarz)/.test(r) ? 'n5' : /^(sesje|rozlicz)/.test(r) ? 'n2' : 'n1';
     /* Szukanie i zwijanie działów bez rysowania od nowa, żeby nie gubić kursora. */
     const bezOg = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
     function po() {
@@ -313,6 +334,10 @@ window.MODULY = {
       },
       koniecW(id) { edit('walki', id, { stan: 'koniec', s: open()?.id || walka(id).s || '' }); idz('walki'); toast('Walka zakończona.', 'Cofnij', () => { edit('walki', id, { stan: 'trwa' }); idz('w-' + id); draw(); }); },
       usunWalke(id) { idz('walki'); drop('walki', id, 'Usunięte.'); },
+      /* kalendarz */
+      dzien(v) { W.dzien = v; W.mies = v.slice(0, 7); }, mies(v) { const [r, m] = W.mies.split('-').map(Number); W.mies = dataT(r, m + +v, 1).slice(0, 7); },
+      dzisUst(v) { ustaw('kalendarz', 'dzis', { d: v }); akcje.dzien(v); }, dzisPlus(v) { akcje.dzisUst(przesun(dzisG(), +v)); },
+      usunWyd(id) { drop('kalendarz', id, 'Wydarzenie usunięte.'); },
       /* sklep i ceny */
       klient(v) { W.kto = v; }, dzial(v) { W.dzial = W.dzial === v ? '' : v; },
       kup(v) { const p = cennik().find(p => p.id === v); if (p) sprzedaj(p.n, cenaT(p), 1, p.u); },
@@ -334,6 +359,7 @@ window.MODULY = {
         const w = zm.map(([b, c]) => add('kasa', { b, s: s.id, c, w: 'Rozliczenie po sesji ' + num(s.no) })); edit('sesje', s.id, { open: false }); idz('sesje');
         toast('Sesja zakończona' + (w.length ? `, zmienione kwoty: ${w.length}.` : '.'), 'Cofnij', () => { w.forEach(i => save('kasa', i, null)); if (!open()) edit('sesje', s.id, { open: true }); draw(); });
       },
+      wydarzenie() { const t = (D.kt || '').trim(); if (!t) return toast('Wpisz, co się wydarzyło.'); add('kalendarz', { d: W.dzien, t, o: '', s: open()?.id || '' }); D.kt = ''; },
       scenariusz() { const n = (D.scn || '').trim(); if (!n) return toast('Wpisz nazwę.'); idz('w-' + add('walki', { stan: 'plan', n, sklad: [], notatki: '' })); },
       spoza(e) { const id = e.target.dataset.w, n = (D.sbn || '').trim(), hp = parseInt(D.sbp); if (!n || !(hp > 0)) return toast('Wpisz nazwę i Wytrzymałość.'); edit('walki', id, { ucz: [...walka(id).ucz, { k: uid(), r: '', id: '', n, ini: num(parseInt(D.sbz)), hp, hpM: hp }] }); D.sbn = D.sbp = D.sbz = ''; },
       kupF() { const p = cennik().find(p => p.id === D.poz), c = kwota(D.kc), i = parseInt(D.ki); if (!p) return; if (c == null) return toast('Wpisz cenę, np. 1,50.'); if (!(i > 0)) return toast('Wpisz liczbę sztuk.'); if (sprzedaj(D.kn, c, i, p.u)) D.poz = ''; },
@@ -355,6 +381,7 @@ window.MODULY = {
     document.addEventListener('change', e => {
       const d = e.target.dataset;
       if (d.ini) { const [id, kk] = roz(d.ini), n = parseInt(e.target.value); if (walka(id) && n >= 0) zmienU(id, kk, { ini: n }); setTimeout(draw, 0); }
+      if (d.dz && /^\d{4}-\d\d-\d\d$/.test(e.target.value)) { edit('kalendarz', d.dz, { d: e.target.value }); akcje.dzien(e.target.value); setTimeout(draw, 0); toast('Wydarzenie przeniesione.'); }
       if (e.target.id === 'proc') setTimeout(draw, 0);
     });
     /* Po usunięciu badacza znikają też jego tajne informacje i zakupy. */
