@@ -2,7 +2,7 @@
    index.html podaje swoje funkcje w `api`, a dostaje widoki, akcje przycisków (data-a) i formularze (data-f).
    Zbiory leżą w tabeli kampania.zbiory, której gracze nie widzą. W tym pliku nie ma treści kampanii. */
 window.MODULY = {
-  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz'],
+  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa'],
   start(api) {
     const { S, all, num, zl, E, save, edit, add, drop, toast, draw, open, here, pelne, msc, zloz, szt, doloz, ileT, duza, reka, val, pole, day, me, route, uid } = api;
     const D = new Proxy({}, { get: (_, k) => api.D()[k], set: (_, k, v) => { api.D()[k] = v; return true; } });
@@ -330,7 +330,7 @@ window.MODULY = {
         ${w ? `${w.notatki ? `<p class="not">${E(w.notatki)}</p>` : ''}${(w.akty || []).map((a, i) => { const e = a.wyd || [], z = e.filter(x => x.zr).length; return `<section class="akt"><h2>${E(a.n || `Akt ${i + 1}`)}${e.length ? ` <small class="soft">${z} z ${e.length}</small>` : ''}</h2>${a.o ? `<p class="not">${E(a.o)}</p>` : ''}${e.map(x => naSesji(w, a, x)).join('')}</section>`; }).join('')}
         ${l.length ? `<section><h2>Pod ręką</h2><p>${l.map(({ r, id, o }) => `<a href="#${r}-${E(id)}" style="color:inherit">${E(o.n)}</a>${padl(id) ? ' (pokonany)' : ''}`).join(', ')}</p></section>` : ''}<p style="margin-top:14px"><a href="#w-${E(w.id)}" style="color:inherit">Popraw scenariusz</a></p>` : ''}
         <section><h2>Notatki z sesji ${num(s.no)}</h2><textarea id="n-${E(s.id)}" data-sn="${E(s.id)}" aria-label="Co się wydarzyło">${E(s.note)}</textarea>
-        <div class="row" style="justify-content:flex-start;margin-top:12px">${guzik('rozlicz', '', 'Zakończ sesję', 'id="end"')}<a href="#kalendarz" style="color:inherit">Kalendarz</a><a href="#sesje" style="color:inherit">Poprzednie sesje</a></div></section>`;
+        <div class="row" style="justify-content:flex-start;margin-top:12px">${guzik('rozlicz', '', 'Zakończ sesję', 'id="end"')}<a href="#kalendarz" style="color:inherit">Kalendarz</a><a href="#mapa" style="color:inherit">Mapa Nowego Jorku</a><a href="#sesje" style="color:inherit">Poprzednie sesje</a></div></section>`;
     }
     const opisP = o => o.typ ? `losuje osoby: ${opisT0(o)}` : [bezCiala(o) ? `MOC ${num(o.MOC)}` : num(o.pw) || wzorPW(o) ? `Wytrz. ${pwOf(o)}` : 'bez statystyk, Wytrz. 10', num(o.ZR) && `ZR ${num(o.ZR)}`, num(o.pancerz) && `pancerz ${num(o.pancerz)}`].filter(Boolean).join(', ');
     function przygotuj(w) {
@@ -586,8 +586,40 @@ window.MODULY = {
         ${bez.length && !uk.includes('u') ? `<p class="soft">Bez pełnej daty urodzenia na karcie: ${bez.map(b => E(b.name)).join(', ')}.</p>` : ''}`;
     }
 
+    /* ---------- mapa Nowego Jorku ---------- */
+    /* Rysunek i punkty z 1921 roku są w mapa.js. Miejsca Pawła to wpisy {n, o, x, y} w zbiorze „mapa”, x i y to długość i szerokość geograficzna. */
+    const M = { x: 500, y: 400, k: 0, wy: '', uk: [], tryb: '', gdzie: null, r: null };
+    const miejsce = id => id[0] === 'w' ? S.mapa.get(id.slice(1)) : (p => p && { n: p[2], o: p[5], x: p[3], y: p[4], r: p[0] })(window.MAPA?.punkty[+id.slice(1)]);
+    function kartaM() {
+      if (M.tryb) return `<p><b>${M.tryb === 'nowe' ? 'Dotknij mapy w miejscu, które chcesz zaznaczyć.' : 'Dotknij nowego położenia.'}</b></p>${guzik('mapaTryb', '', 'Anuluj')}`;
+      if (M.gdzie) return `<form class="new" data-f="miejsce">${val('mn', 'Nazwa miejsca', 'maxlength="80"')}<textarea id="mo" data-d aria-label="Opis" placeholder="Opis, może zostać pusty">${E(D.mo)}</textarea><button class="main">Zapisz miejsce</button>${guzik('mapaTryb', '', 'Anuluj', 'type="button"')}</form>`;
+      const o = M.wy && miejsce(M.wy); if (!o) return '<p class="soft">Dotknij punktu, żeby zobaczyć opis. Po przybliżeniu pojawia się więcej punktów i nazw.</p>';
+      if (M.wy[0] === 'w') { const x = { ...o, id: M.wy.slice(1) }; return `${poleB('mapa', x, 'n', 'Moje miejsce', 'maxlength="80"')}<div style="height:10px"></div>${tekstB('mapa', x, 'o', 'Opis')}<div class="chipy">${guzik('mapaTryb', 'przenies', 'Przenieś')}${guzik('usunMiejsce', x.id, 'Usuń', 'class="link neg"')}</div>`; }
+      return `<h2 style="margin:0">${E(o.n)}</h2><p style="margin:6px 0 0">${E(o.o)}</p>`;
+    }
+    function mapa() {
+      if (!window.MAPA) return '<p>Nie udało się wczytać mapy. Odśwież stronę.</p>';
+      const A = window.MAPA, znak = k => `<svg class="zn r-${k}" viewBox="-9 ${k === 'w' ? -21 : -9} 18 ${k === 'w' ? 22 : 18}" aria-hidden="true">${A.ZNAK[k]}</svg>`, wl = poNazwie('mapa');
+      return `<div class="mapa ${M.duza ? 'duza' : ''} ${M.tryb ? 'celuj' : ''}">${A.rys(E)}<div class="mzoom"><button data-zoom="1.8" aria-label="Przybliż">+</button><button data-zoom="0.55" aria-label="Oddal">−</button>${guzik('mapaDuza', '', M.duza ? '✕' : '⛶', `aria-label="${M.duza ? 'Zamknij pełny ekran' : 'Pełny ekran'}"`)}</div><div class="mopis" id="mopis">${kartaM()}</div></div>
+        ${M.tryb || M.gdzie ? '' : `<div class="chipy">${guzik('mapaTryb', 'nowe', 'Dodaj moje miejsce', 'class="main" id="nowem"')}</div>`}
+        <div class="chipy filtr" role="group" aria-label="Co pokazywać">${A.RODZ.map(([k, t]) => guzik('mapaUkryj', k, znak(k) + t, `aria-pressed="${!M.uk.includes(k)}"`)).join('')}</div>
+        ${szukaj('Szukaj miejsca')}${[...(wl.length ? [['w', 'Moje miejsca', wl.map(o => ['w' + o.id, o.n || 'Bez nazwy'])]] : []), ...A.RODZ.filter(q => q[0] !== 'w').map(([k, t]) => [k, t, A.punkty.map((p, i) => [p[0], 'p' + i, p[2]]).filter(p => p[0] === k).map(p => p.slice(1)).sort((a, z) => a[1].localeCompare(z[1], 'pl'))])].map(([k, t, l]) => `<div data-gr="mapa-${k}"><button class="dzial" data-a="dzial" data-v="mapa-${k}">${t}<span class="soft">${l.length}</span></button><div data-tr hidden>${l.map(([id, n]) => `<div class="wiersz" data-nz="${E(n)}"><button class="link" data-a="mapaPokaz" data-v="${E(id)}" style="text-align:left">${E(n)}</button></div>`).join('')}</div></div>`).join('')}
+        <p class="soft" style="margin-top:16px">Mapa poglądowa, stan z 1921 roku. Brzegi są dzisiejsze i uproszczone, tory, ulice i punkty naniesione w przybliżeniu. Dane: NYC Department of City Planning, © autorzy OpenStreetMap.</p>`;
+    }
+    /* Opis pod mapą i podpisy zmieniają się bez rysowania całej strony. */
+    const opisM = () => { const e = document.getElementById('mopis'); if (e) e.innerHTML = kartaM(); M.r?.podpisy(); };
+    function podepnijM() {
+      const svg = document.getElementById('mapa'); if (!svg) { M.duza = false; document.body.classList.remove('bezp'); return; } document.body.classList.toggle('bezp', !!M.duza); if (svg.dataset.ok) return; svg.dataset.ok = 1;
+      const b = svg.getBoundingClientRect(); if (!M.k) { M.k = b.width > 700 ? 1.4 : 2.4; [M.x, M.y] = window.MAPA.xy(-73.985, 40.735); }
+      document.querySelectorAll('[data-zoom]').forEach(g => { g.onclick = () => M.r.zoom(+g.dataset.zoom); });
+      M.r = window.MAPA.ruch(svg, M, { E, moje: () => all('mapa'), ukryte: () => M.uk, wybrane: () => M.wy, stuk(id, [x, y]) {
+        if (M.tryb === 'nowe') { M.tryb = ''; M.gdzie = [x, y]; return draw(); }
+        if (M.tryb === 'przenies') { edit('mapa', M.wy.slice(1), { x, y }); M.tryb = ''; toast('Miejsce przeniesione.'); return draw(); }
+        if (M.gdzie) return; M.wy = id; opisM(); } });
+    }
+
     /* ---------- widoki ---------- */
-    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'karty postaci i notatki', poNazwie('npc').length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'Twoje wpisy, święta i historia', wydarzenia().length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
+    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'karty postaci i notatki', poNazwie('npc').length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'Twoje wpisy, święta i historia', wydarzenia().length], ['mapa', 'Mapa', 'Nowy Jork w 1921, Twoje miejsca', all('mapa').length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
     /* Dwa widoki tych samych danych: poza sesją (bazy b, scenariusze c) i w sesji (s). Karta zostaje w tym widoku, z którego się ją otworzyło. */
     const czescR = r => /^(sesj|rozlicz|nowa$|walk|sklep)/.test(r) ? 's' : r.startsWith('w-') ? (walka(r.slice(2))?.stan === 'plan' ? 'c' : 's') : r === 'scenariusze' ? 'c' : /^(baza|ceny|bronie|bohaterowie|npc|potwory)$/.test(r) ? 'b' : W.cz || (open() ? 's' : 'b');
     /* „Wróć” z karty prowadzi tam, skąd się ją otworzyło: do sesji, walki albo scenariusza. */
@@ -601,7 +633,7 @@ window.MODULY = {
       if (m) return x(S[m[1]].get(m[2])?.n || TYPY[m[1]].jeden, karta(m[1], m[2]), wroc(skad(S.walki.has(S[m[1]].get(m[2])?.przyg) ? 'w-' + S[m[1]].get(m[2]).przyg : m[1])));
       if (r === 'walka') { const w = trwajaca(); return w ? widok('w-' + w.id) : widok('walki'); }
       return { baza: () => x('Bazy', baza()), sesja: () => x(open() ? 'Sesja ' + num(open().no) : 'Sesja', sesja()), scenariusze: () => x('Scenariusze', listaSc()), npc: () => x('NPC', listaKart('npc'), wroc('baza')), potwory: () => x('Potwory', listaKart('potwory'), wroc('baza')), bohaterowie: () => x('Tajne o bohaterach', bohaterowie(), wroc('baza')), ceny: () => x('Przedmioty', ceny(), wroc('baza')), bronie: () => x('Broń', bronie(), wroc('baza')),
-        kalendarz: () => x('Kalendarz', kalendarz(), W.cz === 's' && open() ? wroc('sesja') : ''),
+        kalendarz: () => x('Kalendarz', kalendarz(), W.cz === 's' && open() ? wroc('sesja') : ''), mapa: () => x('Nowy Jork, 1921', mapa(), wroc(W.cz === 's' && open() ? 'sesja' : 'baza')),
         nowa: () => open() ? x('Sesja trwa', '<p>Sesja już trwa. <a href="#sesja" style="color:inherit">Przejdź do sesji</a></p>') : x('Nowa sesja', nowaSesja(), wroc('sesja')), rozlicz: () => x('Koniec sesji', rozlicz(), wroc('sesja')), walki: () => x('Walka', listaWalk()), sklep: () => x('Sklep', sklep()) }[r]?.() || null;
     }
     /* Dolny pasek ma dwa zestawy: poza sesją bazy i przygotowania, w sesji tylko to, co potrzebne przy stole. */
@@ -619,6 +651,7 @@ window.MODULY = {
     /* Szukanie i zwijanie działów bez rysowania od nowa, żeby nie gubić kursora. */
     const bezOg = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
     function po() {
+      podepnijM();
       const q = bezOg(document.getElementById('szukaj')?.value).trim();
       document.querySelectorAll('[data-nz]').forEach(e => { e.hidden = !!q && !bezOg(e.dataset.nz).includes(q); });
       document.querySelectorAll('[data-gr]').forEach(e => { const w = e.querySelector('[data-tr]'); w.hidden = q ? false : W.dzial !== e.dataset.gr; e.hidden = !!q && ![...w.children].some(c => !c.hidden); });
@@ -740,6 +773,12 @@ window.MODULY = {
       atObr(v) { const [id, kk, i] = roz(v), w = walka(id), x = czym(w, w.ucz.find(u => u.k === kk)).filter(x => x.a?.o)[+i], n = rzut(x.a.o, moU(x.u)), t = obrazenia(x.a.o, moU(x.u)); if (n != null) D.obr = String(Math.max(0, n)); else W.at.wyn = t ? `Obrażenia: ${t}.` : 'Tych obrażeń aplikacja nie umie rzucić, wpisz wynik z kostek.'; },
       koniecW(id) { edit('walki', id, { stan: 'koniec', s: open()?.id || walka(id).s || '' }); idz(walka(id).wyd && open() ? 'sesja' : 'walki'); toast('Walka zakończona.', 'Cofnij', () => { edit('walki', id, { stan: 'trwa' }); idz('w-' + id); draw(); }); },
       usunWalke(id) { const w = walka(id), l = kopie(id).map(({ r, id: k }) => [r, k, S[r].get(k)]); idz('walki'); l.forEach(([r, k]) => save(r, k, null)); save('walki', id, null); toast('Usunięte.', 'Cofnij', () => { save('walki', id, w); l.forEach(([r, k, o]) => save(r, k, o)); draw(); }); },
+      /* mapa */
+      mapaDuza() { M.duza = !M.duza; },
+      mapaUkryj(v) { M.uk = M.uk.includes(v) ? M.uk.filter(x => x !== v) : [...M.uk, v]; },
+      mapaTryb(v) { M.tryb = v; M.gdzie = null; if (v === 'nowe') M.wy = ''; if (v) setTimeout(() => document.querySelector('.mapa')?.scrollIntoView({ block: 'nearest' }), 0); },
+      mapaPokaz(id) { const o = miejsce(id); if (!o) return; M.wy = id; M.tryb = ''; M.gdzie = null; [M.x, M.y] = window.MAPA.xy(o.x, o.y); M.k = Math.max(M.k, 7); setTimeout(() => document.querySelector('.mapa')?.scrollIntoView({ block: 'start' }), 0); },
+      usunMiejsce(id) { M.wy = ''; drop('mapa', id, 'Miejsce usunięte.'); },
       /* kalendarz */
       dzien(v) { if (W.mies !== v.slice(0, 7)) W.ileM = 1; W.dzien = v; W.mies = v.slice(0, 7); }, dzienL(v) { akcje.dzien(v); setTimeout(() => document.querySelector('.kal')?.scrollIntoView({ block: 'start' }), 0); }, dalejK() { W.ileM = (num(W.ileM) || 1) + 1; },
       kalUkryj(v) { const u = ukryte(); localStorage['kal-ukryte'] = JSON.stringify(u.includes(v) ? u.filter(x => x !== v) : [...u, v]); },
@@ -781,6 +820,7 @@ window.MODULY = {
         toast('Sesja zakończona' + (w.length ? `, zmienione kwoty: ${w.length}.` : '.'), 'Cofnij', () => { w.forEach(i => save('kasa', i, null)); if (!open()) edit('sesje', s.id, { open: true }); draw(); });
       },
       wydarzenie() { const t = (D.kt || '').trim(); if (!t) return toast('Wpisz, co się wydarzyło.'); add('kalendarz', { d: W.dzien, t, o: '', s: open()?.id || '' }); D.kt = ''; },
+      miejsce() { const n = (D.mn || '').trim(); if (!n) return toast('Wpisz nazwę miejsca.'); const [x, y] = M.gdzie; M.wy = 'w' + add('mapa', { n, o: (D.mo || '').trim(), x, y }); M.gdzie = null; D.mn = D.mo = ''; toast('Miejsce zapisane.'); },
       scenariusz() { const n = (D.scn || '').trim(); if (!n) return toast('Wpisz nazwę.'); D.scn = ''; idz('w-' + add('walki', { stan: 'plan', n, gra: !grana(), sklad: [], notatki: '', akty: [{ id: uid(), n: '', o: '', wyd: [] }] })); },
       kopie(e) { const [id, r, p, wyd] = roz(e.target.dataset.v), n = num(D.ilk); if (!(n >= 1 && n <= 30)) return toast('Wpisz liczbę od 1 do 30.'); const o = S[r].get(p), moc = r === 'potwory' && cechaI(o) === 'MOC' ? num(D.mck) : 0; if (cechaI(o) === 'MOC' && !(moc > 0)) return toast('Wpisz MOC.'); W.dod = ''; zrobKopie(id, r, p, n, wyd, (D.nzk || '').trim(), moc); },
       noweWyd(e) { const [id, i] = roz(e.target.dataset.v), n = (D['nw' + i] || '').trim(), l = structuredClone(walka(id).akty), x = { id: uid(), n, o: '' }; if (!n) return toast('Wpisz, co się wydarzy.'); l[i].wyd = [...(l[i].wyd || []), x]; D['nw' + i] = ''; W.wyd = x.id; W.baz = ''; edit('walki', id, { akty: l }); },
