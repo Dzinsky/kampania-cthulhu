@@ -71,3 +71,4 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 .kosz{position:sticky;bottom:84px;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:5px;padding:8px 12px;margin-top:16px}.kosz b{display:block;font-size:20px}
 .rach{display:grid;grid-template-columns:1fr 50px 68px 30px;gap:8px 6px;align-items:start}.rach input,.rach textarea{padding:8px 6px;font-size:16px;min-height:44px;width:100%}.rach input{text-align:right}.rach textarea{field-sizing:content;resize:none;line-height:1.25}.rach small{display:block;font-size:13px}.rach button{padding:0;min-width:0}
 .razem{text-align:right;font-size:19px}.razem b{font-size:24px}
+.premia{border-left:5px solid var(--red);background:var(--in);padding:8px 10px;margin:8px 0;border-radius:3px}
