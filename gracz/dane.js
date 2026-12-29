@@ -73,6 +73,12 @@ window.DANE = {
     ],
   },
 
+  /* Przykładowe specjalizacje do wyboru jednym dotknięciem. Własną zawsze można wpisać. */
+  przyklady: {
+    'Nauka': ['botanika', 'zoologia', 'farmacja', 'chemia', 'biologia', 'matematyka', 'geologia', 'kryminalistyka'],
+    'Sztuka/Rzemiosło': ['gotowanie', 'śpiew', 'stolarstwo', 'fryzjerstwo', 'fałszerstwo', 'aktorstwo', 'malarstwo', 'fotografia'],
+  },
+
   /* Zawody z listy Strażnika.
      nr: wynik k100 (1 i 100 oznaczają dodatkowy rzut), d: dział, n: nazwa, str: strona w podręczniku
      a: brak = Wykształcenie ×4; inaczej Wykształcenie ×2 + najwyższa z tych cech ×2

@@ -43,6 +43,13 @@ assert.deepEqual(await cechy(),[70,60,60,80,50,50,50,40]);assert.equal(await g.e
 await zdj('cechy');await dalej();
 assert.match(await g.textContent('.lead'),/Farmer: 240 punktów.*Zręczność ×2/);assert.doesNotMatch(await g.textContent('main'),/Majętność/);
 const wybor=['Gadanina','Pływanie'];for(let i=0;i<2;i++)await g.selectOption(`[data-slot="${i}"]`,wybor[i]);
+{const c0=await g.evaluate(()=>localStorage.getItem('badacz-v2'));await g.evaluate(()=>{const o=JSON.parse(localStorage.getItem('badacz-v2'));Object.assign(o,{occ:'Naukowiec',slots:{},oz:{}});localStorage.setItem('badacz-v2',JSON.stringify(o))});await g.reload();
+const sl=await g.$$eval('[data-sp]',x=>x.filter(e=>/^Nauka/.test(e.ariaLabel)).map(e=>e.dataset.sp)),pr=(i,k)=>g.locator(`[data-a=przyk][data-i="${i}"][data-k="${k}"]`);assert.equal(sl.length,3);await zdj('nauka');
+await pr(sl[0],'matematyka').click();assert.equal(await g.inputValue(`[data-sp="${sl[0]}"]`),'matematyka');assert.equal(await g.locator('.sk',{hasText:'matematyka'}).locator('b').textContent(),'10');assert.ok(await pr(sl[1],'matematyka').isDisabled());
+await g.fill('[data-p][data-k="Nauka (matematyka)"]','20');await pr(sl[0],'botanika').click();assert.equal(await g.locator('.sk',{hasText:'botanika'}).locator('b').textContent(),'21');
+await g.fill(`[data-sp="${sl[1]}"]`,'historia sztuki');await g.click('#krok');await g.waitForSelector('[data-p][data-k="Nauka (historia sztuki)"]');
+await g.evaluate(()=>location.hash='hobby');await g.selectOption('#sk','Sztuka/Rzemiosło');await g.click('[data-a=przykH][data-k=gotowanie]');await g.waitForSelector('[data-p=oi][data-k="Sztuka/Rzemiosło (gotowanie)"]');
+await g.evaluate(c=>{localStorage.setItem('badacz-v2',c);location.hash='umiejetnosci'},c0);await g.reload()}
 const daj=async()=>{for(const k of await g.$$eval('[data-p]',a=>a.slice(0,8).map(x=>x.dataset.k)))await g.fill(`[data-p][data-k="${k}"]`,'35')};
 await daj();assert.match(await g.textContent('#pool'),/Zostało 0 z 240/);await zdj('umiej');await dalej();await daj();assert.match(await g.textContent('#pool'),/Zostało 0 z 100/);await dalej();
 await g.click('[data-a=los]');await g.fill('#wyn','10');await g.click('[data-a=wynik]');await zdj('ideologia');await dalej();await g.click('text=Mąż, żona albo ukochana osoba');await dalej();await g.click('[data-a=los]');await g.click('[data-a=rzuc]');await g.waitForTimeout(200);await czekaj();await dalej();

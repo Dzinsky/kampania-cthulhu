@@ -73,6 +73,9 @@ const pick=(l,s,a)=>`<div class="pick">${l.map(x=>`<button data-a="${a}" data-k=
 const panel=f=>{const p=d.prop[f],n=p&&ILE(f);return (los==f?`<div class="los"><button class="main" data-a="rzuc" data-k="${f}">${p?`Rzuć ${n} razy k100 tutaj`:`Rzuć k${kosc(f)} tutaj`}</button><p>${p?`albo rzuć własną kostką ${n} razy i wpisuj wyniki po kolei. Teraz wynik ${p.length%n+1} z ${n}:`:'albo rzuć własną kostką i wpisz wynik:'}</p><div class="row" style="flex-wrap:nowrap"><input id="wyn" inputmode="numeric" value="${E(wyn)}" placeholder="1–${kosc(f)}" aria-label="Wynik k${kosc(f)}"><button data-a="wynik" data-k="${f}">Użyj</button></div></div>`:`<button data-a="los" data-k="${f}">${!p?'Losowe':p.length>=n?'Wylosuj inne trzy':'Losowe, trzy do wyboru'}</button>`)
  +(p?.length?`<div class="trzy" id="p-${f}">${p.map(i=>`<button data-a="${f}" data-k="${E(i.x)}" aria-pressed="${i.x==d[f]}" ${p.length<n?'disabled':''}>${E(i.x)}<small>${i.r}</small></button>`).join('')}${Array.from({length:Math.max(0,n-p.length)},(_,i)=>`<button disabled class="pusty">Rzut ${p.length+i+1}</button>`).join('')}</div>${p.length<n?`<p>Wybierzesz, gdy będą wszystkie ${n} propozycje.</p>`:''}`:'')};
 const skill=(w,k)=>{const i=E(k);return `<div class="sk"><span>${i.replace('/','/<wbr>')}</span><b>${val(k)}</b><button data-a="pt" data-w="${w}" data-k="${i}" data-n="-5" aria-label="${i}, minus 5">−</button><input data-p="${w}" data-k="${i}" inputmode="numeric" value="${num(d[w][k])||''}" placeholder="0" aria-label="${i}, dodane punkty"><button data-a="pt" data-w="${w}" data-k="${i}" data-n="5" aria-label="${i}, plus 5">+</button></div>`};
+/* przykładowe specjalizacje: wybrana jest zaznaczona, a wzięta gdzie indziej nieaktywna */
+const przyklady=(k,a,i,teraz,zajete)=>W.przyklady[k]?`<div class="prz">${W.przyklady[k].map(t=>`<button data-a="${a}" data-i="${i}" data-k="${E(t)}" aria-pressed="${t==teraz}" ${t!=teraz&&zajete.includes(`${k} (${t})`)?'disabled':''}>${E(t)}<small>${base(`${k} (${t})`)}</small></button>`).join('')}</div>`:'';
+const ustawSp=(i,t)=>{const a=slotKey(i);d.slots[i]={k:d.slots[i]?.k||opts(O().c[i])[0],t:t.trim()};const b=slotKey(i);if(a!=b&&d.oz[a]){d.oz[b]=num(d.oz[b])+d.oz[a];delete d.oz[a]}prune()};
 const poolT=w=>{const l=left(w);return l<0?`Rozdano o ${-l} za dużo. Odejmij punkty.`:`Zostało ${l} z ${pool(w)} punktów`};
 const opis=f=>()=>`<p class="lead">${LOS[f][1]} Wybierz z listy albo wylosuj.</p>${panel(f)}<div style="height:14px"></div>${pick(W[f],d[f].w,f)}<div class="f" style="margin-top:18px"><label>Szczegóły, jeśli chcesz<textarea id="t-${f}" data-o="${f}" maxlength="800">${E(d[f].t)}</textarea></label></div>`;
 const zaw=()=>{const f=qz.trim().toLowerCase(),l=W.zawody.filter(o=>o.n.toLowerCase().includes(f));if(!l.length)return '<p style="margin-top:12px">Nie ma takiego zawodu na liście.</p>';
@@ -94,11 +97,11 @@ cechy:()=>{const x=full()&&der(),kaf=j=>`<button class="kaf" data-kaf="${j}" ari
  <h2 style="margin-top:24px">To liczy się samo</h2><div class="sum der">${[['Wytrzymałość',x&&x.hp],['Poczytalność',x&&x.san],['Szczęście',d.luck],['Ruch',x&&x.mov],['Modyfikator obrażeń',x&&x.db],['Krzepa',x&&x.bld]].map(([t,v])=>`<div>${t}<b>${v===false?'–':v}</b></div>`).join('')}</div><p class="soft">Szczęście kreator wylosował raz, 3k6 ×5. Zmiany związane z wiekiem wprowadzi Strażnik na pierwszej sesji.</p>`},
 umiejetnosci(){const o=O();if(!o)return '<p class="lead">Najpierw wybierz zawód, bo od niego zależą umiejętności.</p><button class="main" data-a="go" data-v="zawod">Przejdź do zawodu</button>';if(!full())return brak;const n=naj();
  return `<p class="lead">${E(occN())}: ${pool('oz')} punktów, czyli Wykształcenie ${n&&n!='WYK'?`×2 i ${CH[n]} ×2${o.a.length>1?`. ${CH[n]} jest tu najkorzystniejsza`:''}`:'×4'}.</p>
- ${o.c.length?`<h2>Do wyboru</h2><div class="cols">${o.c.map((c,i)=>{const s=d.slots[i]||{},k=opts(c),ct=k.length==1?k[0]:s.k;return `<div class="slot"><select data-slot="${i}" aria-label="Umiejętność do wyboru ${i+1}">${k.length>1?'<option value="">Wybierz umiejętność</option>':''}${opt(k,slotKey(i)?ct:'')}</select>${ct in CAT?`<input data-sp="${i}" maxlength="40" value="${E(s.t)}" placeholder="${SP[ct]}" aria-label="${ct}, jaka?">`:''}</div>`}).join('')}</div>`:''}
+ ${o.c.length?`<h2>Do wyboru</h2><div class="cols">${o.c.map((c,i)=>{const s=d.slots[i]||{},k=opts(c),ct=k.length==1?k[0]:s.k;return `<div class="slot"><select data-slot="${i}" aria-label="Umiejętność do wyboru ${i+1}">${k.length>1?'<option value="">Wybierz umiejętność</option>':''}${opt(k,slotKey(i)?ct:'')}</select>${ct in CAT?`<input data-sp="${i}" maxlength="40" value="${E(s.t)}" placeholder="${SP[ct]}" aria-label="${ct}, jaka?">${przyklady(ct,'przyk',i,(s.t||'').trim(),occKeys())}`:''}</div>`}).join('')}</div>`:''}
  <div class="pool" id="pool">${poolT('oz')}</div>${occKeys().map(k=>skill('oz',k)).join('')}`},
 hobby:()=>!full()?brak:`<p class="lead">To, czego badacz nauczył się poza pracą: Inteligencja ×2. Punkty dodasz do dowolnej umiejętności.</p><div class="pool" id="pool">${poolT('oi')}</div>
  <input id="q" value="${E(q)}" placeholder="Szukaj umiejętności" aria-label="Szukaj umiejętności"><div id="list">${hob()}</div>
- <section style="margin-top:22px"><h2>Dodaj własną odmianę</h2><div class="f"><select id="sk" aria-label="Rodzaj">${opt(Object.keys(CAT),spec.k)}</select><input id="sx" maxlength="40" value="${E(spec.t)}" placeholder="${SP[spec.k]}" aria-label="Jaka?"><button data-a="ex">Dodaj do listy</button></div></section>`,
+ <section style="margin-top:22px"><h2>Dodaj własną odmianę</h2><div class="f"><select id="sk" aria-label="Rodzaj">${opt(Object.keys(CAT),spec.k)}</select><input id="sx" maxlength="40" value="${E(spec.t)}" placeholder="${SP[spec.k]}" aria-label="Jaka?">${przyklady(spec.k,'przykH','','',[...occKeys(),...d.ex,...Object.keys(d.oi)])}<button data-a="ex">Dodaj do listy</button></div></section>`,
 ideologia:opis('ideologia'),osoba:opis('osoba'),miejsce:opis('miejsce'),
 ekwipunek:()=>`<p class="lead">Masz ${zl(SK.budzet)} na zakupy. Czego nie wydasz, zostaje w kieszeni. ${SK.darmo.length?'Za darmo dostajesz: '+E(SK.darmo.map(x=>x[0].toLowerCase()+x.slice(1)).join('; '))+'.':''}</p><div class="pool" id="pool"></div>
  ${SK.dzialy.map(([t,l],i)=>`<details><summary>${E(t)}<small data-dz="${i}"></small></summary>${l.map(r=>r[3]?zOdm(r):wiersz(...r)).join('')}</details>`).join('')}`,
@@ -138,7 +141,7 @@ document.addEventListener('click',e=>{if(e.detail===0)dotkniecie(e.target)});
 function dotkniecie(t){const k=t.closest('[data-kaf]'),w=t.closest('[data-row]');
  if(wzi!=null&&w)return poloz(wzi,+w.dataset.row);if(k){const j=+k.dataset.kaf;wzi=wzi===j?null:j;draw();document.querySelector(`[data-kaf="${j}"]`)?.focus({preventScroll:true})}else if(wzi!=null&&t.closest('[data-pula]'))poloz(wzi,null)}
 const route=()=>STEPS.some(s=>s[0]==location.hash.slice(1))?location.hash.slice(1):'plec';
-function draw(){stale=false;const r=route(),i=STEPS.findIndex(s=>s[0]==r),y=scrollY,a=document.activeElement,f=a?.dataset?.a&&['a','k','n'].filter(k=>a.dataset[k]).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('');
+function draw(){stale=false;const r=route(),i=STEPS.findIndex(s=>s[0]==r),y=scrollY,a=document.activeElement,f=a?.dataset?.a&&['a','k','n','i'].filter(k=>a.dataset[k]).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('');
  $('ttl').textContent=STEPS[i][1];$('krok').textContent=`Krok ${i+1} z ${STEPS.length}`;$('pas').style.width=(i+1)/STEPS.length*100+'%';
  $('v').innerHTML=V[r]();if(r=='ekwipunek')sklepOdswiez();
  $('nv').innerHTML=(i?`<button data-a="go" data-v="${STEPS[i-1][0]}">Wstecz</button>`:'')+(i<STEPS.length-1?`<button class="main" data-a="go" data-v="${STEPS[i+1][0]}">Dalej</button>`:'');
@@ -151,6 +154,7 @@ const A={go:b=>{location.hash=b.dataset.v},plec(b){if(d.plec!=b.dataset.k)d.prop
  pt(b){const {w,k,n}=b.dataset;setP(w,k,num(d[w][k])+ +n)},
  kup(b){const {k,n}=b.dataset,s=num(d.eq[k])+ +n;if(s<0||n>0&&(s>99||cena(k)>zost()))return;if(s)d.eq[k]=s;else delete d.eq[k];save();sklepOdswiez()},
  odm(b){const p=b.parentNode,t=(p.querySelector('select').value||p.querySelector('input').value).trim().replace(/\s+/g,' ');if(!t)return toast('Wpisz, jaki.');const k=b.dataset.k+': '+t;if(num(d.eq[k]))return toast('To już masz w koszyku.');A.kup({dataset:{k,n:1}});p.querySelector('input').value=''},
+ przyk(b){ustawSp(b.dataset.i,b.dataset.k)},przykH(b){spec.t=b.dataset.k;A.ex()},
  ex(){const t=spec.t.trim();if(!t)return toast('Wpisz, jaka to odmiana.');const k=`${spec.k} (${t})`;if(!d.ex.includes(k))d.ex.push(k);spec.t='';q=k;toast('Dodane. Teraz rozdaj punkty.');scrollTo(0,0)},
  reset(){if(!arm){arm='1';return}arm='';const o=d;d={...nowy(),player:o.player};location.hash='plec';toast('Zaczynasz od nowa.','Cofnij',()=>{d=o;save();draw()})},
  copy(){const t=$('out'),bad=()=>{t.focus();t.select();toast('Zaznaczyłem tekst. Skopiuj go z menu telefonu.')};try{navigator.clipboard.writeText(t.value).then(()=>toast('Skopiowane. Wklej w wiadomości do Strażnika.'),bad)}catch(e){bad()}}};
@@ -170,7 +174,7 @@ document.addEventListener('change',e=>{const t=e.target,s=t.dataset;
  if(s.ods){const i=t.parentNode.querySelector('input');i.hidden=!!t.value;if(!t.value)i.focus();return}
  if(t.id=='sk')spec.k=t.value;
  else if(s.slot){d.slots[s.slot]={k:t.value,t:''};prune()}
- else if(s.sp){const a=slotKey(s.sp);d.slots[s.sp]={k:d.slots[s.sp]?.k||opts(O().c[s.sp])[0],t:t.value.trim()};const b=slotKey(s.sp);if(a!=b&&d.oz[a]){d.oz[b]=num(d.oz[b])+d.oz[a];delete d.oz[a]}prune()}
+ else if(s.sp)ustawSp(s.sp,t.value);
  else return;save();s.sp?stale=true:draw()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
 addEventListener('hashchange',()=>{koniec();wzi=null;arm='';los='';$('toast').hidden=true;draw();scrollTo(0,0)});

@@ -181,7 +181,8 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if('d' in d)D
  else if('s' in d)edit('badacze',me(),{stale:t.checked});
  else if(d.t){const o=structuredClone(skills(S.badacze.get(me())));o[d.t].t=t.checked;edit('badacze',me(),{skills:o},1);draw()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
-addEventListener('hashchange',()=>{arm='';draw()});
+/* Po kliknięciu widok jest już narysowany. Drugie rysowanie mogłoby zgubić tekst wklejony tuż po przejściu. */
+addEventListener('hashchange',()=>{if(route()!=last){arm='';draw()}});
 addEventListener('pagehide',()=>[...dirty.keys()].forEach(pump));
 function start(d){D=d?.D||{};draw()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({D}));hot?.ready?hot.ready(start):start(hot?.data);
