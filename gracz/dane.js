@@ -67,7 +67,7 @@ window.DANE = {
       ['Bagaż', [['Płócienna torba na ramię', 100], ['Plecak', 200]]],
       ['Narzędzia', [['Kreda', 5], ['Gwoździe, garść', 5], ['Lekki łańcuch 30 cm', 10], ['Miarka krawiecka', 10], ['Śrubokręt', 25], ['Młotek', 50], ['Moździerz z tłuczkiem', 75], ['Kłódka', 95], ['Łopata', 95], ['Stara lina 5 m', 100], ['Stary nóż kuchenny', 100], ['Wytrychy domowej roboty', 150], ['Piła ręczna', 165], ['Gumowe rękawice', 198], ['Łom', 225]]],
       ['Rozmaitości', [['Zwykły ołówek', 5], ['Słoik z zakrętką', 5], ['Paczka papierosów', 10], ['Smakołyki dla psa', 10], ['Trutka na szczury', 15], ['Notatnik', 20], ['Szkicownik', 25], ['Świąteczne kartki na sprzedaż, plik', 25], ['Gwizdek policyjny', 30], ['Farby akwarelowe z pędzlami', 75], ['Fałszywa odznaka', 100], ['Lupa kieszonkowa', 168], ['Parasol', 179], ['Pióro wieczne', 180], ['Aparat Brownie (bez filmu)', 229], ['Kajdanki', 335], ['Biblia', 398]]],
-      ['Książki', [['Atlas grzybów', 40], ['Słownik', 40, '', 'jezyki'], ['Zielnik', 50], ['Podręcznik skauta', 50]]],
+      ['Książki', [['Baśnie dla dzieci', 20], ['Książka kucharska dla ubogich', 25], ['Poradnik wędkarza', 30], ['Atlas grzybów', 40], ['Atlas ptaków', 40], ['Słownik', 40, '', 'jezyki'], ['Zielnik', 50], ['Podręcznik skauta', 50]]],
       ['Sporty i gry', [['Kości do gry', 10], ['Harmonijka ustna', 50], ['Piłka bejsbolowa', 55], ['Karty do gry', 59], ['Domino', 59], ['Kij bejsbolowy', 130], ['Szachy', 139], ['Ukulele z futerałem', 275]]],
       ['Broń', [['Proca', 15], ['Kastet', 100], ['Siekiera 2 kg', 195], ['Bagnet', 375], ['Stary derringer .25 z 5 nabojami', 750, 'broń palna krótka, 1K6, zasięg 3 m, 1 strzał na rundę, pojemność 1, zawodność 95'], ['Amunicja .25, 100 sztuk', 150]]],
     ],
