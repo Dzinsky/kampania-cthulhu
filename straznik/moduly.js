@@ -228,7 +228,7 @@ window.MODULY = {
     }
     function toczy(w) {
       const f = faza(w), l = f ? w.ucz : kolej(w), t = l.find(u => u.k === w.tura), ile = w.ucz.filter(brak).length;
-      return `<div class="pasek"><div><b>Runda ${num(w.runda)}</b><div class="soft">${f ? 'Inicjatywa, zostało: ' + ile : t ? 'Teraz: ' + E(nazwaU(t)) : 'Nikt nie działa'}</div></div><div class="rzad">${f ? guzik('zacznijR', w.id, 'Zacznij rundę', 'id="zacznijr"') : guzik('tura', w.id + '|-1', 'Cofnij', 'aria-label="Cofnij turę"') + guzik('tura', w.id + '|1', 'Następny', 'class="main" id="nast"')}</div></div>
+      return `<div class="pasek"><div><b>Runda ${num(w.runda)}</b><div class="soft">${f ? 'Inicjatywa, zostało: ' + ile : t ? 'Teraz: ' + E(nazwaU(t)) : 'Nikt nie działa'}</div></div><div class="rzad">${f ? guzik('zacznijR', w.id, 'Zacznij rundę', 'id="zacznijr"') : guzik('tura', w.id + '|-1', 'Poprzedni') + guzik('tura', w.id + '|1', 'Następny', 'class="main" id="nast"')}</div></div>
         ${f ? '<p class="soft" style="margin-top:6px">Naciśnij ZR przy postaci i zaznacz, jak wyszedł rzut.</p>' : ''}<div class="row" style="justify-content:flex-start">${ile ? guzik('rzuty', w.id, 'Rzuć w aplikacji za pozostałych', 'class="link" id="rzuty"') : guzik('odNowa', w.id, 'Inicjatywa od nowa', 'class="link"')}</div>
         <div class="lista-ucz">${l.map(u => wiersz(w, u)).join('')}</div>
         <div class="row" style="justify-content:flex-start;margin-top:16px">${guzik('dol', '', D.dol ? 'Ukryj dołączanie' : 'Dołącz kogoś', 'id="dol"')}${guzik('koniecW', w.id, 'Zakończ walkę', 'id="koniecw"')}</div>${D.dol ? dolacz(w) : ''}
