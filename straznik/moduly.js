@@ -744,9 +744,9 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const przesun = (d, n) => { const [r, m, q] = d.split('-').map(Number); return dataT(r, m, q + n); };
     const napis = (d, o) => new Date(d + 'T12:00Z').toLocaleDateString('pl', { timeZone: 'UTC', ...o });
     /* Zegar gry: dzień z kalendarza i pora dnia w tym samym wpisie „dzis” (p: 0–3). Po nocy zaczyna się następny dzień. */
-    /* Zegar gry: data, dzień tygodnia i godzina. Godzina rzadko jest potrzebna, więc każdy nowy dzień zaczyna się od 00:00. */
-    const godzG = () => /^\d\d:\d\d$/.test(S.kalendarz.get('dzis')?.g) ? S.kalendarz.get('dzis').g : '00:00';
-    const zegar = r => wGrze(r) ? `<div class="data"><a href="#kalendarz"><b>${napis(dzisG(), { day: 'numeric', month: 'long', year: 'numeric' })}</b><span>${napis(dzisG(), { weekday: 'long' })}</span></a><input type="time" id="godz" data-godz value="${godzG()}" aria-label="Godzina w grze"></div>${guzik('nastDzien', '', 'Następny dzień', 'id="nastd"')}` : '';
+    /* Zegar gry: data, dzień tygodnia i pełna godzina od 1 do 24, bez minut. 00 to godzina nieustalona, od niej zaczyna się każdy nowy dzień. */
+    const godzG = () => Math.max(0, Math.min(24, parseInt(S.kalendarz.get('dzis')?.g) || 0));
+    const zegar = r => wGrze(r) ? `<div class="data"><a href="#kalendarz"><b>${napis(dzisG(), { day: 'numeric', month: 'long', year: 'numeric' })}</b><span>${napis(dzisG(), { weekday: 'long' })}</span></a><select id="godz" data-godz aria-label="Godzina w grze">${Array.from({ length: 25 }, (_, h) => `<option value="${h}" ${h === godzG() ? 'selected' : ''}>${h || '00'}</option>`).join('')}</select></div>${guzik('nastDzien', '', 'Następny dzień', 'id="nastd"')}` : '';
     const dzisG = () => S.kalendarz.get('dzis')?.d || (c => dataT(c.rok, c.miesiac, c.dzien))(window.DANE?.czas || { rok: 1921, miesiac: 9, dzien: 1 });
     const wydarzenia = () => all('kalendarz').filter(w => w.id !== 'dzis').sort((a, z) => String(a.d).localeCompare(z.d) || num(a.at) - num(z.at));
     const wDniu = d => wydarzenia().filter(w => w.d === d);
@@ -1059,7 +1059,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       kalUkryj(v) { const u = ukryte(); localStorage['kal-ukryte'] = JSON.stringify(u.includes(v) ? u.filter(x => x !== v) : [...u, v]); },
       doMoich(v) { const u = ukryte(), x = wMiesiacu(W.dzien.slice(0, 7)).filter(q => q.d === W.dzien && q.k !== 'm' && !u.includes(q.k))[+v]; if (!x) return; const id = add('kalendarz', { d: x.d, t: x.n.slice(0, 160), o: [x.m, x.o].filter(Boolean).join('. '), s: open()?.id || '' }); toast('Dopisane do Twoich wpisów.', 'Cofnij', () => { save('kalendarz', id, null); draw(); }); },
       mies(v) { W.ileM = 1; const [r, m] = W.mies.split('-').map(Number); W.mies = dataT(r, m + +v, 1).slice(0, 7); },
-      dzisUst(v) { ustaw('kalendarz', 'dzis', { d: v, g: '00:00' }); akcje.dzien(v); }, dzisPlus(v) { if (+v === 1 && open()) return akcje.nastDzien(); akcje.dzisUst(przesun(dzisG(), +v)); },
+      dzisUst(v) { ustaw('kalendarz', 'dzis', { d: v, g: 0 }); akcje.dzien(v); }, dzisPlus(v) { if (+v === 1 && open()) return akcje.nastDzien(); akcje.dzisUst(przesun(dzisG(), +v)); },
       usunWyd(id) { drop('kalendarz', id, 'Wydarzenie usunięte.'); },
       /* sklep i ceny */
       klient(v) { W.kto = v; }, dzial(v) { W.dzial = W.dzial === v ? '' : v; },
@@ -1195,7 +1195,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         if (w && /^\d{1,3}$/.test(t)) poRzutach(w, w.ucz.map(u => u.k === kk ? { ...u, ini: +t } : u));
         setTimeout(draw, 0);
       }
-      if ('godz' in d && e.target.value) ustaw('kalendarz', 'dzis', { d: dzisG(), g: e.target.value });
+      if ('godz' in d) ustaw('kalendarz', 'dzis', { d: dzisG(), g: +e.target.value });
       if ('gram' in d) { gram(e.target.value); setTimeout(draw, 0); }
       if (d.dz && /^\d{4}-\d\d-\d\d$/.test(e.target.value)) { edit('kalendarz', d.dz, { d: e.target.value }); akcje.dzien(e.target.value); setTimeout(draw, 0); toast('Wydarzenie przeniesione.'); }
       if (e.target.id === 'proc') setTimeout(draw, 0);
