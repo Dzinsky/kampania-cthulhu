@@ -39,7 +39,7 @@ await g.click('nav >> text=Rzeczy');await g.fill('[data-kd=dol]','2');await g.cl
 await g.click('nav >> text=Notatki');await g.fill('[data-ki=zapiski]','Ktoś mnie śledzi');await s.waitForSelector('text=Ktoś mnie śledzi');await zdj(s,'notes');
 /* Strażnik -> gracz, a zmiana gracza w trakcie nie ginie */
 await s.click('#zk-taj');await s.fill('#notes','TAJNE');await s.click('#z-san');await s.click('#m-san');await g.click('nav >> text=Karta');await g.click('[aria-label="Wytrzymałość, minus 1"]');const san=+await s.inputValue('#s-san');await az(async()=>+await g.inputValue('#k-san')==san,'Poczytalność nie doszła');await az(async()=>+await s.inputValue('#s-hp')==hp-2,'zmiana gracza zginęła');
-await s.click('#zk-rz');await s.click('#o-kasa');await s.fill('#pc','1,25');await s.fill('#pw','Dniówka');await s.click('#p1');await g.click('nav >> text=Rzeczy');await az(async()=>await g.textContent('.big')=='9,25 $','wypłata nie doszła');
+await s.click('#zk-rz');await s.click('#o-kasa');await s.fill('#kw','9,25');await s.fill('#kwo','Dniówka');await s.click('text=Zapisz kwotę');await g.click('nav >> text=Rzeczy');await az(async()=>await g.textContent('.big')=='9,25 $','wypłata nie doszła');
 assert.ok(!(await g.evaluate(()=>JSON.stringify(localStorage))).includes('TAJNE'));assert.ok(!(await h.evaluate(()=>JSON.stringify(localStorage))).includes('Ada'));
 /* cofnięcie wydatku już zapisanego w bazie */
 await g.fill('[data-kd=dol]','1');await g.click('text=Wydaję');await az(async()=>await s.textContent('.big')=='8,25 $','wydatek');await g.click('#toast button');await az(async()=>await s.textContent('.big')=='9,25 $','cofnięcie');
