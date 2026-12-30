@@ -234,12 +234,18 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const tarcza = (id, zwin) => `<h2>Tarcza Poczytalności</h2>
         ${(tj(id).tarcze || []).map((t, i) => `<div class="wiersz"><div><b>${E(t.n)}</b><small>${t.h.length ? `Stracone, ${t.h.map(kiedyT).join(', ')}` : 'Bez strat'}</small><div class="rzad" style="margin-top:6px">${licznikT(id, i, 't', 'Zwykła', tar(t), t.n)}${licznikT(id, i, 'st', 'Stała', stala(t), t.n)}</div></div>${guzik('usunT', `${id}|${i}`, '✕', `class="x" aria-label="Usuń tarczę: ${E(t.n)}"`)}</div>`).join('') || '<p class="soft">Jeszcze żadnej.</p>'}
         ${zwin('strata', 'Zapisz rzut na Poczytalność', `<p class="soft">Tarcza jest osobna dla każdej istoty i odejmuje się sama. Nowa sesja obniża zwykłą o 1, stała nie spada.</p><form class="rzad" data-f="strachK" data-b="${E(id)}" style="margin-top:12px">${val('tn', 'Przez kogo, np. Ghul', 'maxlength="60" list="istoty" style="flex:1 1 100%"')}${poziomyP()}${poleP('tx', poNazwieT((D.tn || '').trim())?.poczyt)}<button>Zapisz</button></form><datalist id="istoty">${poNazwie('potwory').map(o => `<option value="${E(o.n)}">`).join('')}</datalist>`)}`;
+    /* Obrażenia z gotowym modyfikatorem zamiast skrótu MO: „1K3+MO” to przy zerowym samo „1K3”, a przy +1K4 „1K3+1K4”. */
+    const zMO = (o, db) => {
+      const m = String(db || '').replace(/−/g, '-').trim().replace(/^\+/, ''), minus = m[0] === '-', w = m.replace(/^-/, '');
+      const polowa = /^\d+$/.test(w) ? String(Math.floor(+w / 2)) : `½(${w})`;
+      return String(o || '').replace(/1\/2(?=\s*MO)/g, '½').replace(/\s*\+\s*(½?)\s*MO/g, (_, p) => { const x = p ? polowa : w; return !w || x === '0' ? '' : (minus ? '−' : '+') + x; });
+    };
     /* Broń do przeglądu na karcie: to, co ma w plecaku, a na końcu pięści. */
     function bronK(id) {
       const u = { r: 'badacze', id }, j = x => x && x !== '-', [p, ...l] = bronieB(u);
       return [...l, p].map(b => {
         const [, , za, , mag] = polaB((msc(S.badacze.get(id)?.items)[0]?.l || []).map(t => szt(t)[1]).filter(x => naz(x) === b.n).map(x => x.includes(' | ') ? x.slice(x.indexOf(' | ') + 3) : statB(b.n))[0]);
-        return { n: b.n, o: b.o, t: [`${b.v}% (${Math.floor(b.v / 2)}/${Math.floor(b.v / 5)})`, j(za) && 'zasięg ' + za, j(mag) && 'magazynek ' + mag, b.am && 'zapas naboi ' + ileNaboi(u, b.am)].filter(Boolean).join(', ') };
+        return { n: b.n, o: zMO(b.o, S.badacze.get(id)?.db), t: [`${b.v}% (${Math.floor(b.v / 2)}/${Math.floor(b.v / 5)})`, j(za) && 'zasięg ' + za, j(mag) && 'magazynek ' + mag, b.am && 'zapas naboi ' + ileNaboi(u, b.am)].filter(Boolean).join(', ') };
       });
     }
     function tajne(id, zwin) {
