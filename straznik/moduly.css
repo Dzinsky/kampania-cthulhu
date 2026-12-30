@@ -124,7 +124,7 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 .karta header{display:none}.karta{scroll-padding:220px 0 150px}
 .kpl{position:sticky;top:0;z-index:2;margin:0 -16px}
 .kpg{background:var(--ink);color:var(--bg);padding:10px 16px 12px}
-.kpt{display:flex;gap:10px;align-items:center;justify-content:space-between}.kpt h1{font-size:27px;overflow-wrap:anywhere;flex:1}.kpt button{border-color:var(--bg);flex:none}.kpo{display:none}
+.kpt{display:flex;gap:10px;align-items:center;justify-content:space-between}.kpt h1{font-size:27px;overflow-wrap:anywhere;flex:1}.kpt h1 small{display:block;font:500 15px/1.35 Barlow,"Segoe UI",sans-serif}.kpt button{border-color:var(--bg);flex:none}.kpo{display:none}
 .kps{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
 .kps button{border:1px solid color-mix(in srgb,var(--bg) 55%,transparent);padding:4px 2px;line-height:1.2;color:var(--card)}
 .kps small{display:block;font-size:13px;font-weight:500}.kps span{font-size:14px}.kps b{font-size:24px}
