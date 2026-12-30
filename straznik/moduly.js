@@ -559,7 +559,7 @@ window.MODULY = {
     const wydarzenia = () => all('kalendarz').filter(w => w.id !== 'dzis').sort((a, z) => String(a.d).localeCompare(z.d) || num(a.at) - num(z.at));
     const wDniu = d => wydarzenia().filter(w => w.d === d);
     /* Oprócz wpisów Pawła kalendarz sam dodaje urodziny z kart, święta i historię z czas.js. Tych trzech nie ma w bazie. */
-    const RODZ = [['m', 'Moje wpisy', 'moje'], ['u', 'Urodziny', 'ur'], ['s', 'Święta', 'sw'], ['n', 'Nowy Jork', 'hi'], ['k', 'Ameryka', 'hi'], ['w', 'Świat', 'hi']], MSC = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+    const RODZ = [['m', 'Moje wpisy', 'moje'], ['u', 'Urodziny', 'ur'], ['s', 'Święta', 'sw'], ['n', 'Nowy Jork', 'hi ny'], ['k', 'Ameryka', 'hi am'], ['w', 'Świat', 'hi glob']], MSC = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
     const ukryte = () => { try { return JSON.parse(localStorage['kal-ukryte'] || '[]'); } catch (e) { return []; } };
     /* „5 maja 1890”, „5.05.1890” albo „1890-05-05” */
     function urodzony(t) {
@@ -577,7 +577,7 @@ window.MODULY = {
         ...wydarzenia().filter(x => x.d.startsWith(m)).map(x => ({ k: 'm', d: x.d, n: x.t || 'Bez nazwy', o: String(x.o || '').slice(0, 140) }))].sort((a, z) => a.d.localeCompare(z.d) || RODZ.findIndex(q => q[0] === a.k) - RODZ.findIndex(q => q[0] === z.k));
     }
     const klasaK = k => RODZ.find(q => q[0] === k)[2];
-    const wpisK = x => `<span class="co">${{ m: 'Mój wpis', u: 'Urodziny', s: x.w ? 'Święto, dzień wolny' : 'Święto' }[x.k] || 'Historia'}</span>${x.m ? `<b class="gdzie">${E(x.m)}</b>` : ''}<b>${E(x.n)}</b>${x.o ? `<span>${E(x.o)}</span>` : ''}`;
+    const wpisK = x => `<span class="co"><s class="kr ${klasaK(x.k)}"></s>${{ m: 'Mój wpis', u: 'Urodziny', s: x.w ? 'Święto, dzień wolny' : 'Święto' }[x.k] || 'Historia: ' + RODZ.find(q => q[0] === x.k)[1]}</span>${x.m ? `<b class="gdzie">${E(x.m)}</b>` : ''}<b>${E(x.n)}</b>${x.o ? `<span>${E(x.o)}</span>` : ''}`;
     function kalendarz() {
       const dz = dzisG(), w = W.dzien ||= dz, m = W.mies ||= w.slice(0, 7), [r, mm] = m.split('-').map(Number), ile = new Date(Date.UTC(r, mm, 0)).getUTCDate(), od = (new Date(Date.UTC(r, mm - 1, 1)).getUTCDay() + 6) % 7;
       const uk = ukryte(), wid = l => l.filter(x => !uk.includes(x.k)), wM = wid(wMiesiacu(m)), wd = wDniu(w), inne = wid(wMiesiacu(w.slice(0, 7))).filter(x => x.d === w && x.k !== 'm');

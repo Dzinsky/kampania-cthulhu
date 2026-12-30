@@ -43,13 +43,17 @@ nav a{padding:11px 2px;font-size:clamp(14px,4vw,17px)}
 main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pasek „Cofnij” */
 .kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0 20px;text-align:center;max-width:620px}
 .kal button{min-width:0;min-height:50px;padding:4px 0;border-color:var(--line);line-height:1.1;font-size:17px}
-.kal i{display:flex;height:12px;gap:3px;justify-content:center;align-items:center}
+.kal i{display:flex;flex-wrap:wrap;min-height:13px;gap:2px;justify-content:center;align-items:center}
 /* rodzaje wpisów: Pawła, urodziny, święta, historia */
 .moje{--rk:var(--red)}.ur{--rk:light-dark(#1c4f8a,#8fbcf0)}.sw{--rk:light-dark(#2f6b2c,#93cf8c)}.hi{--rk:light-dark(#5b3413,#e2b06a)}
-.kr{width:8px;height:8px;border-radius:50%;background:var(--rk);display:inline-block;flex:none}.kr.ur{border-radius:0}.kr.sw{border-radius:0;transform:rotate(45deg)}.kr.hi{background:none;border:2px solid var(--rk)}
+.kr{width:8px;height:8px;border-radius:50%;background:var(--rk);display:inline-block;flex:none}.kr.ur{border-radius:0}.kr.sw{border-radius:0;transform:rotate(45deg)}.kr.hi{width:13px;height:13px;border-radius:0;-webkit-mask:var(--zk) center/contain no-repeat;mask:var(--zk) center/contain no-repeat}
+/* historia: Nowy Jork wieżowiec, Ameryka gwiazda, świat globus */
+.ny{--rk:light-dark(#6b2580,#d9a5ea);--zk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M6.3 0h1.4v2H9v3h2v3h1.5v6h-11V8H3V5h2V2h1.3z'/%3E%3C/svg%3E")}
+.am{--rk:light-dark(#7a3d00,#f0b45e);--zk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 0l2 4.8 5 .4-3.8 3.3L11.400 13.600 7 10.900 2.600 13.600 3.800 8.500 0 5.200l5-.4z'/%3E%3C/svg%3E")}
+.glob{--rk:light-dark(#00545c,#7fd3d8);--zk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.500'%3E%3Ccircle cx='7' cy='7' r='6'/%3E%3Cellipse cx='7' cy='7' rx='2.600' ry='6'/%3E%3Cpath d='M1 7h12'/%3E%3C/svg%3E")}
 .filtr button{font-size:15px;padding:6px 10px;display:flex;align-items:center;gap:6px;min-width:0}.filtr button[aria-pressed=false]{opacity:.55;text-decoration:line-through}.filtr button[aria-pressed=true]{background:var(--card);color:var(--ink)}
 .zd{display:grid;gap:2px;justify-items:start;width:100%;text-align:left;font-size:16px;font-weight:500;line-height:1.35;background:var(--card);border:0;border-left:8px solid var(--rk);border-radius:5px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}
-.zd>b{font-size:18px}.zd .gdzie{font-size:16px}.zd .co{color:var(--rk);font-size:14px;font-weight:700}.zd .kiedy{font-weight:700}.zd a{color:inherit}
+.zd>b{font-size:18px}.zd .gdzie{font-size:16px}.zd .co{display:flex;align-items:center;gap:6px;color:var(--rk);font-size:14px;font-weight:700}.zd .kiedy{font-weight:700}.zd a{color:inherit}
 .kal .dzis{border:3px solid var(--red)}
 .kal button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.kal button[aria-pressed=true] .kr{--rk:var(--bg)}
 
