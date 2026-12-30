@@ -186,5 +186,24 @@ window.CZAS = (() => {
 1922-12-18|u|Denver, Kolorado|Napad przed mennicą|Bandyci zabierają 200 tysięcy dolarów w nowych banknotach.
 1922-12-18|u|Dayton, Ohio|Lot śmigłowca|Dziwna maszyna o czterech wirnikach unosi się nad ziemię.
 1922-12-30|s|Moskwa|Powstaje Związek Radziecki|Zjazd zatwierdza połączenie republik.`.trim().split('\n').map(l => { const [d, g, m, n, o] = l.split('|'); return { d, g, m, n, o }; });
-  return { swieta, historia };
+  /* Księżyc. Chwile nowiu, kwadr i pełni liczone wzorami Jeana Meeusa („Astronomical Algorithms”, rozdz. 49, główne poprawki),
+     potem zamienione na czas zegarowy w Nowym Jorku, z ówczesnym czasem letnim. k: 0 nów, 1 pierwsza kwadra, 2 pełnia, 3 ostatnia kwadra. */
+  const FAZY = ['nów', 'pierwsza kwadra', 'pełnia', 'ostatnia kwadra'], MIEDZY = ['przybywa, sierp', 'przybywa, ponad połowa', 'ubywa, ponad połowa', 'ubywa, sierp'];
+  const chwila = q => { const k = q / 4, f = ((q % 4) + 4) % 4, T = k / 1236.85, sn = x => Math.sin(x * Math.PI / 180), cs = x => Math.cos(x * Math.PI / 180), E = 1 - .002516 * T;
+    const M = 2.5534 + 29.1053567 * k, m = 201.5643 + 385.81693528 * k + .0107582 * T * T, F = 160.7108 + 390.67050284 * k - .0016118 * T * T, O = 124.7746 - 1.56375588 * k;
+    let j = 2451550.09766 + 29.530588861 * k + .00015437 * T * T;
+    if (f % 2) { j += -.62801 * sn(m) + .17172 * E * sn(M) - .01183 * E * sn(m + M) + .00862 * sn(2 * m) + .00804 * sn(2 * F) + .00454 * E * sn(m - M) + .00204 * E * E * sn(2 * M) - .0018 * sn(m - 2 * F) - .0007 * sn(m + 2 * F) - .0004 * sn(3 * m) - .00034 * E * sn(2 * m - M) + .00032 * E * sn(M + 2 * F) + .00032 * E * sn(M - 2 * F) - .00028 * E * E * sn(m + 2 * M) + .00027 * E * sn(2 * m + M) - .00017 * sn(O);
+      const W = .00306 - .00038 * E * cs(M) + .00026 * cs(m) - .00002 * cs(m - M) + .00002 * cs(m + M) + .00002 * cs(2 * F); j += f === 1 ? W : -W; }
+    else j += (f ? -.40614 : -.4072) * sn(m) + (f ? .17302 : .17241) * E * sn(M) + (f ? .01614 : .01608) * sn(2 * m) + (f ? .01043 : .01039) * sn(2 * F) + (f ? .00734 : .00739) * E * sn(m - M) - (f ? .00515 : .00514) * E * sn(m + M) + (f ? .00209 : .00208) * E * E * sn(2 * M) - .00111 * sn(m - 2 * F) - .00057 * sn(m + 2 * F) + .00056 * E * sn(2 * m + M) - .00042 * sn(3 * m) + .00042 * E * sn(M + 2 * F) + .00038 * E * sn(M - 2 * F) - .00024 * E * sn(2 * m - M) - .00017 * sn(O);
+    return (j - 2440587.5) * 864e5 - 22e3; };
+  const nyj = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const miejsc = ms => nyj.format(ms + 3e4).replace(',', '').split(' ');
+  /* Dzień '1921-09-16' daje {n nazwa, k faza główna tego dnia albo -1, g jej godzina, o jaka część tarczy świeci wieczorem, r czy przybywa}. */
+  const pamK = new Map();
+  const ksiezyc = d => { if (pamK.has(d)) return pamK.get(d);
+    const w = Date.parse(d + 'T00:00Z') + 26 * 36e5; let q = Math.floor((w - Date.UTC(2000, 0, 6, 18)) / 864e5 / 29.530588861 * 4) + 2; while (chwila(q) > w) q--;
+    const a = chwila(q), b = chwila(q + 1), f = (q % 4 + 4) % 4, kat = (f + (w - a) / (b - a)) * 90; let k = -1, g = '';
+    for (const x of [q, q + 1]) { const [dz, go] = miejsc(chwila(x)); if (dz === d) { k = (x % 4 + 4) % 4; g = go; } }
+    const wy = { n: k < 0 ? MIEDZY[f] : FAZY[k], k, g, o: (1 - Math.cos(kat * Math.PI / 180)) / 2, r: kat < 180 }; pamK.set(d, wy); return wy; };
+  return { swieta, historia, ksiezyc };
 })();

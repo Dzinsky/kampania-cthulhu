@@ -54,6 +54,10 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 .filtr button{font-size:15px;padding:6px 10px;display:flex;align-items:center;gap:6px;min-width:0}.filtr button[aria-pressed=false]{opacity:.55;text-decoration:line-through}.filtr button[aria-pressed=true]{background:var(--card);color:var(--ink)}
 .zd{display:grid;gap:2px;justify-items:start;width:100%;text-align:left;font-size:16px;font-weight:500;line-height:1.35;background:var(--card);border:0;border-left:8px solid var(--rk);border-radius:5px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}
 .zd>b{font-size:18px}.zd .gdzie{font-size:16px}.zd .co{display:flex;align-items:center;gap:6px;color:var(--rk);font-size:14px;font-weight:700}.zd .kiedy{font-weight:700}.zd a{color:inherit}
+/* księżyc: przy każdym dniu, a nów, kwadry i pełnia z nazwą */
+.ksz{width:14px;height:14px;flex:none}.ksz circle{fill:#4a4640;stroke:light-dark(#4a4640,#b9b09c);stroke-width:1.4}.ksz path{fill:#ffe9a3}
+.kal .dk{display:flex;justify-content:center;align-items:center;gap:3px}.kal em{display:block;font-style:normal;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap}.kal em+i{min-height:0}
+.ksn{display:flex;align-items:center;gap:6px}#zegar .ksn{order:1;flex:1 0 100%;margin-top:2px}p.ksn .ksz{width:26px;height:26px}
 .kal .dzis{border:3px solid var(--red)}
 .kal button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.kal button[aria-pressed=true] .kr{--rk:var(--bg)}
 
