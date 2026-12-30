@@ -174,3 +174,6 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 /* tajne: tabela badacze × istoty, pierwsza kolumna zostaje przy przewijaniu w bok */
 .tabt{overflow-x:auto;margin-top:12px;background:var(--card);border-radius:5px}.tabt table{border-collapse:collapse;min-width:100%}.tabt th,.tabt td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap;font-size:18px}.tabt thead th{font-size:15px;background:var(--ink);color:var(--bg)}.tabt thead a{color:inherit}
 .tabt tr>:first-child{position:sticky;left:0;text-align:left;white-space:normal;min-width:110px;max-width:170px;font-size:16px;background:var(--card)}.tabt thead tr>:first-child{background:var(--ink)}.tabt tbody tr:last-child>*{border-bottom:0}.lict{display:inline-grid;gap:4px;justify-items:center}.lict button{padding:4px 14px}
+
+/* rany przy Wytrzymałości */
+.znak.rana{background:var(--red);color:var(--on)}.pytau{display:block;width:100%;margin-top:8px;text-align:left;color:var(--red);border-color:var(--red)}.ranyg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ranyg[hidden]{display:none}.kpg .ranyg button{border-color:var(--bg);padding:6px 10px;color:inherit}.kpg .ranyg [aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--on)}.kpg .pytau{color:inherit;border-color:var(--bg)}#rany .znak{margin-top:8px}
