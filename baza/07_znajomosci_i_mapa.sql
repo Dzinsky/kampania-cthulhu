@@ -62,12 +62,12 @@ begin
     'obok', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'imie', kampania.imie(o.karta)) order by kampania.imie(o.karta), o.id), '[]')
      from kampania.sesje s join kampania.badacze o on o.kampania = s.kampania and o.id = any(s.obecni) and o.id <> b.id
      where s.kampania = b.kampania and s.trwa and b.id = any(s.obecni)),
-    'szuka', (select coalesce(jsonb_agg(jsonb_build_object('imie', kampania.imie(o.karta), 'l',
+    'szuka', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'imie', kampania.imie(o.karta), 'l',
         (select coalesce(jsonb_agg(jsonb_build_array(p.ile, p.nazwa) order by p.nr), '[]') from kampania.spis(o.karta->>'items') p
          where jsonb_typeof(q.dane->'l') = 'array' and exists (select 1 from jsonb_array_elements_text(q.dane->'l') v where lower(v) = lower(p.nazwa)))) order by q.id), '[]')
      from kampania.sesje s join kampania.zbiory q on q.kampania = s.kampania and q.rodzaj = 'przeszukanie' and q.dane->>'s' = s.id and q.dane->>'kto' = b.id
        join kampania.badacze o on o.kampania = s.kampania and o.id = q.dane->>'czyj' and o.id <> b.id
-     where s.kampania = b.kampania and s.trwa and b.id = any(s.obecni))) || kampania.dodatki(b.kampania, b.id)), '{}')
+     where s.kampania = b.kampania and s.trwa and b.id = any(s.obecni) and q.dane->'l' <> '[]')) || kampania.dodatki(b.kampania, b.id)), '{}')
   into r from (select a.*, c.*, p.widok, p.centy, case when c.gra then c.got else not 'k' = any(c.zal) end gw from kampania.badacze a
     cross join lateral (select kampania.gra(a.kampania, a.id) gra, kampania.gotowka(a.kampania, a.id) got, kampania.zamkniete(a.kampania, a.id) zam, kampania.zaleglosci(a.kampania, a.id, a.karta) zal) c
     cross join lateral kampania.podziel(a.karta->>'items', c.zam) p where a.gracz = g.id) b;

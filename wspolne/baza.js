@@ -51,6 +51,7 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       zmien: (id, zm) => rpc('kampania_zmien', { p_zeton: z(), p_id: id, p_zmiany: zm }),
       rzeczy: (id, items, byly) => rpc('kampania_rzeczy', { p_zeton: z(), p_id: id, p_items: items, p_byly: byly }),
       nadrob: (id, co, dane) => rpc('kampania_nadrob', { p_zeton: z(), p_id: id, p_co: co, p_dane: dane }),
+      wez: (id, czyj, rzecz, ile) => rpc('kampania_wez', { p_zeton: z(), p_id: id, p_czyj: czyj, p_rzecz: rzecz, p_ile: ile }),
       daj: (id, komu, rzecz, ile) => rpc('kampania_daj', { p_zeton: z(), p_id: id, p_komu: komu, p_rzecz: rzecz, p_ile: ile }),
       zaznacz: (id, um, t) => rpc('kampania_zaznacz', { p_zeton: z(), p_id: id, p_um: um, p_t: t }),
       kasa: (id, w) => rpc('kampania_kasa', { p_zeton: z(), p_id: id, p_wpisy: w }),
