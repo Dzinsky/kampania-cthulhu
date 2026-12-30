@@ -53,6 +53,7 @@ form{margin:0}.new{display:grid;gap:10px;max-width:520px;margin-top:16px}.sess{b
 </style><link rel="stylesheet" href="moduly.css"></head><body>
 <div id="note" role="status"></div>
 <div id="widoki" role="navigation" aria-label="Widok" hidden></div>
+<div id="zegar" hidden></div>
 <header><h1 id="ttl">Notes Strażnika</h1><span id="hd"></span></header>
 <main id="v"><p>Otwieram notes…</p></main>
 <nav id="nav"></nav>
@@ -175,7 +176,7 @@ function draw(){if(route()!=last){last=route();D={};scrollTo(0,0)}if(!live)retur
  document.documentElement.classList.toggle('karta',!!b);
  $('ttl').textContent=w?w.t:r=='sesje'?'Poprzednie sesje':r=='nowy'?'Nowy badacz':b?pelne(b):'Bohaterowie';$('hd').innerHTML=w?w.hd:'';
  $('v').innerHTML=w?w.h:r=='sesje'?sess():r=='nowy'?fresh0():r.startsWith('b-')?sheet(r.slice(2)):team();
- $('nav').innerHTML=MOD.pasek(r);{const t=MOD.przelacznik(r);$('widoki').innerHTML=t;$('widoki').hidden=!t}MOD.po();
+ $('nav').innerHTML=MOD.pasek(r);{const t=MOD.przelacznik(r);$('widoki').innerHTML=t;$('widoki').hidden=!t;const g=MOD.zegar(r);$('zegar').innerHTML=g;$('zegar').hidden=!g}MOD.po();
  if(f&&$(f)&&!/^(INPUT|TEXTAREA)$/.test($(f).tagName))$(f).focus({preventScroll:true})}
 const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)&&document.activeElement.type!='checkbox';
 const me=()=>route().slice(2),sid=()=>open()?.id||'';
