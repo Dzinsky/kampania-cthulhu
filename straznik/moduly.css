@@ -192,3 +192,4 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 .rodzM{display:flex;align-items:center;gap:7px;margin:4px 0 0}
 .slo{padding:10px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.slo p{margin:0 0 3px}.slo b{font-size:18px}.slo i{margin-left:6px}.slo small{border:1px solid;border-radius:3px;padding:0 5px;color:var(--red)}
 .fotk .fot{width:min(220px,60%);max-height:280px}
+.katn{margin:22px 0 4px}.dwap{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.notg{margin:4px 0 0}#dlag .blok{margin-top:12px}

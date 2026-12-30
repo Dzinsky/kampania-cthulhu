@@ -2,7 +2,7 @@
    index.html podaje swoje funkcje w `api`, a dostaje widoki, akcje przycisków (data-a) i formularze (data-f).
    Zbiory leżą w tabeli kampania.zbiory, której gracze nie widzą. W tym pliku nie ma treści kampanii. */
 window.MODULY = {
-  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle', 'ulubione', 'slownik', 'gotowka', 'przeszukanie', 'schowki', 'zgloszenia'],
+  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle', 'ulubione', 'slownik', 'gotowka', 'przeszukanie', 'schowki', 'zgloszenia', 'pary', 'odkryte'],
   start(api) {
     const { S, all, num, zl, E, save, edit, add, drop, toast, draw, open, here, pelne, zwany, calosc, rany, progW, przelicz, maR, ranyG, pytaU, zPW, msc, zloz, szt, doloz, ileT, duza, reka, val, pole, day, me, route, uid, zwin } = api;
     const D = new Proxy({}, { get: (_, k) => api.D()[k], set: (_, k, v) => { api.D()[k] = v; return true; } });
@@ -139,17 +139,21 @@ window.MODULY = {
     }
     /* Nastawienie osoby do każdego bohatera osobno: zna[id].r od -2 do 2. */
     const NAST = ['wrogie', 'niechętne', 'obojętne', 'przychylne', 'oddane'], nastaw = z => Math.max(-2, Math.min(2, num(z?.r))), nastS = z => NAST[nastaw(z) + 2];
-    const znajomi = id => { const l = osoby().filter(o => o.zna?.[id]); return l.length ? `<div class="blok"><h2>Zna te osoby</h2>${l.map(o => `<div class="wiersz"><div><a href="#npc-${E(o.id)}">${E(o.n)}</a><small>${E([o.kim, 'nastawienie ' + nastS(o.zna[id]), o.zna[id].t].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>` : ''; };
+    const znajomi = id => { const l = osoby().filter(o => o.zna?.[id]); const ja = S.badacze.get(id) || {}, para = b => [id, b.id].sort((a, z) => a < z ? -1 : 1).join('_'), in_ = badacze().filter(b => b.id !== id), zn = b => !S.pary.get(para(b))?.nie, p1 = (b, f, et, x) => `<label>${et}<input data-wpis="pary|${E(para(b))}|${f}" value="${E(S.pary.get(para(b))?.[f])}" autocomplete="off" ${x}></label>`;
+      return (in_.length && window.WSPOLNA ? `<div class="blok" id="znab"><h2>Zna tych badaczy</h2><p class="soft">Widzi tylko ksywę, wygląd i zdjęcie.</p><div class="chipy">${in_.map(b => guzik('para', para(b), E(zwany(b)), `aria-pressed="${zn(b)}"`)).join('')}</div>${in_.filter(zn).map(b => notG(ja, 'b:' + b.id) && `<p style="margin-top:8px"><b>${E(zwany(b))}</b></p>${notG(ja, 'b:' + b.id)}`).join('')}${in_.some(zn) ? zwin('pary', 'Kiedy i gdzie się poznali', in_.filter(zn).map(b => `<div class="nast"><b>${E(zwany(b))}</b><div class="dwap">${p1(b, 'g', 'Gdzie', 'maxlength="120"')}${p1(b, 'd', 'Kiedy (puste: od początku)', 'type="date"')}</div></div>`).join('')) : ''}</div>` : '')
+        + (l.length ? `<div class="blok"><h2>Zna te osoby</h2>${l.map(o => `<div class="wiersz"><div><a href="#npc-${E(o.id)}">${E(o.n)}</a><small>${E([o.kim, 'nastawienie ' + nastS(o.zna[id]), o.zna[id].t].filter(Boolean).join(' · '))}</small>${notG(ja, 'n:' + o.id)}</div></div>`).join('')}</div>` : ''); };
     const znajacy = o => badacze().filter(b => o.zna?.[b.id]);
     /* Sześć imion naraz z list Pawła; dotknięcie „Zapisz” robi z imienia osobę w bazie. */
     const PLCI2 = () => PLCI.filter(p => window.DANE?.imiona?.[p]);
     const losujIm = () => { const p = PLCI2(), l = new Set(); for (let i = 0; i < 60 && l.size < 6; i++) l.add(imie(W.imP || p[l.size % p.length])); W.im = [...l].filter(Boolean); };
     const imiona = () => W.im ? `<div class="imiona"><div class="row"><h2 style="margin:0">Imiona</h2>${guzik('imiona', '', 'Schowaj', 'class="link"')}</div><div class="chipy">${['', ...PLCI2()].map(p => guzik('imP', p, p || 'Różne', `aria-pressed="${(W.imP || '') === p}"`)).join('')}${guzik('imL', '', 'Losuj inne', 'class="main"')}</div>${W.im.map((n, i) => `<div class="wiersz"><div>${E(n)}</div>${guzik('imZ', i, 'Zapisz', `aria-label="Zapisz w bazie NPC: ${E(n)}"`)}</div>`).join('')}</div>` : '';
+    /* Kategorie są te same, które widzi gracz w Znajomościach. */
+    const katN = (l, f) => { const k = o => (o.kat || '').trim(), m = new Map(); l.forEach(o => m.set(k(o), [...(m.get(k(o)) || []), o])); return [...m].sort(([a], [z]) => !a - !z || a.localeCompare(z, 'pl')).map(([n, x]) => `<div data-kat>${m.size > 1 || n ? `<h3 class="katn">${E(n || 'Bez kategorii')}</h3>` : ''}${x.map(f).join('')}</div>`).join(''); };
     function listaNpc() {
       const l = osoby();
       return `${W.prop ? propozycja() : `<div class="chipy">${guzik('nowyZG', typS(), 'Stwórz osobę', 'class="main" id="zgen"')}${W.im ? '' : guzik('imiona', '', 'Losuj imiona', 'id="losim"')}</div>${imiona()}${zwin('npc', 'Dodaj własną osobę', `<form class="pay" data-f="nowaKarta" data-r="npc" style="grid-template-columns:1fr auto">${val('nk', TYPY.npc.ph, 'maxlength="80"')}<button class="main">Dodaj NPC</button></form>`)}`}
         <div style="margin-top:18px">${l.length > 5 ? szukaj('Szukaj po nazwisku, miejscu albo bohaterze') : ''}</div>
-        ${l.map(o => { const z = znajacy(o).map(b => b.name + (nastaw(o.zna[b.id]) ? ` (${nastS(o.zna[b.id])})` : '')); return `<div class="wiersz" data-nz="${E([o.n, o.kim, o.gdzie, ...z].join(' '))}"><div><a href="#npc-${E(o.id)}">${E(o.n || 'Bez nazwy')}</a><small>${E([o.status && o.status !== 'Żyje' ? o.status : '', o.kim, o.gdzie].filter(Boolean).join(' · '))}</small>${z.length ? `<small>Poznali: ${E(z.join(', '))}</small>` : ''}</div></div>`; }).join('') || `<p class="soft">${TYPY.npc.pusto}</p>`}`;
+        ${katN(l, o => { const z = znajacy(o).map(b => b.name + (nastaw(o.zna[b.id]) ? ` (${nastS(o.zna[b.id])})` : '')); return `<div class="wiersz" data-nz="${E([o.n, o.kim, o.gdzie, ...z].join(' '))}"><div><a href="#npc-${E(o.id)}">${E(o.n || 'Bez nazwy')}</a><small>${E([o.status && o.status !== 'Żyje' ? o.status : '', o.kim, o.gdzie].filter(Boolean).join(' · '))}</small>${z.length ? `<small>Poznali: ${E(z.join(', '))}</small>` : ''}${z.length && !(o.ps || '').trim() ? '<small><b>Gracze nie widzą ksywy, bo jest pusta</b></small>' : ''}</div></div>`; }) || `<p class="soft">${TYPY.npc.pusto}</p>`}`;
     }
     function listaKart(r) {
       const T = TYPY[r], l = poNazwie(r);
@@ -157,9 +161,14 @@ window.MODULY = {
         ${l.length > 5 ? szukaj('Szukaj') : ''}
         ${grupy(l, o => o.kim || 'Inne', o => `<div class="wiersz" data-nz="${E([o.n, o.kim, o.gdzie].join(' '))}"><div><a href="#${r}-${E(o.id)}">${E(o.n || 'Bez nazwy')}</a><small>${E([o.kim, o.gdzie].filter(Boolean).join(' · '))}</small></div></div>`) || `<p class="soft" style="margin-top:14px">${T.pusto}</p>`}`;
     }
-    /* Kto z bohaterów zna tę osobę: zna = { id badacza: { d: dzień w grze, t: skąd ją zna } } */
+    /* Jedyne, co o osobie widzi gracz, którego postać ją zna: ksywa, wygląd, kategoria, zdjęcie oraz kiedy i gdzie się poznali. */
+    const dlaGraczy = o => `<section id="dlag"><h2>Co widzą gracze</h2><p class="soft" style="margin-bottom:10px">Tylko te pola, kategorię i zdjęcie. Reszta karty jest dla Ciebie.</p><div class="pola">${poleB('npc', o, 'ps', 'Ksywa', 'maxlength="80" placeholder="Bez ksywy"')}${tekstB('npc', o, 'wygG', 'Wygląd')}</div><div class="chipy">${o.ps ? '' : guzik('psN', o.id, 'Użyj imienia i nazwiska')}${o.wygG || !o.wyglad ? '' : guzik('wygN', o.id, 'Skopiuj mój opis wyglądu')}</div>${fotoB('npc/' + o.id, o.n)}</section>`;
+    const kiedyG = d => d ? napis(d, { day: 'numeric', month: 'long', year: 'numeric' }) : '', notG = (b, kl) => { const t = b.notO?.[kl]; return t ? `<p class="not notg"><b>Notatka gracza:</b> ${E(t)}</p>` : ''; };
+    /* Przed pierwszą sesją znajomość nie ma daty: znają się od początku. */
+    const poznaje = () => ({ d: all('sesje').length ? dzisG() : '', t: '' });
+    /* Kto z bohaterów zna tę osobę: zna = { id badacza: { d: dzień w grze albo nic, g: gdzie, t: notatka Strażnika } } */
     const poznali = o => `<section><h2>Kto zna tę osobę</h2>${badacze().length ? `<div class="chipy">${badacze().map(b => guzik('poznal', `${o.id}|${b.id}`, E(b.name), `aria-pressed="${!!o.zna?.[b.id]}"`)).join('')}</div>` : '<p class="soft">Nie ma jeszcze bohaterów.</p>'}
-        <div class="pola">${znajacy(o).map(b => `<div class="nast"><div class="row"><span>Nastawienie: <b class="n${nastaw(o.zna[b.id]) + 2}">${nastS(o.zna[b.id])}</b></span><span>${guzik('nast', `${o.id}|${b.id}|-1`, '−', `aria-label="${E(b.name)}: gorsze nastawienie" ${nastaw(o.zna[b.id]) < -1 ? 'disabled' : ''}`)} ${guzik('nast', `${o.id}|${b.id}|1`, '+', `aria-label="${E(b.name)}: lepsze nastawienie" ${nastaw(o.zna[b.id]) > 1 ? 'disabled' : ''}`)}</span></div>` + poleB('npc', o, `zna.${b.id}.t`, `${E(b.name)}<span class="soft" style="font-weight:500"> od ${napis(o.zna[b.id].d, { day: 'numeric', month: 'long', year: 'numeric' })}</span>`, 'maxlength="300" placeholder="Skąd się znają, co zaszło między nimi"') + '</div>').join('')}</div></section>`;
+        <div class="pola">${znajacy(o).map(b => `<div class="nast"><div class="row"><span>Nastawienie: <b class="n${nastaw(o.zna[b.id]) + 2}">${nastS(o.zna[b.id])}</b></span><span>${guzik('nast', `${o.id}|${b.id}|-1`, '−', `aria-label="${E(b.name)}: gorsze nastawienie" ${nastaw(o.zna[b.id]) < -1 ? 'disabled' : ''}`)} ${guzik('nast', `${o.id}|${b.id}|1`, '+', `aria-label="${E(b.name)}: lepsze nastawienie" ${nastaw(o.zna[b.id]) > 1 ? 'disabled' : ''}`)}</span></div>` + poleB('npc', o, `zna.${b.id}.t`, `${E(b.name)}<span class="soft" style="font-weight:500">, moja notatka</span>`, 'maxlength="300" placeholder="Co zaszło między nimi"') + `<div class="dwap">${poleB('npc', o, `zna.${b.id}.g`, 'Gdzie się poznali', 'maxlength="120"')}${poleB('npc', o, `zna.${b.id}.d`, 'Kiedy (puste: od początku)', 'type="date"')}</div>` + notG(b, 'n:' + o.id) + '</div>').join('')}</div></section>`;
     function karta(r, id) {
       const T = TYPY[r], o = S[r].has(id) && { ...S[r].get(id), id }; if (!o) return `<p>Tej karty już nie ma. <a href="#${r}" style="color:inherit">Wróć do listy</a></p>`;
       if (o.typ) return kartaTypu(o);
@@ -171,9 +180,9 @@ window.MODULY = {
         <section><h2>Ataki</h2><p class="soft" style="margin-bottom:8px">Nazwa, szansa w procentach i obrażenia, na przykład 1K6+MO. W walce wybierasz atak i zaznaczasz, jak wyszedł rzut.</p>
         ${(o.ataki || []).map((a, i) => `<div class="atak"><input data-pole="${r}|${E(id)}|ataki.${i}.n" value="${E(a.n)}" placeholder="Atak" aria-label="Nazwa ataku"><input data-pole="${r}|${E(id)}|ataki.${i}.v" value="${E(a.v)}" placeholder="%" aria-label="Szansa" ${n}><input data-pole="${r}|${E(id)}|ataki.${i}.o" value="${E(a.o)}" placeholder="1K6+MO" aria-label="Obrażenia">${guzik('usunAtak', [r, id, i].join('|'), '✕', 'aria-label="Usuń atak"')}</div>`).join('')}
         ${guzik('nowyAtak', r + '|' + id, 'Dodaj atak')}${bronPoz().length ? `<div class="rzad" style="margin-top:8px">${wyborB('brk')}${guzik('bronKarty', r + '|' + id, 'Dodaj tę broń')}</div>` : ''}<div style="max-width:900px;margin-top:12px">${poleB(r, o, 'ileAtakow', 'Ataki na rundę', 'maxlength="60"')}</div></section>`;
-      return `${r === 'potwory' && wSesjiN() ? strachP([id], 'k') : ''}<section style="border:0"><div class="pola">${poleB(r, o, 'n', T.ph, 'maxlength="80"')}${T.opis.map(([f, t]) => poleB(r, o, f, t, 'maxlength="200"')).join('')}
+      return `${r === 'potwory' && wSesjiN() ? strachP([id], 'k') : ''}<section style="border:0"><div class="pola">${poleB(r, o, 'n', T.ph, 'maxlength="80"')}${T.opis.map(([f, t]) => poleB(r, o, f, t, 'maxlength="200"')).join('')}${baz ? poleB('npc', o, 'kat', 'Kategoria, na przykład Hobo z Nowego Jorku', 'maxlength="60" list="katn"') + `<datalist id="katn">${[...new Set(['Hobo z Nowego Jorku', ...osoby().map(q => (q.kat || '').trim())])].filter(Boolean).map(q => `<option value="${E(q)}">`).join('')}</datalist>` : ''}
         ${r === 'npc' ? `${baz && all('mapa').length ? `<label>Miejsce z bazy<select data-pole="npc|${E(id)}|msc"><option value="">Żadne</option>${miejsca().filter(q => q.k[0] === 'w').map(q => `<option value="${E(q.id)}" ${q.id === o.msc ? 'selected' : ''}>${E(q.n)}</option>`).join('')}</select></label>` : ''}<label>Stan<select data-pole="npc|${E(id)}|status">${STATUS.map(s => `<option ${s === (o.status || 'Żyje') ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${baz ? '' : str}` : ''}</div></section>
-${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []).includes(o.id)) : stat}
+${baz ? dlaGraczy(o) + poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []).includes(o.id)) : stat}
         <section><h2>${baz ? 'Notatki' : 'Opis'}</h2><div class="pola">${baz ? '' : tekstB(r, o, 'umiej', 'Umiejętności')}${T.teksty.map(([f, t]) => tekstB(r, o, f, t)).join('')}</div></section>
         ${baz ? `<section><h2>Do walki i testów</h2><p>${CECHY.some(c => num(o[c])) || num(o.pw) || o.ataki?.length ? opisP(o) : 'Bez statystyk. Możesz je dodać, jeśli kiedyś będą potrzebne'}${o.umiej ? '. ' + E(o.umiej) : ''}</p>${zwin('stat', 'Statystyki i ataki', `<div class="pola">${str}${tekstB(r, o, 'umiej', 'Umiejętności')}</div>${stat}`)}</section>` : ''}
         <section class="row" style="justify-content:flex-start">${o.przyg && r === 'npc' ? guzik('doBazy', id, 'Zapisz w bazie NPC', 'class="main"') : ''}${guzik('kopiaKarty', r + '|' + id, 'Zrób kopię')}<button class="link neg" id="usunKarte" data-a="usunKarte" data-v="${r}|${E(id)}">${o.przyg ? (walka(o.przyg)?.stan === 'plan' ? 'Usuń ze scenariusza' : 'Usuń z walki') : 'Usuń z bazy'}</button></section>`;
@@ -951,6 +960,8 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       odlozZ(v) { const [id, x] = roz(v), s = open(); if (!s) return; zapZ(id, s, { [x]: 'odl' }); poKroku(id); },
       fotoD(kl) { FOTO.wybierz().then(d => { if (d) { toast('Zapisuję zdjęcie…'); zapF(kl, d, 'Zdjęcie zapisane.'); } }, () => toast('Nie udało się odczytać tego pliku. Wybierz inne zdjęcie.')); },
       fotoU(kl) { const d = FOTO.dane(kl, WSPOLNA.foto(kl)); zapF(kl, null, 'Zdjęcie usunięte.', ...(d ? ['Cofnij', () => zapF(kl, d, 'Zdjęcie przywrócone.')] : [])); },
+      psN(id) { edit('npc', id, { ps: S.npc.get(id).n }); }, wygN(id) { edit('npc', id, { wygG: S.npc.get(id).wyglad }); toast('Skopiowane. Usuń to, czego gracze nie powinni wiedzieć.'); },
+      para(k) { const o = S.pary.get(k) || {}; save('pary', k, { ...o, nie: !o.nie }); },
       odrzuc(v) { const [id, x] = roz(v), g = zglX(id, x, true); if (!g) return; Object.keys(D).filter(k => k === 'g-' + id || x === 'r' && k.startsWith('r-' + id + '-')).forEach(k => delete D[k]); W.spr = ''; toast('Odrzucone. Gracz może wpisać to jeszcze raz.', 'Cofnij', () => { save('zgloszenia', id, g); draw(); }); },
       wrocZ(v) { const [id, x] = roz(v), s = open(); if (!s) return; zapZ(id, s, { [x]: '' }); W.zakO = id; },
       koniecS() {
@@ -970,11 +981,11 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       /* karty */
       usunKarte(v) { const [r, id] = roz(v), p = S[r].get(id)?.przyg; idz(p ? skad('w-' + p) : S[r].get(id)?.typ ? 'generator' : r); drop(r, id, p ? 'Usunięte.' : 'Karta usunięta z bazy.'); },
       imiona() { if (W.im) W.im = null; else losujIm(); }, imL() { losujIm(); }, imP(p) { W.imP = p; losujIm(); },
-      imZ(i) { const n = W.im[i], g = grajacy(), id = add('npc', { n, ...(wSesjiN() ? { zna: Object.fromEntries(g.map(b => [b.id, { d: dzisG(), t: '' }])) } : {}) }); W.im = W.im.filter((_, j) => j !== +i); toast(`${n}: zapisane w bazie NPC.`, 'Otwórz', () => idz('npc-' + id)); },
+      imZ(i) { const n = W.im[i], g = grajacy(), id = add('npc', { n, ...(wSesjiN() ? { zna: Object.fromEntries(g.map(b => [b.id, poznaje()])) } : {}) }); W.im = W.im.filter((_, j) => j !== +i); toast(`${n}: zapisane w bazie NPC.`, 'Otwórz', () => idz('npc-' + id)); },
       nowyZG(id) { if (!id) { W.prop = null; return; } if (id === '-') return idz('generator'); losujP(id); idz('npc'); },
       innyN() { D.pn0 = imie(W.prop?.t === '-o' ? 'Obie' : S.npc.get(W.prop?.t)?.plec); }, innyC() { if (W.prop?.t === '-o') { const { kim, wyglad } = opisana(); D.pk = kim; D.pw0 = wyglad; return; } const t = S.npc.get(W.prop?.t); if (t) W.prop.o = osoba(t); },
       nast(v) { const [id, b, d] = roz(v), z = structuredClone(S.npc.get(id).zna); z[b].r = Math.max(-2, Math.min(2, nastaw(z[b]) + +d)); edit('npc', id, { zna: z }); },
-      poznal(v) { const [id, b] = roz(v), z = structuredClone(S.npc.get(id)?.zna || {}), byl = structuredClone(z), im = S.badacze.get(b)?.name || ''; if (z[b]) delete z[b]; else z[b] = { d: dzisG(), t: '' }; edit('npc', id, { zna: z }); if (byl[b]?.t || byl[b]?.r) toast(`${im}: usunięte razem z nastawieniem i notatką.`, 'Cofnij', () => { edit('npc', id, { zna: byl }); draw(); }); },
+      poznal(v) { const [id, b] = roz(v), z = structuredClone(S.npc.get(id)?.zna || {}), byl = structuredClone(z), im = S.badacze.get(b)?.name || ''; if (z[b]) delete z[b]; else z[b] = poznaje(); edit('npc', id, { zna: z }); if (byl[b]?.t || byl[b]?.r) toast(`${im}: usunięte razem z nastawieniem i notatką.`, 'Cofnij', () => { edit('npc', id, { zna: byl }); draw(); }); },
       /* Osoba wylosowana do walki zostaje w bazie jako konkretny NPC. Karta z walki jest osobna i się nie zmienia. */
       doBazy(id) { const { przyg, wzor, wyd, rodz, id: _, at, ...o } = structuredClone(S.npc.get(id)), n = rodz && o.n.startsWith(rodz + ' ') ? o.n.slice(rodz.length + 1) : o.n; idz('npc-' + add('npc', { ...o, n, kim: o.kim || rodz || '' })); toast(`${n}: jest w bazie NPC.`); },
       kopiaKarty(v) { const [r, id] = roz(v), o = structuredClone(S[r].get(id)); idz(r + '-' + add(r, { ...o, n: (o.n || '') + ' (kopia)' })); toast('To jest kopia. Zmień nazwę i co trzeba.'); },
@@ -1121,7 +1132,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       usunC() { const o = cennik(); zapiszC(o.filter(p => p.id !== D.poz)); D.poz = ''; toast('Pozycja usunięta.', 'Cofnij', () => { zapiszC(o); draw(); }); },
     };
     const formularze = {
-      zapiszP() { const n = (D.pn0 || '').trim(); if (!W.prop) return; if (!n) return toast('Wpisz imię i nazwisko.'); const id = add('npc', { ...W.prop.o, ...(W.prop.t === '-o' ? { wyglad: (D.pw0 || '').trim() } : {}), n, kim: (D.pk || '').trim(), ...(S.mapa.has(W.prop.m) ? { msc: W.prop.m } : {}), ...(wSesjiN() && D.pzn ? { zna: Object.fromEntries(grajacy().map(b => [b.id, { d: dzisG(), t: '' }])) } : {}) }); W.prop = null; idz('npc-' + id); toast(`${n}: zapisane w bazie NPC.`); },
+      zapiszP() { const n = (D.pn0 || '').trim(); if (!W.prop) return; if (!n) return toast('Wpisz imię i nazwisko.'); const id = add('npc', { ...W.prop.o, ...(W.prop.t === '-o' ? { wyglad: (D.pw0 || '').trim() } : {}), n, kim: (D.pk || '').trim(), ...(S.mapa.has(W.prop.m) ? { msc: W.prop.m } : {}), ...(wSesjiN() && D.pzn ? { zna: Object.fromEntries(grajacy().map(b => [b.id, poznaje()])) } : {}) }); W.prop = null; idz('npc-' + id); toast(`${n}: zapisane w bazie NPC.`); },
       nowyTyp() { const n = (D.nt || '').trim(); if (!n) return toast('Wpisz nazwę typu.'); D.nt = ''; idz('npc-' + add('npc', { typ: true, n, plec: PLCI[0], strona: 'Przeciwnik', zak: Object.fromEntries(ZAK.map(c => [c, c === 'poc' ? { a: '', b: '' } : { a: '40', b: '60' }])), zum: [], ataki: [{ n: 'Pięści i kopniaki', v: '25', w: '35', o: '1K3+MO', um: PIESCI }] })); },
       /* Wylosowane osoby należą do tej walki (przyg = id walki), więc nie zaśmiecają bazy ani scenariusza. */
       osoby(e) {
@@ -1229,6 +1240,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       if (e.target.dataset.ks) { const [i, f] = roz(e.target.dataset.ks), l = kosz().map((x, j) => j === +i ? { ...x, [f]: e.target.value } : x); ustawK(klient(), l); const q = document.getElementById('sumak'); if (q) q.textContent = zl(sumaK(l)); pokazP(klient(), sumaK(l)); return; }
       const d = e.target.dataset, v = e.target.value;
       if ('szukaj' in d) return po();
+      if (d.wpis) { const [r, id, f] = roz(d.wpis); return save(r, id, { ...(S[r].get(id) || {}), [f]: v }, 1); }
       if (d.pole) {
         const [r, id, f] = roz(d.pole), o = S[r].get(id); if (!o) return; const s = f.split('.');
         if (s.length === 1) return edit(r, id, { [f]: v }, 1);
