@@ -123,20 +123,21 @@ window.MODULY = {
         <form class="pay" data-f="nowyTyp" style="grid-template-columns:1fr auto;margin-top:16px">${val('nt', 'Nowy typ, np. Listonosz', 'maxlength="60"')}<button>Dodaj typ</button></form>`;
     }
     /* Propozycja z generatora trafia do bazy dopiero po „Zapisz”. */
-    function losujP(id) { const t = S.npc.get(id); W.prop = t ? { t: id, o: osoba(t), n: imie(t.plec), k: t.n || '' } : null; D.pn0 = D.pk = undefined; }
+    const typS = () => (typy().find(o => o.id === W.ostT) || typy().find(o => /^hobo$/i.test(o.n)) || typy()[0])?.id || '-', wSesjiN = () => W.cz === 's' && !!open();
+    function losujP(id) { const t = S.npc.get(id), m = W.prop?.m; W.prop = t ? { t: id, o: osoba(t), n: imie(t.plec), k: t.n || '', m } : null; if (t) W.ostT = id; D.pn0 = D.pk = undefined; }
     function propozycja() {
       const l = typy(); if (!l.length) return '<p class="soft">Generator nie ma jeszcze żadnego typu. <a href="#generator" style="color:inherit">Otwórz generator</a></p>';
       if (!S.npc.get(W.prop.t)?.typ) losujP(l[0].id); const o = W.prop.o; D.pn0 ??= W.prop.n; D.pk ??= W.prop.k;
       return `<form class="ed" data-f="zapiszP" id="prop"><label>Kogo stworzyć<select id="ptyp">${l.map(t => `<option value="${E(t.id)}" ${t.id === W.prop.t ? 'selected' : ''}>${E(t.n)}</option>`).join('')}</select></label>
         ${pole('pn0', 'Imię i nazwisko', 'maxlength="80"')}${pole('pk', 'Kim jest', 'maxlength="200"')}
         <div class="blokp"><b>${CECHY.map(c => `${c} ${num(o[c])}`).join(', ')}</b><p>Wytrz. ${pwOf(o)}, Poczyt. ${num(o.poc)}, MO ${E(moOf(o))}, Ruch ${E(o.ruch)}, Unik ${E(o.unik)}</p>${o.umiej ? `<p>${E(o.umiej)}</p>` : ''}</div>
-        <div class="two">${guzik('innyN', '', 'Inne nazwisko', 'type="button"')}${guzik('innyC', '', 'Inne cechy', 'type="button"')}</div><button class="main">Zapisz w bazie NPC</button>${guzik('nowyZG', '', 'Anuluj', 'type="button" class="link"')}</form>`;
+        <div class="two">${guzik('innyN', '', 'Inne nazwisko', 'type="button"')}${guzik('innyC', '', 'Inne cechy', 'type="button"')}</div>${wSesjiN() ? `<label class="tick"><input type="checkbox" id="pzn" data-d ${(D.pzn ??= true) ? 'checked' : ''}>Poznali ją wszyscy przy stole</label>` : ''}${S.mapa.has(W.prop.m) ? `<p>Miejsce: <b>${E(S.mapa.get(W.prop.m).n)}</b></p>` : ''}<button class="main">Zapisz w bazie NPC</button>${guzik('nowyZG', '', 'Anuluj', 'type="button" class="link"')}</form>`;
     }
     const znajomi = id => { const l = osoby().filter(o => o.zna?.[id]); return l.length ? `<div class="blok"><h2>Zna te osoby</h2>${l.map(o => `<div class="wiersz"><div><a href="#npc-${E(o.id)}">${E(o.n)}</a><small>${E([o.kim, o.zna[id].t].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>` : ''; };
     const znajacy = o => badacze().filter(b => o.zna?.[b.id]);
     function listaNpc() {
       const l = osoby();
-      return `${W.prop ? propozycja() : `<div class="chipy">${guzik('nowyZG', typy()[0]?.id || '-', 'Stwórz z generatora', 'class="main" id="zgen"')}</div>${zwin('npc', 'Dodaj własną osobę', `<form class="pay" data-f="nowaKarta" data-r="npc" style="grid-template-columns:1fr auto">${val('nk', TYPY.npc.ph, 'maxlength="80"')}<button class="main">Dodaj NPC</button></form>`)}`}
+      return `${W.prop ? propozycja() : `<div class="chipy">${guzik('nowyZG', typS(), 'Stwórz z generatora', 'class="main" id="zgen"')}</div>${zwin('npc', 'Dodaj własną osobę', `<form class="pay" data-f="nowaKarta" data-r="npc" style="grid-template-columns:1fr auto">${val('nk', TYPY.npc.ph, 'maxlength="80"')}<button class="main">Dodaj NPC</button></form>`)}`}
         <div style="margin-top:18px">${l.length > 5 ? szukaj('Szukaj po nazwisku, miejscu albo bohaterze') : ''}</div>
         ${l.map(o => { const z = znajacy(o).map(b => b.name); return `<div class="wiersz" data-nz="${E([o.n, o.kim, o.gdzie, ...z].join(' '))}"><div><a href="#npc-${E(o.id)}">${E(o.n || 'Bez nazwy')}</a><small>${E([o.status && o.status !== 'Żyje' ? o.status : '', o.kim, o.gdzie].filter(Boolean).join(' · '))}</small>${z.length ? `<small>Poznali: ${E(z.join(', '))}</small>` : ''}</div></div>`; }).join('') || `<p class="soft">${TYPY.npc.pusto}</p>`}`;
     }
@@ -161,7 +162,7 @@ window.MODULY = {
         ${(o.ataki || []).map((a, i) => `<div class="atak"><input data-pole="${r}|${E(id)}|ataki.${i}.n" value="${E(a.n)}" placeholder="Atak" aria-label="Nazwa ataku"><input data-pole="${r}|${E(id)}|ataki.${i}.v" value="${E(a.v)}" placeholder="%" aria-label="Szansa" ${n}><input data-pole="${r}|${E(id)}|ataki.${i}.o" value="${E(a.o)}" placeholder="1K6+MO" aria-label="Obrażenia">${guzik('usunAtak', [r, id, i].join('|'), '✕', 'aria-label="Usuń atak"')}</div>`).join('')}
         ${guzik('nowyAtak', r + '|' + id, 'Dodaj atak')}${bronPoz().length ? `<div class="rzad" style="margin-top:8px">${wyborB('brk')}${guzik('bronKarty', r + '|' + id, 'Dodaj tę broń')}</div>` : ''}<div style="max-width:900px;margin-top:12px">${poleB(r, o, 'ileAtakow', 'Ataki na rundę', 'maxlength="60"')}</div></section>`;
       return `<section style="border:0"><div class="pola">${poleB(r, o, 'n', T.ph, 'maxlength="80"')}${T.opis.map(([f, t]) => poleB(r, o, f, t, 'maxlength="200"')).join('')}
-        ${r === 'npc' ? `<label>Stan<select data-pole="npc|${E(id)}|status">${STATUS.map(s => `<option ${s === (o.status || 'Żyje') ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${baz ? '' : str}` : ''}</div></section>
+        ${r === 'npc' ? `${baz && all('mapa').length ? `<label>Miejsce z bazy<select data-pole="npc|${E(id)}|msc"><option value="">Żadne</option>${miejsca().filter(q => q.k[0] === 'w').map(q => `<option value="${E(q.id)}" ${q.id === o.msc ? 'selected' : ''}>${E(q.n)}</option>`).join('')}</select></label>` : ''}<label>Stan<select data-pole="npc|${E(id)}|status">${STATUS.map(s => `<option ${s === (o.status || 'Żyje') ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${baz ? '' : str}` : ''}</div></section>
 ${baz ? poznali(o) : stat}
         <section><h2>${baz ? 'Notatki' : 'Opis'}</h2><div class="pola">${baz ? '' : tekstB(r, o, 'umiej', 'Umiejętności')}${T.teksty.map(([f, t]) => tekstB(r, o, f, t)).join('')}</div></section>
         ${baz ? `<section><h2>Do walki i testów</h2><p>${opisP(o)}${o.umiej ? '. ' + E(o.umiej) : ''}</p>${zwin('stat', 'Statystyki i ataki', `<div class="pola">${str}${tekstB(r, o, 'umiej', 'Umiejętności')}</div>${stat}`)}</section>` : ''}
@@ -628,20 +629,40 @@ ${baz ? poznali(o) : stat}
     /* Rysunek i punkty z 1921 roku są w mapa.js. Miejsca Pawła to wpisy {n, o, x, y} w zbiorze „mapa”, x i y to długość i szerokość geograficzna. */
     const M = { x: 500, y: 400, k: 0, wy: '', uk: [], tryb: '', gdzie: null, r: null };
     const miejsce = id => id[0] === 'w' ? S.mapa.get(id.slice(1)) : (p => p && { n: p[2], o: p[5], x: p[3], y: p[4], r: p[0] })(window.MAPA?.punkty[+id.slice(1)]);
+    /* Baza miejsc korzysta z tego samego zbioru co mapa. Wpis: {n, r rodzaj, adr, o opis, mozna, kto, notatki, x, y, p}; p to nazwa gotowego punktu z mapa.js, który ten wpis zastępuje. Klucz „w…” to wpis z bazy, „p…” gotowy punkt. */
+    const zajete = () => new Set(all('mapa').map(o => o.p).filter(Boolean)), RODZM = () => window.MAPA?.RODZ || [['w', 'Moje miejsca']];
+    const miejsca = () => { const z = zajete(); return [...all('mapa').map(o => ({ ...o, k: 'w' + o.id, r: o.r || 'w' })), ...(window.MAPA?.punkty || []).map((p, i) => ({ k: 'p' + i, r: p[0], n: p[2], o: p[5] })).filter(o => !z.has(o.n))].sort((a, z) => String(a.n || '').localeCompare(z.n || '', 'pl')); };
+    const tutaj = k => k[0] === 'w' ? osoby().filter(o => o.msc === k.slice(1)) : [];
+    const skrot = t => { t = String(t || ''); return t.length > 90 ? t.slice(0, 88).replace(/\s+\S*$/, '') + '…' : t; };
+    const wierszM = o => `<div class="wiersz" data-nz="${E([o.n, o.adr, o.o, o.mozna, o.kto].join(' '))}"><div><a href="#m-${E(o.k)}">${E(o.n || 'Bez nazwy')}</a><small>${E(skrot(o.o))}</small></div></div>`;
+    function listaM() {
+      const l = miejsca();
+      return `${szukaj('Szukaj miejsca, ulicy albo rzeczy')}${RODZM().map(([k, t]) => [k, t, l.filter(o => o.r === k)]).filter(x => x[2].length).sort((a, z) => (z[0] === 'w') - (a[0] === 'w')).map(([k, t, q]) => `<div data-gr="mm-${k}"><button class="dzial" data-a="dzial" data-v="mm-${k}">${t}<span class="soft">${q.length}</span></button><div data-tr hidden>${q.map(wierszM).join('')}</div></div>`).join('')}
+        ${zwin('noweM', 'Dodaj miejsce', `<form class="pay" data-f="noweM" style="grid-template-columns:1fr auto">${val('nm', 'Nazwa miejsca', 'maxlength="80"')}<button class="main">Dodaj</button></form>`)}<p style="margin-top:14px"><a href="#mapa" style="color:inherit">Otwórz mapę</a></p>`;
+    }
+    function kartaMsc(k) {
+      const o = miejsce(k), w = k[0] === 'w'; if (!o || (!w && zajete().has(o.n))) return '<p>Tego miejsca już nie ma. <a href="#miejsca" style="color:inherit">Wróć do listy</a></p>';
+      const x = { ...o, id: k.slice(1) }, l = tutaj(k), akap = (t, v) => v ? `${t ? `<h2>${t}</h2>` : ''}<p class="not">${E(v)}</p>` : '';
+      if (w && D.o_popr) return `<div class="pola" style="grid-template-columns:1fr">${poleB('mapa', x, 'n', 'Nazwa', 'maxlength="80"')}<label>Rodzaj<select data-pole="mapa|${E(x.id)}|r">${RODZM().map(([q, t]) => `<option value="${q}" ${q === (o.r || 'w') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${poleB('mapa', x, 'adr', 'Adres i godziny', 'maxlength="200"')}${[['o', 'Opis'], ['mozna', 'Co tu można'], ['kto', 'Kogo tu spotkać'], ['notatki', 'Moje notatki']].map(([f, t]) => tekstB('mapa', x, f, t)).join('')}</div>
+        <div class="chipy">${guzik('pokaz', 'popr', 'Gotowe', 'class="main"')}${guzik('naMapie', k, o.x == null ? 'Zaznacz na mapie' : 'Przesuń na mapie')}${guzik('usunMiejsce', x.id, o.p ? 'Przywróć krótki opis' : 'Usuń', 'class="link neg"')}</div>`;
+      return `<div class="msc">${o.adr ? `<p class="soft">${E(o.adr)}</p>` : ''}${akap('', o.o) || '<p class="soft">Bez opisu.</p>'}${akap('Co tu można', o.mozna)}${akap('Kogo tu spotkać', o.kto)}
+        ${l.length ? `<h2>Osoby z bazy NPC</h2>${l.map(q => `<div class="wiersz"><div><a href="#npc-${E(q.id)}">${E(q.n)}</a><small>${E(q.kim)}</small></div></div>`).join('')}` : ''}${akap('Moje notatki', o.notatki)}</div>
+        <div class="chipy">${guzik('osobaTu', k, 'Stwórz tu osobę')}${guzik('popraw', k, 'Popraw opis')}${o.x == null ? '' : guzik('pokazM', k, 'Pokaż na mapie')}</div>`;
+    }
     function kartaM() {
       if (M.tryb) return `<p><b>${M.tryb === 'nowe' ? 'Dotknij mapy w miejscu, które chcesz zaznaczyć.' : 'Dotknij nowego położenia.'}</b></p>${guzik('mapaTryb', '', 'Anuluj')}`;
       if (M.gdzie) return `<form class="new" data-f="miejsce">${val('mn', 'Nazwa miejsca', 'maxlength="80"')}<textarea id="mo" data-d aria-label="Opis" placeholder="Opis, może zostać pusty">${E(D.mo)}</textarea><button class="main">Zapisz miejsce</button>${guzik('mapaTryb', '', 'Anuluj', 'type="button"')}</form>`;
       const o = M.wy && miejsce(M.wy); if (!o) return '<p class="soft">Dotknij punktu, żeby zobaczyć opis. Po przybliżeniu pojawia się więcej punktów i nazw.</p>';
-      if (M.wy[0] === 'w') { const x = { ...o, id: M.wy.slice(1) }; return `${poleB('mapa', x, 'n', 'Moje miejsce', 'maxlength="80"')}<div style="height:10px"></div>${tekstB('mapa', x, 'o', 'Opis')}<div class="chipy">${guzik('mapaTryb', 'przenies', 'Przenieś')}${guzik('usunMiejsce', x.id, 'Usuń', 'class="link neg"')}</div>`; }
-      return `<h2 style="margin:0">${E(o.n)}</h2><p style="margin:6px 0 0">${E(o.o)}</p>`;
+      const w = M.wy[0] === 'w';
+      return `<h2 style="margin:0">${E(o.n)}</h2><p class="not" style="margin:6px 0 0">${E(w ? skrot(o.o) : o.o)}</p><div class="chipy"><a class="przyc" href="#m-${E(M.wy)}">Otwórz opis</a>${w ? guzik('mapaTryb', 'przenies', 'Przenieś') + guzik('usunMiejsce', M.wy.slice(1), o.p ? 'Przywróć krótki opis' : 'Usuń', 'class="link neg"') : ''}</div>`;
     }
     function mapa() {
       if (!window.MAPA) return '<p>Nie udało się wczytać mapy. Odśwież stronę.</p>';
-      const A = window.MAPA, znak = k => `<svg class="zn r-${k}" viewBox="-9 ${k === 'w' ? -21 : -9} 18 ${k === 'w' ? 22 : 18}" aria-hidden="true">${A.ZNAK[k]}</svg>`, wl = poNazwie('mapa');
+      const A = window.MAPA, znak = k => `<svg class="zn r-${k}" viewBox="-9 ${k === 'w' ? -21 : -9} 18 ${k === 'w' ? 22 : 18}" aria-hidden="true">${A.ZNAK[k]}</svg>`, wszM = miejsca().filter(o => o.k[0] === 'p' || o.x != null);
       return `<div class="mapa ${M.duza ? 'duza' : ''} ${M.tryb ? 'celuj' : ''}">${A.rys(E)}<div class="mzoom"><button data-zoom="1.8" aria-label="Przybliż">+</button><button data-zoom="0.55" aria-label="Oddal">−</button>${guzik('mapaDuza', '', M.duza ? '✕' : '⛶', `aria-label="${M.duza ? 'Zamknij pełny ekran' : 'Pełny ekran'}"`)}</div><div class="mopis" id="mopis">${kartaM()}</div></div>
         ${M.tryb || M.gdzie ? '' : `<div class="chipy">${guzik('mapaTryb', 'nowe', 'Dodaj moje miejsce', 'class="main" id="nowem"')}</div>`}
         <div class="chipy filtr" role="group" aria-label="Co pokazywać">${A.RODZ.map(([k, t]) => guzik('mapaUkryj', k, znak(k) + t, `aria-pressed="${!M.uk.includes(k)}"`)).join('')}</div>
-        ${szukaj('Szukaj miejsca')}${[...(wl.length ? [['w', 'Moje miejsca', wl.map(o => ['w' + o.id, o.n || 'Bez nazwy'])]] : []), ...A.RODZ.filter(q => q[0] !== 'w').map(([k, t]) => [k, t, A.punkty.map((p, i) => [p[0], 'p' + i, p[2]]).filter(p => p[0] === k).map(p => p.slice(1)).sort((a, z) => a[1].localeCompare(z[1], 'pl'))])].map(([k, t, l]) => `<div data-gr="mapa-${k}"><button class="dzial" data-a="dzial" data-v="mapa-${k}">${t}<span class="soft">${l.length}</span></button><div data-tr hidden>${l.map(([id, n]) => `<div class="wiersz" data-nz="${E(n)}"><button class="link" data-a="mapaPokaz" data-v="${E(id)}" style="text-align:left">${E(n)}</button></div>`).join('')}</div></div>`).join('')}
+        ${szukaj('Szukaj miejsca')}${A.RODZ.map(([k, t]) => [k, t, wszM.filter(o => o.r === k).map(o => [o.k, o.n || 'Bez nazwy'])]).filter(x => x[2].length).map(([k, t, l]) => `<div data-gr="mapa-${k}"><button class="dzial" data-a="dzial" data-v="mapa-${k}">${t}<span class="soft">${l.length}</span></button><div data-tr hidden>${l.map(([id, n]) => `<div class="wiersz" data-nz="${E(n)}"><button class="link" data-a="mapaPokaz" data-v="${E(id)}" style="text-align:left">${E(n)}</button></div>`).join('')}</div></div>`).join('')}
         <p class="soft" style="margin-top:16px">Mapa poglądowa, stan z 1921 roku. Brzegi są dzisiejsze i uproszczone, tory, ulice i punkty naniesione w przybliżeniu. Dane: NYC Department of City Planning, © autorzy OpenStreetMap.</p>`;
     }
     /* Opis pod mapą i podpisy zmieniają się bez rysowania całej strony. */
@@ -650,35 +671,36 @@ ${baz ? poznali(o) : stat}
       const svg = document.getElementById('mapa'); if (!svg) { M.duza = false; document.body.classList.remove('bezp'); return; } document.body.classList.toggle('bezp', !!M.duza); if (svg.dataset.ok) return; svg.dataset.ok = 1;
       const b = svg.getBoundingClientRect(); if (!M.k) { M.k = b.width > 700 ? 1.4 : 2.4; [M.x, M.y] = window.MAPA.xy(-73.985, 40.735); }
       document.querySelectorAll('[data-zoom]').forEach(g => { g.onclick = () => M.r.zoom(+g.dataset.zoom); });
-      M.r = window.MAPA.ruch(svg, M, { E, moje: () => all('mapa'), ukryte: () => M.uk, wybrane: () => M.wy, stuk(id, [x, y]) {
+      M.r = window.MAPA.ruch(svg, M, { E, moje: () => all('mapa').filter(o => o.x != null), ukryte: () => M.uk, wybrane: () => M.wy, stuk(id, [x, y]) {
         if (M.tryb === 'nowe') { M.tryb = ''; M.gdzie = [x, y]; return draw(); }
-        if (M.tryb === 'przenies') { edit('mapa', M.wy.slice(1), { x, y }); M.tryb = ''; toast('Miejsce przeniesione.'); return draw(); }
+        if (M.tryb === 'przenies') { edit('mapa', M.wy.slice(1), { x, y }); M.tryb = ''; toast('Miejsce zaznaczone na mapie.'); return draw(); }
         if (M.gdzie) return; M.wy = id; opisM(); } });
     }
 
     /* ---------- widoki ---------- */
-    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'konkretne osoby i kto je zna', osoby().length], ['generator', 'Generator ludzi', 'typy do walki i na nowych NPC', typy().length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'Twoje wpisy, święta i historia', wydarzenia().length], ['mapa', 'Mapa', 'Nowy Jork w 1921, Twoje miejsca', all('mapa').length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
+    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'konkretne osoby i kto je zna', osoby().length], ['generator', 'Generator ludzi', 'typy do walki i na nowych NPC', typy().length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'Twoje wpisy, święta i historia', wydarzenia().length], ['miejsca', 'Miejsca', 'opisy, adresy, co tu można', miejsca().length], ['mapa', 'Mapa', 'Nowy Jork w 1921, Twoje miejsca', all('mapa').length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
     /* Dwa widoki tych samych danych: poza sesją (bazy b, scenariusze c) i w sesji (s). Karta zostaje w tym widoku, z którego się ją otworzyło. */
-    const czescR = r => /^(sesj|rozlicz|nowa$|walk|sklep)/.test(r) ? 's' : r.startsWith('w-') ? (walka(r.slice(2))?.stan === 'plan' ? 'c' : 's') : r === 'scenariusze' ? 'c' : /^(baza|ceny|bronie|bohaterowie|npc|generator|potwory)$/.test(r) ? 'b' : W.cz || (open() ? 's' : 'b');
+    const czescR = r => /^(sesj|rozlicz|nowa$|walk|sklep)/.test(r) ? 's' : r.startsWith('w-') ? (walka(r.slice(2))?.stan === 'plan' ? 'c' : 's') : r === 'scenariusze' ? 'c' : /^(baza|ceny|bronie|bohaterowie|potwory)$/.test(r) ? 'b' : W.cz || (open() ? 's' : 'b');
     /* „Wróć” z karty prowadzi tam, skąd się ją otworzyło: do sesji, walki albo scenariusza. */
-    const skad = inaczej => /^(sesja|walka|w-.+)$/.test(W.pop || '') ? W.pop : inaczej;
+    const skad = inaczej => /^(sesja|walka|(w|m|npc)-.+)$/.test(W.pop || '') ? W.pop : inaczej;
     function widok(r) {
       if (r !== 'npc') W.prop = null;
       if (r === route()) { if (r !== W.tr) { W.pop = W.tr; W.tr = r; } W.cz = czescR(r); }
       if (r !== 'sklep') { W.poj = null; W.koniecK = false; }
-      const x = (t, h, hd = '') => ({ t, h, hd }), m = /^(npc|potwory|w)-(.+)$/.exec(r);
+      const x = (t, h, hd = '') => ({ t, h, hd }), m = /^(npc|potwory|w|m)-(.+)$/.exec(r);
+      if (m?.[1] === 'm') { if (W.popr === m[2] && r === route()) { W.popr = ''; D.o_popr = true; } return x(miejsce(m[2])?.n || 'Miejsce', kartaMsc(m[2]), wroc(skad('miejsca'))); }
       if (m?.[1] === 'w') { const w = walka(m[2]); if (!w) return x('Walka', '<p>Tej walki już nie ma. <a href="#walki" style="color:inherit">Wróć do listy</a></p>');
         if (w.stan === 'plan') return x('Scenariusz', scenariusz(w), wroc('scenariusze', 'Lista')); return x(w.n || 'Walka', w.stan === 'trwa' ? toczy(w) : w.stan === 'koniec' ? '<p>Ta walka się skończyła.</p>' : przygotuj(w), wroc('walki', 'Walki')); }
       if (m) return x(S[m[1]].get(m[2])?.n || TYPY[m[1]].jeden, karta(m[1], m[2]), wroc(skad(S.walki.has(S[m[1]].get(m[2])?.przyg) ? 'w-' + S[m[1]].get(m[2]).przyg : S[m[1]].get(m[2])?.typ ? 'generator' : m[1])));
       if (r === 'walka') { const w = trwajaca(); return w ? widok('w-' + w.id) : widok('walki'); }
-      return { baza: () => x('Bazy', baza()), sesja: () => x(open() ? 'Sesja ' + num(open().no) : 'Sesja', sesja()), scenariusze: () => x('Scenariusze', listaSc()), npc: () => x('NPC', listaNpc(), wroc('baza')), generator: () => x('Generator ludzi', generator(), wroc('baza')), potwory: () => x('Potwory', listaKart('potwory'), wroc('baza')), bohaterowie: () => x('Tajne o bohaterach', bohaterowie(), wroc('baza')), ceny: () => x('Przedmioty', ceny(), wroc('baza')), bronie: () => x('Broń', bronie(), wroc('baza')),
+      return { baza: () => x('Bazy', baza()), sesja: () => x(open() ? 'Sesja ' + num(open().no) : 'Sesja', sesja()), scenariusze: () => x('Scenariusze', listaSc()), miejsca: () => x('Miejsca', listaM(), wroc(wSesjiN() ? 'sesja' : 'baza')), npc: () => x('NPC', listaNpc(), wroc(wSesjiN() ? 'sesja' : 'baza')), generator: () => x('Generator ludzi', generator(), wroc(wSesjiN() ? 'npc' : 'baza')), potwory: () => x('Potwory', listaKart('potwory'), wroc('baza')), bohaterowie: () => x('Tajne o bohaterach', bohaterowie(), wroc('baza')), ceny: () => x('Przedmioty', ceny(), wroc('baza')), bronie: () => x('Broń', bronie(), wroc('baza')),
         kalendarz: () => x('Kalendarz', kalendarz(), W.cz === 's' && open() ? wroc('sesja') : ''), mapa: () => x('Nowy Jork, 1921', mapa(), wroc(W.cz === 's' && open() ? 'sesja' : 'baza')),
         nowa: () => open() ? x('Sesja trwa', '<p>Sesja już trwa. <a href="#sesja" style="color:inherit">Przejdź do sesji</a></p>') : x('Nowa sesja', nowaSesja(), wroc('sesja')), rozlicz: () => x('Koniec sesji', rozlicz(), wroc('sesja')), walki: () => x('Walka', listaWalk()), sklep: () => x('Sklep', sklep()) }[r]?.() || null;
     }
     /* Dolny pasek ma dwa zestawy: poza sesją bazy i przygotowania, w sesji tylko to, co potrzebne przy stole. */
     const PASEK = {
       poza: [['baza', 'Bazy', /./], ['scenariusze', 'Scenariusze', /^scenariusze$/], ['kalendarz', 'Kalendarz', /^kalendarz$/], ['sesja', 'Sesja', /^(sesj|nowa$|walk|w-)/]],
-      sesja: [['sesja', 'Scenariusz', /./], ['druzyna', 'Karty', /^(druzyna|b-)/], ['walka', 'Walka', /^(walk|w-)/], ['sklep', 'Sklep', /^sklep/]],
+      sesja: [['sesja', 'Scenariusz', /./], ['druzyna', 'Karty', /^(druzyna|b-)/], ['walka', 'Walka', /^(walk|w-)/], ['sklep', 'Sklep', /^sklep/], ['npc', 'NPC', /^(npc|generator)/], ['miejsca', 'Miejsca', /^(miejsca|mapa|m-)/]],
     };
     const wGrze = r => czescR(r) === 's' && !!open();
     function pasek(r) {
@@ -827,7 +849,10 @@ ${baz ? poznali(o) : stat}
       mapaUkryj(v) { M.uk = M.uk.includes(v) ? M.uk.filter(x => x !== v) : [...M.uk, v]; },
       mapaTryb(v) { M.tryb = v; M.gdzie = null; if (v === 'nowe') M.wy = ''; if (v) setTimeout(() => document.querySelector('.mapa')?.scrollIntoView({ block: 'nearest' }), 0); },
       mapaPokaz(id) { const o = miejsce(id); if (!o) return; M.wy = id; M.tryb = ''; M.gdzie = null; [M.x, M.y] = window.MAPA.xy(o.x, o.y); M.k = Math.max(M.k, 7); setTimeout(() => document.querySelector('.mapa')?.scrollIntoView({ block: 'start' }), 0); },
-      usunMiejsce(id) { M.wy = ''; drop('mapa', id, 'Miejsce usunięte.'); },
+      usunMiejsce(id) { M.wy = ''; const p = S.mapa.get(id)?.p; if (route() !== 'mapa') idz('miejsca'); drop('mapa', id, p ? 'Przywrócony krótki opis.' : 'Miejsce usunięte.'); },
+      popraw(k) { if (k[0] === 'p') { const o = miejsce(k); k = 'w' + add('mapa', { ...o, p: o.n }); idz('m-' + k); W.popr = k; } else D.o_popr = true; },
+      pokazM(k) { idz('mapa'); akcje.mapaPokaz(k); }, naMapie(k) { M.wy = k; M.gdzie = null; idz('mapa'); akcje.mapaTryb('przenies'); },
+      osobaTu(k) { let id = k.slice(1); const o = miejsce(k); if (k[0] === 'p') id = add('mapa', { ...o, p: o.n }); akcje.nowyZG(typS()); if (W.prop) W.prop.m = id; },
       /* kalendarz */
       dzien(v) { if (W.mies !== v.slice(0, 7)) W.ileM = 1; W.dzien = v; W.mies = v.slice(0, 7); }, dzienL(v) { akcje.dzien(v); setTimeout(() => document.querySelector('.kal')?.scrollIntoView({ block: 'start' }), 0); }, dalejK() { W.ileM = (num(W.ileM) || 1) + 1; },
       kalUkryj(v) { const u = ukryte(); localStorage['kal-ukryte'] = JSON.stringify(u.includes(v) ? u.filter(x => x !== v) : [...u, v]); },
@@ -848,7 +873,7 @@ ${baz ? poznali(o) : stat}
       usunC() { const o = cennik(); zapiszC(o.filter(p => p.id !== D.poz)); D.poz = ''; toast('Pozycja usunięta.', 'Cofnij', () => { zapiszC(o); draw(); }); },
     };
     const formularze = {
-      zapiszP() { const n = (D.pn0 || '').trim(); if (!W.prop) return; if (!n) return toast('Wpisz imię i nazwisko.'); const id = add('npc', { ...W.prop.o, n, kim: (D.pk || '').trim() }); W.prop = null; idz('npc-' + id); toast(`${n}: zapisane w bazie NPC.`); },
+      zapiszP() { const n = (D.pn0 || '').trim(); if (!W.prop) return; if (!n) return toast('Wpisz imię i nazwisko.'); const id = add('npc', { ...W.prop.o, n, kim: (D.pk || '').trim(), ...(S.mapa.has(W.prop.m) ? { msc: W.prop.m } : {}), ...(wSesjiN() && D.pzn ? { zna: Object.fromEntries(grajacy().map(b => [b.id, { d: dzisG(), t: '' }])) } : {}) }); W.prop = null; idz('npc-' + id); toast(`${n}: zapisane w bazie NPC.`); },
       nowyTyp() { const n = (D.nt || '').trim(); if (!n) return toast('Wpisz nazwę typu.'); D.nt = ''; idz('npc-' + add('npc', { typ: true, n, plec: PLCI[0], strona: 'Przeciwnik', zak: Object.fromEntries(ZAK.map(c => [c, c === 'poc' ? { a: '', b: '' } : { a: '40', b: '60' }])), zum: [], ataki: [{ n: 'Pięści i kopniaki', v: '25', w: '35', o: '1K3+MO', um: PIESCI }] })); },
       /* Wylosowane osoby należą do tej walki (przyg = id walki), więc nie zaśmiecają bazy ani scenariusza. */
       osoby(e) {
@@ -870,7 +895,8 @@ ${baz ? poznali(o) : stat}
         toast('Sesja zakończona' + (w.length ? `, zmienione kwoty: ${w.length}.` : '.'), 'Cofnij', () => { w.forEach(i => save('kasa', i, null)); if (!open()) edit('sesje', s.id, { open: true }); draw(); });
       },
       wydarzenie() { const t = (D.kt || '').trim(); if (!t) return toast('Wpisz, co się wydarzyło.'); add('kalendarz', { d: W.dzien, t, o: '', s: open()?.id || '' }); D.kt = ''; },
-      miejsce() { const n = (D.mn || '').trim(); if (!n) return toast('Wpisz nazwę miejsca.'); const [x, y] = M.gdzie; M.wy = 'w' + add('mapa', { n, o: (D.mo || '').trim(), x, y }); M.gdzie = null; D.mn = D.mo = ''; toast('Miejsce zapisane.'); },
+      noweM() { const n = (D.nm || '').trim(); if (!n) return toast('Wpisz nazwę miejsca.'); const k = 'w' + add('mapa', { n, o: '', r: 'w' }); W.popr = k; idz('m-' + k); },
+      miejsce() { const n = (D.mn || '').trim(); if (!n) return toast('Wpisz nazwę miejsca.'); const [x, y] = M.gdzie; M.wy = 'w' + add('mapa', { n, o: (D.mo || '').trim(), r: 'w', x, y }); M.gdzie = null; D.mn = D.mo = ''; toast('Miejsce zapisane.'); },
       scenariusz() { const n = (D.scn || '').trim(); if (!n) return toast('Wpisz nazwę.'); D.scn = ''; idz('w-' + add('walki', { stan: 'plan', n, gra: !grana(), sklad: [], notatki: '', akty: [{ id: uid(), n: '', o: '', wyd: [] }] })); },
       kopie(e) { const [id, r, p, wyd] = roz(e.target.dataset.v), n = num(D.ilk); if (!(n >= 1 && n <= 30)) return toast('Wpisz liczbę od 1 do 30.'); const o = S[r].get(p), moc = r === 'potwory' && cechaI(o) === 'MOC' ? num(D.mck) : 0; if (cechaI(o) === 'MOC' && !(moc > 0)) return toast('Wpisz MOC.'); W.dod = ''; zrobKopie(id, r, p, n, wyd, (D.nzk || '').trim(), moc); },
       noweWyd(e) { const [id, i] = roz(e.target.dataset.v), n = (D['nw' + i] || '').trim(), l = structuredClone(walka(id).akty), x = { id: uid(), n, o: '' }; if (!n) return toast('Wpisz, co się wydarzy.'); l[i].wyd = [...(l[i].wyd || []), x]; D['nw' + i] = ''; W.wyd = x.id; W.baz = ''; edit('walki', id, { akty: l }); },

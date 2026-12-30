@@ -128,9 +128,9 @@ window.MAPA = (() => {
   /* Geografia na jednostki rysunku: szerokość 1000, wysokość 968. */
   const KX = 1000 / .6, KY = KX / .758, W = 1000, H = 968, xy = (l, s) => [(l + 74.30) * KX, (40.93 - s) * KY], geo = (x, y) => [x / KX - 74.30, 40.93 - y / KY];
   const lin = (p, z = '') => 'M' + p.map(q => xy(...q).map(v => v.toFixed(1)).join(' ')).join('L') + z;
-  const RODZ = [['k', 'Kolej'], ['p', 'Promy i mosty'], ['h', 'Dla hobo'], ['u', 'Urzędy i szpitale'], ['m', 'Miasto'], ['w', 'Moje miejsca']];
+  const RODZ = [['k', 'Kolej'], ['p', 'Promy i mosty'], ['h', 'Dla hobo'], ['u', 'Urzędy i szpitale'], ['s', 'Sklepy i jedzenie'], ['m', 'Miasto'], ['w', 'Moje miejsca']];
   /* znak zależy od rodzaju także kształtem, nie tylko kolorem */
-  const ZNAK = { k: '<rect x="-6" y="-6" width="12" height="12"/>', p: '<path d="M0-8 8 0 0 8-8 0z"/>', h: '<path d="M0-8 8 6H-8z"/>', u: '<path d="M-2.6-8h5.2v5.4H8v5.2H2.6V8h-5.2V2.6H-8v-5.2h5.4z"/>', m: '<circle r="6"/>', w: '<path d="M0 0C-9-11-8-20 0-20S9-11 0 0z"/>' };
+  const ZNAK = { k: '<rect x="-6" y="-6" width="12" height="12"/>', p: '<path d="M0-8 8 0 0 8-8 0z"/>', h: '<path d="M0-8 8 6H-8z"/>', u: '<path d="M-2.6-8h5.2v5.4H8v5.2H2.6V8h-5.2V2.6H-8v-5.2h5.4z"/>', m: '<circle r="6"/>', s: '<path d="M-7-3H7L5 7H-5z"/><path d="M-3-3Q0-11 3-3" fill="none" style="fill:none;stroke:var(--zn);stroke-width:2px"/>', w: '<path d="M0 0C-9-11-8-20 0-20S9-11 0 0z"/>' };
   const rys = E => `<svg id="mapa" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="application" aria-label="Mapa Nowego Jorku. Przesuwaj palcem, przybliżaj dwoma palcami albo przyciskami."><rect x="-3000" y="-3000" width="7000" height="7000" class="woda"/>
     <g transform="scale(.1)"><path class="okol" d="${LAD.okolica}"/>${Object.keys(LAD).filter(k => k !== 'okolica').map(k => `<path class="miasto" d="${LAD[k]}"/>`).join('')}</g>
     ${rzeki.map(p => `<path class="rzeka" d="${lin(p)}"/>`).join('')}${parki.map(p => `<path class="park" d="${lin(p, 'z')}"/>`).join('')}${ulice.map(([, p]) => `<path class="ul" d="${lin(p)}"/>`).join('')}
@@ -153,7 +153,7 @@ window.MAPA = (() => {
       if (!svg.isConnected) return;
       const [w, h] = wym(), u = jedn(), zaj = [[w - 60, 0, w, 176]], uk = ukryte(), wy = wybrane(), out = [], ek = (x, y) => [(x - st.x) / u + w / 2, (y - st.y) / u + h / 2];
       const wolne = b => b[2] > 2 && b[0] < w - 2 && b[3] > 0 && b[1] < h && !zaj.some(z => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]);
-      const P = [...moje().map(o => ({ id: 'w' + o.id, r: 'w', w: 0, n: o.n || 'Bez nazwy', x: o.x, y: o.y })), ...punkty.map(([r, wa, n, x, y], i) => ({ id: 'p' + i, r, w: wa, n, x, y }))].filter(p => p.id === wy || !uk.includes(p.r)).map(p => { const [x, y] = xy(p.x, p.y); return { ...p, X: x, Y: y, e: ek(x, y) }; }).filter(p => p.e[0] > -20 && p.e[0] < w + 20 && p.e[1] > -20 && p.e[1] < h + 40).sort((a, z) => (z.id === wy) - (a.id === wy) || a.w - z.w);
+      const MO = moje(), zas = new Set(MO.map(o => o.p).filter(Boolean)), P = [...MO.map(o => ({ id: 'w' + o.id, r: o.r || 'w', w: o.r && o.r !== 'w' ? (punkty.find(q => q[2] === o.p)?.[1] || 2) : 0, n: o.n || 'Bez nazwy', x: o.x, y: o.y })), ...punkty.map(([r, wa, n, x, y], i) => ({ id: 'p' + i, r, w: wa, n, x, y })).filter(p => !zas.has(p.n))].filter(p => p.id === wy || !uk.includes(p.r)).map(p => { const [x, y] = xy(p.x, p.y); return { ...p, X: x, Y: y, e: ek(x, y) }; }).filter(p => p.e[0] > -20 && p.e[0] < w + 20 && p.e[1] > -20 && p.e[1] < h + 40).sort((a, z) => (z.id === wy) - (a.id === wy) || a.w - z.w);
       /* Drugorzędne punkty dopiero po przybliżeniu, żeby na początku było czytelnie. */
       const wid = P.filter(p => p.id === wy || p.w <= (st.k < 3 ? 1 : st.k < 5.5 ? 2 : 3));
       wid.forEach(p => zaj.push(p.r === 'w' ? [p.e[0] - 9, p.e[1] - 20, p.e[0] + 9, p.e[1]] : [p.e[0] - 7, p.e[1] - 7, p.e[0] + 7, p.e[1] + 7]));
@@ -177,7 +177,7 @@ window.MAPA = (() => {
     const pusc = e => { if (!pal.delete(e.pointerId) || e.type !== 'pointerup' || przes > 6 || pal.size) return;
       const [x, y] = naMapie(e.clientX, e.clientY), u = jedn();
       /* palec nie trafia w punkt co do piksela, więc liczy się najbliższy w promieniu 24 px albo stuknięty podpis */
-      const pod = document.elementsFromPoint(e.clientX, e.clientY).map(q => q.closest?.('.pkt')).find(Boolean), bl = [...naz.querySelectorAll('.pkt')].map(g => [Math.hypot(g.dataset.x - x, g.dataset.y - y - (g.dataset.id[0] === 'w' ? 10 * u : 0)) / u, g]).sort((a, z) => a[0] - z[0])[0];
+      const pod = document.elementsFromPoint(e.clientX, e.clientY).map(q => q.closest?.('.pkt')).find(Boolean), bl = [...naz.querySelectorAll('.pkt')].map(g => [Math.hypot(g.dataset.x - x, g.dataset.y - y - (g.classList.contains('r-w') ? 10 * u : 0)) / u, g]).sort((a, z) => a[0] - z[0])[0];
       stuk(pod?.dataset.id || (bl && bl[0] < 24 ? bl[1].dataset.id : ''), geo(x, y)); };
     svg.addEventListener('pointerup', pusc); svg.addEventListener('pointercancel', pusc);
     svg.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY / 400), e.clientX, e.clientY); }, { passive: false });
