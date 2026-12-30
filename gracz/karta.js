@@ -3,7 +3,7 @@
 window.KARTA=({$,E,zl,num,rnd,rzut,toast,CH,PODST,rysujWszystko,poWejsciu})=>{
 const KEY='karta-v1',W=window.WSPOLNA,CK=Object.keys(CH),ZAK=[['karta','Karta'],['karta-um','Umiejętności'],['karta-wa','Walka'],['karta-rz','Ekwipunek'],['karta-no','Notatki']];
 const HI=[['wyglad','Wygląd'],['ulica','Początek życia w drodze'],['wiara','Ideologia'],['ktos','Ważna osoba'],['miejsce','Ważne miejsce'],['rzecz','Przedmiot osobisty'],['fobia','Fobia'],['mania','Mania']],ST=[['hp','Wytrzymałość'],['san','Poczytalność'],['luck','Szczęście']];
-let K={akt:'',karty:{}},premia=0,szuk='',wszystkie=false,popr=false,pewne='',wiecej=false,czeka=false,F={},stanBazy='',ost=null,trwa=false,znow=false,schN='',nowyS=false,tz;
+let K={akt:'',karty:{}},premia=0,szuk='',wszystkie=false,popr=false,pewne='',wiecej=false,czeka=false,F={},stanBazy='',ost=null,trwa=false,znow=false,schN='',nowyS=false,stO='',tz;
 /* imię z ulicznym przydomkiem; przydomek leży w historii postaci, więc baza nie potrzebuje nowego pola */
 const pelne=k=>{const p=(k.story?.przydomek||'').trim();return (k.name||'')+(p?` „${p}”`:'')};
 const c=()=>K.karty[K.akt],uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -84,7 +84,7 @@ const pole=(k,t,v,x='')=>`<label>${t}<input data-ki="${k}" value="${E(v)}" ${x} 
 /* rany zaznacza Strażnik, gracz je tylko widzi */
 const rany=k=>{const r=k.rany||{},l=[r.c&&'Ciężka rana',r.u?'Umierający':(r.n||num(k.hp)<=0)&&'Nieprzytomny'].filter(Boolean);return l.length?`<p class="neg rany"><b>${l.join(', ')}</b></p>`:''};
 const V={
-karta(x){const k=x.k,ch=k.ch||{};return `${ST.map(([f,t])=>`<div class="tr"><div class="row"><label for="k-${f}">${t}${f=='hp'?` <span class="soft">z ${num(k.hpM)}</span>`:''}</label>${f=='hp'?'':`<button class="link" data-kk="stat" data-k2="${f}">Rzuć</button>`}</div><div class="tr3"><button data-kk="pm" data-k2="${f},-1" aria-label="${t}, minus 1">−</button><input id="k-${f}" data-ki="${f}" ${li} value="${num(k[f])}"><button data-kk="pm" data-k2="${f},1" aria-label="${t}, plus 1">+</button></div>${f=='hp'?rany(k):''}</div>`).join('')}
+karta(x){const k=x.k,ch=k.ch||{};return `<div class="sta">${ST.map(([f,t])=>`<button data-kk="otwS" data-k2="${f}" aria-expanded="${stO==f}"><small>${t}</small><span><b id="k-${f}">${num(k[f])}</b>${f=='hp'?'/'+num(k.hpM):''}</span></button>`).join('')}</div>${rany(k)}${ST.filter(([f])=>f==stO).map(([f,t])=>`<div class="tr"><div class="row"><label for="k-w">${t}</label>${f=='hp'?'':`<button class="link" data-kk="stat" data-k2="${f}">Rzuć</button>`}</div><div class="tr3"><button data-kk="pm" data-k2="${f},-1" aria-label="${t}, minus 1">−</button><input id="k-w" data-ki="${f}" ${li} value="${num(k[f])}"><button data-kk="pm" data-k2="${f},1" aria-label="${t}, plus 1">+</button></div></div>`).join('')}
  <section><h2>Cechy</h2>${popr?`<div class="chs">${CK.map(z=>pole('ch.'+z,z,num(ch[z]),li)).join('')}</div><div class="chs">${pole('hpM','Maks. Wytrz.',num(k.hpM),li)}${pole('mov','Ruch',num(k.mov),li)}${pole('db','Mod. obr.',k.db)}${pole('bld','Krzepa',num(k.bld),li)}</div>`
  :`${wybPr()}<div class="ce2">${CK.map(z=>`<button data-kk="cecha" data-k2="${z}"><span>${CH[z]}</span><b>${num(ch[z])}</b><small>${Math.floor(num(ch[z])/2)} / ${Math.floor(num(ch[z])/5)}</small></button>`).join('')}</div><p>Ruch <b>${num(k.mov)}</b>, modyfikator obrażeń <b>${E(k.db||'0')}</b>, Krzepa <b>${num(k.bld)}</b></p>`}</section>
  <section><h2>Inne kości</h2><div class="kosci">${[3,4,6,8,10,20].map(n=>`<button data-kk="kosc" data-k2="${n}">1K${n}</button>`).join('')}</div></section>
@@ -152,6 +152,8 @@ function rysuj(r){czeka=false;if(!V[r])r='karta';if(r=='karta-sch'&&otwarty(miej
 const kopiuj=(t,ok,pole)=>{const bad=()=>{if(pole){pole.hidden=false;pole.value=t;pole.focus();pole.select();toast('Zaznaczyłem tekst. Skopiuj go z menu telefonu.')}else toast(t)};try{navigator.clipboard.writeText(t).then(()=>toast(ok),bad)}catch(e){bad()}};
 const gr=(f,v)=>Math.max(0,Math.min(f=='hp'?num(c().k.hpM)||99:99,v));
 const A={
+ /* stan: dotknięcie wartości otwiera pod nią zmianę i rzut */
+ otwS(f){stO=stO==f?'':f},
  pm(v){const [f,n]=v.split(',');zmien({[f]:gr(f,num(c().k[f])+ +n)})},
  stat:f=>rzuc(ST.find(s=>s[0]==f)[1],num(c().k[f])),cecha:z=>rzuc(CH[z],num(c().k.ch?.[z])),um(i){const s=umj(c().k)[i];rzuc(s.n,num(s.v),s.n)},kosc:n=>kosc(+n),
  atak(i){const b=uz(c()).pod[i];if(b)rzuc(b.n+', atak',b.v,b.u)},unik(){rzuc('Unik',umie(c().k,'Unik'),'Unik')},
@@ -179,7 +181,7 @@ document.addEventListener('input',e=>{const t=e.target,s=t.dataset;if(t.id=='k-s
  const [p,q]=s.ki.split('.'),k=c().k,n=parseInt(t.value),l=n>=0&&n<=99;
  if(p=='story'){zmien({story:{...k.story,[q]:t.value}});$('ttl').textContent=pelne(c().k)||'Badacz'}else if(p=='ch')l&&zmien({ch:{...k.ch,[q]:n}});else if(p=='um')l&&zmien({skills:umj(k).map((x,i)=>i==q?{...x,v:n}:x)});
  else if(/^(zapiski|name|player)$/.test(p))zmien({[p]:t.value});else if(p=='db')zmien({db:t.value.trim().slice(0,8)});else if(p=='bld'){const b=parseInt(t.value.replace('−','-'));if(b>=-9&&b<=9)zmien({bld:b})}
- else if(l){const v=ST.some(x=>x[0]==p)?gr(p,n):n;if(v!=n)t.value=v;zmien({[p]:v})}});
+ else if(l){const v=ST.some(x=>x[0]==p)?gr(p,n):n;if(v!=n)t.value=v;zmien({[p]:v});if($('k-'+p))$('k-'+p).textContent=v}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='k-pr')premia=+t.value;else if(t.dataset.kt)zmien({skills:umj(c().k).map((x,i)=>i==t.dataset.kt?{...x,t:t.checked}:x)})});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(czeka&&!typing()&&naKarcie())rysujWszystko()},250));
 addEventListener('storage',e=>{if(e.key==KEY){wczytaj();if(!c())location.hash='plec';odswiez()}});
