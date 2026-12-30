@@ -136,7 +136,7 @@ function dajR(d,t,ile){const id=me(),z=d?D.wy:id,na=d?id:D.wy,a=S.badacze.get(z)
  const [n,x]=szt(t);if(ile>=n)w[0].l.splice(i,1);else w[0].l[i]=ileT(n-ile,x);doloz(q[0].l,ile,x);D.wi=null;D.wil='';const pa=a.items||'',pb=b.items||'',na1=zloz(w),nb1=zloz(q);edit('badacze',z,{items:na1});edit('badacze',na,{items:nb1});
  toast(`${zwany(b)} dostaje: ${ileT(ile,duza(naz(x)))}`,'Cofnij',()=>{if(S.badacze.get(z)?.items!=na1||S.badacze.get(na)?.items!=nb1)return toast('Ekwipunek zdążył się zmienić, nie cofam.');edit('badacze',z,{items:pa});edit('badacze',na,{items:pb});draw()})}
 function sheet(id){const b=S.badacze.get(id);if(!b)return '<p>Nie ma takiego badacza. <a href="#druzyna">Wróć do bohaterów</a></p>';
- const p=of('postepy',id),sk=skills(b),n=sk.filter(x=>x.t).length,c=reka(id),zk=D.zk||'teraz',dz=MOD.doba(id),ce=!!D.o_cechy,us=!!D.o_um,gra=MOD.wGrze(route());
+ const p=of('postepy',id),sk=skills(b),c=reka(id),zk=D.zk||'teraz',dz=MOD.doba(id),ce=!!D.o_cechy,us=!!D.o_um,gra=MOD.wGrze(route());
  const ses=x=>{const s=S.sesje.get(x.s);return s?'sesja '+num(s.no):'poza sesją'};
  const kto=`${b.occ?`${E([b.sex,b.occ].filter(Boolean).join(', '))}, ${num(b.age)} lat${b.born||b.bplace?` (ur. ${E([b.born,b.bplace].filter(Boolean).join(', '))})`:''}. Gra: `:''}${E(b.player||'Bez gracza')}${b.sample?' (przykład)':''}`;
  const lp=sk.map((x,i)=>({x,i})),po=(a,z)=>num(z.x.v)-num(a.x.v)||String(a.x.n).localeCompare(z.x.n,'pl'),bezMC=o=>!/^(Majętność|Mity Cthulhu)$/.test(o.x.n);
@@ -154,7 +154,7 @@ function sheet(id){const b=S.badacze.get(id);if(!b)return '<p>Nie ma takiego bad
  um:`${b.ch?`<div class="blok ${ce?'':'plaskie'}"><div class="chs">${CH.map(k=>`<label>${k}<input id="c-${k}" data-c="${k}" inputmode="numeric" value="${num(b.ch[k])}" ${ce?'':'readonly tabindex="-1"'}><small>${Math.floor(num(b.ch[k])/2)}/${Math.floor(num(b.ch[k])/5)}</small></label>`).join('')}</div><p>Ruch <b>${num(b.mov)}</b>, modyfikator obrażeń <b>${E(b.db)}</b>, Krzepa <b>${num(b.bld)}</b></p>${ce?korekta(b)+(b.how?`<p class="soft" style="margin-top:6px">${E(b.how)}</p>`:''):''}${zm}</div>`:''}
  <div class="row umg"><h2>Umiejętności</h2><button id="o-um" data-a="pokaz" data-v="um" class="${us?'main':''}" aria-pressed="${us}">${us?'Gotowe':'Edytuj'}</button></div>${us?dodU:''}
  <div class="dwa umki">${listaU(wid.slice(0,pol))}${listaU(wid.slice(pol))}</div>
- ${n&&!gra?`<button class="main" id="dev" data-a="dev" style="width:100%;margin-top:12px">Rzuć na rozwój (${n})</button>`:''}
+ 
  ${!us&&sk.some(x=>x.z===false)?`<button class="link" id="allsk" data-a="allsk">${D.sk?'Pokaż tylko rozwinięte':'Pokaż wszystkie umiejętności'}</button>`:''}`,
  rz:`${D.wy!=null?wymiana({...b,id}):''}<div ${D.wy!=null?'hidden':''}>${czekaP(b)?`<div class="blok" id="niesp"><h2>Czeka na przedmiot osobisty</h2><p>Gracz prosi o niespodziankę. Wpisany przedmiot trafi na kartę do ekwipunku i historii.</p><form class="new" data-f="przedmiot">${val('op','Przedmiot','maxlength="200"')}<textarea id="oo" data-d maxlength="800" placeholder="Opis dla gracza, jeśli chcesz" aria-label="Opis dla gracza">${E(D.oo)}</textarea><button class="main">Daj przedmiot</button></form></div>`:''}
  <div class="blok gora"><button class="cash big kwota ${c<0?'neg':''}" id="o-kasa" data-a="kwota" aria-expanded="${!!D.o_kasa}" aria-label="Pieniądze ${zl(c)}, zmień">${zl(c)}</button>${wSch(id)?`<p class="soft">Tyle ma przy sobie. W schowkach: ${zl(wSch(id))}.</p>`:''}
@@ -213,8 +213,6 @@ const A={
  pay(v){const c=parse(D.pc);if(!c)return toast('Wpisz kwotę, np. 1,50.');add('kasa',{b:me(),s:sid(),c:c*v,w:(D.pw||'').trim()});D.pc=D.pw=''},
  dp:v=>drop('postepy',v,'Postęp usunięty.'),dses:v=>drop('sesje',v,'Sesja usunięta.'),
  ds(v){const id=me(),o=skills(S.badacze.get(id));edit('badacze',id,{skills:o.filter((_,i)=>i!=v)});toast('Umiejętność usunięta.','Cofnij',()=>{edit('badacze',id,{skills:o});draw()})},
- dev(){const id=me(),out=[],o=structuredClone(skills(S.badacze.get(id)));for(const x of o)if(x.t){x.t=false;const r=1+Math.floor(Math.random()*100),v=num(x.v);if(r>v||r>95){const g=1+Math.floor(Math.random()*10);x.v=v+g;out.push(`${x.n}: ${v} → ${v+g} (rzut ${r})`)}else out.push(`${x.n}: bez zmian (rzut ${r})`)}
-  edit('badacze',id,{skills:o});add('postepy',{b:id,s:sid(),t:out.join(', ')});toast(out.join(', '))},
  del(){if(arm!='del'){arm='del';return}arm='';wipe([me()]);location.hash='druzyna'},
  clear(){if(arm!='clear'){arm='clear';return}arm='';wipe(all('badacze').filter(b=>b.sample).map(b=>b.id));all('sesje').filter(s=>s.sample).forEach(s=>save('sesje',s.id,null))}};
 function wipe(ids){for(const k of ['kasa','postepy'])all(k).filter(x=>ids.includes(x.b)).forEach(x=>save(k,x.id,null));ids.forEach(i=>save('badacze',i,null));MOD.usunieto(ids)}
