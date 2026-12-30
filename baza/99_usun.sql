@@ -3,5 +3,6 @@ begin;
 drop function public.kampania_zaloz(text, text, text, text), public.kampania_wejdz(text, text, text, text), public.kampania_wyjdz(text), public.kampania_dodaj(text, text, jsonb, jsonb), public.kampania_zmien(text, text, jsonb), public.kampania_kasa(text, text, jsonb), public.kampania_kasa_usun(text, text, text), public.kampania_karty(text, text),
   public.kampania_moja(), public.kampania_pin(uuid, uuid, text), public.kampania_oddaj(uuid, text, uuid), public.kampania_usun_gracza(uuid, uuid), public.kampania_zapisz(uuid, text, text, jsonb), public.kampania_usun(uuid, text, text), public.kampania_stan(uuid);
 drop function if exists public.kampania_zbiory(uuid), public.kampania_zbior_zapisz(uuid, text, text, jsonb), public.kampania_zbior_usun(uuid, text, text);
+drop function if exists public.kampania_szkic(text, int), public.kampania_szkic_zapisz(text, jsonb, int, boolean), public.kampania_szkice(uuid);
 drop schema kampania cascade;
 commit;

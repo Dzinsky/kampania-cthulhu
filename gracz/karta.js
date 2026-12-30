@@ -1,6 +1,6 @@
 /* Wirtualna karta postaci gracza. Kreator oddaje jej gotową postać, a karta żyje dalej w trakcie sesji.
    Zapis jest zawsze w przeglądarce, a gdy jest wspólna baza (WSPOLNA), także tam. */
-window.KARTA=({$,E,zl,num,rnd,rzut,toast,CH,PODST,rysujWszystko})=>{
+window.KARTA=({$,E,zl,num,rnd,rzut,toast,CH,PODST,rysujWszystko,poWejsciu})=>{
 const KEY='karta-v1',W=window.WSPOLNA,CK=Object.keys(CH),ZAK=[['karta','Karta'],['karta-um','Umiejętności'],['karta-wa','Walka'],['karta-rz','Rzeczy'],['karta-no','Notatki']];
 const HI=[['wyglad','Wygląd'],['ulica','Początek życia w drodze'],['wiara','Ideologia'],['ktos','Ważna osoba'],['miejsce','Ważne miejsce'],['rzecz','Przedmiot osobisty'],['fobia','Fobia'],['mania','Mania']],ST=[['hp','Wytrzymałość'],['san','Poczytalność'],['luck','Szczęście']];
 let K={akt:'',karty:{}},premia=0,szuk='',wszystkie=false,popr=false,pewne='',wiecej=false,czeka=false,F={},stanBazy='',ost=null,trwa=false,znow=false,schN='',nowyS=false,tz;
@@ -53,7 +53,7 @@ async function wchodzi(f){const l=f.elements.login.value.trim(),p=f.elements.pin
  log.trwa=true;wejscie();let r;const byl=K.login;try{r=await W[log.nowy?'zaloz':'wejdz'](l,p)}catch(e){r={blad:'siec'}}log.trwa=false;
  if(r.blad){log.blad=r.blad=='blokada'?`Za dużo błędnych prób. Spróbuj za ${r.minuty} min albo poproś Strażnika o nowy PIN.`:BL[r.blad]||'Nie udało się połączyć. Spróbuj jeszcze raz.';return wejscie()}
  log.blad='';/* ktoś inny na tym samym telefonie: karty poprzedniej osoby znikają z niego, w bazie zostają */
- if(byl&&byl!=r.login){K={akt:'',karty:{}}}K.login=r.login;znak='';zapisz();$('v').innerHTML='<p>Wczytuję…</p>';await sync();wejdzie()}
+ if(byl&&byl!=r.login){K={akt:'',karty:{}}}K.login=r.login;znak='';zapisz();$('v').innerHTML='<p>Wczytuję…</p>';await sync();await poWejsciu();wejdzie()}
 const wejdzie=()=>{location.hash=c()?'karta':'';rysujWszystko()};
 const baza=()=>!!(W?.kod()&&W.zalogowany());
 
@@ -182,5 +182,5 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id=='k-pr')premia=+
 document.addEventListener('focusout',()=>setTimeout(()=>{if(czeka&&!typing()&&naKarcie())rysujWszystko()},250));
 addEventListener('storage',e=>{if(e.key==KEY){wczytaj();if(!c())location.hash='plec';odswiez()}});
 addEventListener('hashchange',()=>{ost=null;pewne='';nowyS=false;wiecej=false;szuk='';panel()});
-return{jest:()=>!!c(),rysuj,schowaj(){ost=null;panel()},start(x){wczytaj(x);log.nowy=!W?.login();log.login=W?.login()||'';if(baza())sync()},/* wspólna baza jest, ale nikt się nie zalogował */wejscie(){if(!W||W.kod()&&W.zalogowany())return false;ost=null;panel();wejscie();return true},migawka:()=>K,/* gotowa postać z kreatora staje się kartą */
+return{jest:()=>!!c(),rysuj,schowaj(){ost=null;panel()},start(x){wczytaj(x);log.nowy=!W?.login();log.login=W?.login()||'';if(baza())sync()},/* wspólna baza jest, ale nikt się nie zalogował */wejscie(){if(!W||W.kod()&&W.zalogowany())return false;ost=null;panel();wejscie();return true},migawka:()=>K,/* czy każda karta jest już we wspólnej bazie */wyslane:()=>Object.values(K.karty).every(x=>x.w||x.brak),/* gotowa postać z kreatora staje się kartą */
  zacznij(t){const x=zKodu(t);if(!x)return false;x.k.how='';if(baza()&&!x.k.player)x.k.player=W.login();wez(x);if(baza()){clearTimeout(tz);sync()}return true},baza}};

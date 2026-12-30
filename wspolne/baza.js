@@ -41,6 +41,8 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       zaloz: (l, p) => wejdz('zaloz', l, p), wejdz: (l, p) => wejdz('wejdz', l, p),
       zapomnij: () => pamiec.set('-zeton', ''),
       wyjdz: async () => { const t = z(); pamiec.set('-zeton', ''); pamiec.set('-login', ''); await rpc('kampania_wyjdz', { p_zeton: t }); },
+      szkic: w => rpc('kampania_szkic', { p_zeton: z(), p_wersja: w }),
+      zapiszSzkic: (d, w, kopia) => rpc('kampania_szkic_zapisz', { p_zeton: z(), p_dane: d, p_wersja: w, p_kopia: !!kopia }),
       karty: znak => rpc('kampania_karty', { p_zeton: z(), p_znak: znak }),
       dodaj: (id, karta, kasa) => rpc('kampania_dodaj', { p_zeton: z(), p_id: id, p_karta: karta, p_kasa: kasa }),
       zmien: (id, zm) => rpc('kampania_zmien', { p_zeton: z(), p_id: id, p_zmiany: zm }),
@@ -61,7 +63,9 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
     const wKolejce = fn => { const p = kolej.then(fn); kolej = p.catch(() => {}); return p; };
     const wyslij = () => subs.forEach(s => s.next({ metadata: { fromCache: false }, docs: Object.entries(dane[s.r]).map(([id, d]) => ({ id, data: () => d })) }));
     const odswiez = () => wKolejce(async () => {
-      const [s, z] = await Promise.all([rpc('kampania_stan', { p_kampania: k.id }), rpc('kampania_zbiory', { p_kampania: k.id })]);
+      /* podgląd zaczętych postaci jest dodatkiem: jego błąd nie zatrzymuje reszty */
+      const [s, z, szk] = await Promise.all([rpc('kampania_stan', { p_kampania: k.id }), rpc('kampania_zbiory', { p_kampania: k.id }), rpc('kampania_szkice', { p_kampania: k.id }).catch(() => null)]);
+      s.szkice = szk || dane?.szkice || {};
       for (const r of Z) s[r] = z[r] || {};
       for (const r in NOT) for (const i in s[r]) s[r][i][NOT[r][1]] = s.notatki[NOT[r][0] + '/' + i] || '';
       dane = s; wyslij();
@@ -105,12 +109,13 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       document.getElementById('note').textContent = '';
       /* Strażnik otwiera aplikację gracza w tej samej przeglądarce bez szukania linku. */
       try { localStorage.setItem('kampania-gracz-kod', k.kod); } catch {}
-      setTimeout(() => nasluch(k.id, ['badacze', 'kasa', 'postepy', 'sesje', 'notatki', 'gracze', 'zbiory'], odswiez), 0);
+      setTimeout(() => nasluch(k.id, ['badacze', 'kasa', 'postepy', 'sesje', 'notatki', 'gracze', 'zbiory', 'szkice'], odswiez), 0);
       return db;
     } };
     window.WSPOLNA = {
       linkGraczy: () => adres + 'gracz/#kampania=' + k.kod,
 gracze: () => Object.entries(dane?.gracze || {}).map(([id, login]) => ({ id, login })).sort((a, z) => a.login.localeCompare(z.login, 'pl')),
+      szkice: () => Object.entries(dane?.szkice || {}).map(([g, x]) => ({ ...x, login: dane.gracze[g] || '' })).filter(x => Array.isArray(x.pod?.pola)).sort((a, z) => a.login.localeCompare(z.login, 'pl')),
       czyja: b => dane?.czyje?.[b] || '',
       pin: (g, pin) => rpc('kampania_pin', { p_kampania: k.id, p_gracz: g, p_pin: pin }),
       usunGracza: g => rpc('kampania_usun_gracza', { p_kampania: k.id, p_gracz: g }).then(odswiez),

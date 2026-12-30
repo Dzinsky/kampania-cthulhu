@@ -12,8 +12,38 @@ const LOS={ideologia:['Ideologia','W co wierzy Twój badacz?'],osoba:['Ważna os
 const num=n=>Number.isFinite(+n)?+n:0,rnd=n=>1+Math.floor(Math.random()*n);
 const nowy=()=>({czas:W.czas,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),plec:'',imie:'',nazwisko:'',player:'',ur:{},occ:'',prop:{imie:[],nazwisko:[],occ:[]},map:Array(8).fill(null),luck:(rnd(6)+rnd(6)+rnd(6))*5,slots:{},oz:{},oi:{},ex:[],ideologia:{},osoba:{},miejsce:{},rzecz:{},fobia:{},mania:{},eq:{},przyd:'',wyglad:'',ulica:'',skadr:''});
 let d=nowy(),q='',qz='',stale=false,arm='',tt,spec={k:'',t:''},los='',wyn='',wzi=null,pod=false;
-const KEY='badacz-v2';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d));$('note').textContent=''}catch(e){$('note').textContent='Ta przeglądarka nie zapamięta postaci. Dokończ ją bez zamykania strony.'}};
+const KEY='badacz-v2',MK=KEY+'-baza',WS=window.WSPOLNA;
+/* Zapis zawsze w przeglądarce, a u zalogowanego gracza także we wspólnej bazie, żeby niedokończona postać była na każdym urządzeniu.
+   m: czyj to szkic, którą wersję z bazy zna to urządzenie i czy są niewysłane zmiany. */
+const NIE='Ta przeglądarka nie zapamięta postaci. Dokończ ją bez zamykania strony.',BRAKP='Brak połączenia ze wspólną bazą. Postać jest na tym urządzeniu i wyśle się później.';
+let m={},konf=null,wTrakcie=null,ts;
+const czyt=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},pisz=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x));return true}catch(e){return false}};
+/* samo wysyłanie zapisuje tylko stan m, żeby nie cofnąć postaci zmienionej w tym czasie w drugiej karcie przeglądarki */
+const stan=()=>pisz(MK,m),lokalnie=()=>{const ok=pisz(KEY,d)&&stan();if(!ok)$('note').textContent=NIE;else if($('note').textContent==NIE)$('note').textContent=''};
+const save=()=>{m.zm=true;lokalnie();if(karta.baza()){clearTimeout(ts);ts=setTimeout(szkic,1000)}};
+/* czy gracz już coś wybrał: pusty szkic nigdy nie zastępuje zaczętej postaci */
+const cos=x=>!!x&&(['plec','imie','nazwisko','occ','przyd','wyglad','ulica','skadr'].some(k=>x[k])||(x.map||[]).some(j=>j!=null)||['ur','oz','oi','eq','slots','ideologia','osoba','miejsce','rzecz','fobia','mania'].some(k=>Object.values(x[k]||{}).some(Boolean))||x.ex?.length>0||Object.values(x.prop||{}).some(l=>l?.length));
+const odrys=()=>{if(typing())stale=true;else draw()};
+/* szkic z bazy na to urządzenie; to, co tu było, zostaje obok w kopii */
+const wezZ=r=>{if(cos(d)&&d.id!=r.dane.id)pisz(KEY+'-kopia',d);przyjmij(r.dane);m={...m,wer:r.wersja,zm:false};lokalnie();odrys()};
+const szkic=()=>wTrakcie||=(async()=>{clearTimeout(ts);
+ try{const kto=WS.login().toLowerCase(),ja=()=>karta.baza()&&WS.login().toLowerCase()==kto;
+  if(m.kto&&m.kto!=kto){/* na tym urządzeniu zalogował się ktoś inny: szkic poprzedniej osoby czeka na jej powrót */pisz(MK+'-'+m.kto,{d,m});const s=czyt(MK+'-'+kto);konf=null;d=nowy();m={};if(s?.d?.id){przyjmij(s.d);m=s.m}m.kto=kto;lokalnie()}
+  m.kto=kto;stan();
+  for(let i=0;i<4&&ja()&&!konf;i++){const r=await WS.szkic(m.wer||0);if(!ja()||r.blad)return;
+   /* zapis doszedł, tylko odpowiedź zginęła */if(r.dane&&r.dane.zn&&r.dane.zn==m.zn)m.wer=r.wersja;
+   else if(r.wersja!=(m.wer||0)&&r.dane){if(!m.zm&&(m.wer||!cos(d))||!cos(d)){wezZ(r);break}if(cos(r.dane)){konf=r;odrys();break}m.wer=r.wersja}
+   else if(!r.dane)m.wer=r.wersja;
+   if(!m.zm&&(m.wer||!cos(d)))break;if(!cos(d)&&(!m.wer||!karta.wyslane()))break;
+   m.zn=Math.random().toString(36).slice(2);const t=JSON.stringify(d);stan();const o=await WS.zapiszSzkic({...d,zn:m.zn,...(cos(d)?{pod:podglad()}:{})},m.wer||0,m.kopia);if(!ja()||o.blad)return;
+   if(o.wersja){m.wer=o.wersja;m.kopia=false;m.zm=JSON.stringify(d)!=t;stan();if(!m.zm)break}}
+  if($('note').textContent==BRAKP)$('note').textContent=''
+ }catch(e){if(m.zm&&!/^#karta/.test(location.hash))$('note').textContent=BRAKP}
+})().finally(()=>{wTrakcie=null;if(obca)zObcej()});
+/* ta sama postać zmieniona w drugiej karcie przeglądarki albo w zainstalowanej aplikacji, która dzieli z nią pamięć */
+let obca=false;const zObcej=()=>{obca=false;zPamieci();if(cos(d)&&!m.zm){m.zm=true;clearTimeout(ts);ts=setTimeout(teraz,1000)}odrys()};
+const opisS=x=>[[x.imie,x.nazwisko].filter(Boolean).join(' ')||'Bez imienia',x.occ].filter(Boolean).join(', ');
+const dwa=()=>`<p>Na tym urządzeniu i na innym są dwie różne wersje niedokończonej postaci. Wybierz, którą kończysz.</p><div class="new"><h2>${E(opisS(d))}</h2><p class="soft">Z tego urządzenia</p><button class="main" data-a="ktora" data-k="ta">Kończę tę</button></div><div class="new"><h2>${E(opisS(konf.dane))}</h2><p class="soft">Z innego urządzenia, zapisana ${E(new Date(konf.kiedy).toLocaleString('pl-PL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}</p><button class="main" data-a="ktora" data-k="baza">Kończę tę</button></div>`;
 
 /* wiek */
 const dniM=(m,y)=>new Date(y||2000,m,0).getDate(),C=W.czas;
@@ -150,6 +180,10 @@ function out(){const c=st(),w=warn(),op=f=>f=='rzecz'&&d[f].n?W.niespodzianka:[d
  const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(b))));
  return `Badacz: ${b.name}${b.story.przydomek?` „${b.story.przydomek}”`:''} (gra: ${b.player||'?'})\n${[b.occ,b.age&&`${b.age} lat`,(b.born||b.bplace)&&`ur. ${[b.born,b.bplace].filter(Boolean).join(', ')}`].filter(Boolean).join(', ')}\n${CK.map(k=>k+' '+c[k]).join(', ')}\n${trained().map(k=>k+' '+val(k)).join(', ')}\nEkwipunek: ${dobytek().join('; ')}\nPieniądze: ${zl(kiesz())}\n\nKod karty:\nBADACZ1:${code}:KONIEC`}
 
+/* Podgląd zaczętej postaci dla Strażnika: krok i to, co gracz już wypełnił. */
+function podglad(){const c=st(),op=f=>f=='rzecz'&&d[f].n?'Czeka na niespodziankę':[d[f].w&&napis(f,d[f].w),powod(d[f].p),f=='rzecz'&&d[f].w&&osob(),(d[f].t||'').trim()].filter(Boolean).join('\n'),i=Math.max(0,STEPS.findIndex(s=>s[0]==d.krok));
+ return{nazwa:nazwa(),krok:i+1,z:STEPS.length,tytul:STEPS[i][1],pola:[['Płeć',d.plec],['Przydomek',(d.przyd||'').trim()],['Wiek',wiek()!=null?`${wiek()} lat`:''],['Urodzenie',[uro(),d.skadr.trim()].filter(Boolean).join(', ')],['Zawód',d.occ],['Cechy',CK.filter(k=>c[k]).map(k=>k+' '+c[k]).join(', ')],['Umiejętności',trained().map(k=>k+' '+val(k)).join(', ')],...Object.keys(LOS).map(f=>[LOS[f][0],op(f)]),['Zakupy',Object.values(d.eq).some(Boolean)?dobytek().join('; ')+`. Zostaje ${zl(kiesz())}`:''],['Fobia',lekT('fobia')],['Mania',lekT('mania')],['Wygląd',(d.wyglad||'').trim()],['Życie w drodze',(d.ulica||'').trim()]].filter(x=>x[1])}}
+
 /* Kafelki cech: przeciąganie palcem lub myszą, a dla klawiatury i czytników dotknięcie kafelka i cechy. */
 const poloz=(j,i)=>{const o=d.map.indexOf(j);if(i==null){if(o>=0)d.map[o]=null}else if(o!=i){if(o>=0)d.map[o]=d.map[i];d.map[i]=j}wzi=null;save();draw()};
 let cg=null,dot=null;
@@ -168,17 +202,19 @@ function dotkniecie(t){const k=t.closest('[data-kaf]'),w=t.closest('[data-row]')
  if(wzi!=null&&w)return poloz(wzi,+w.dataset.row);if(k){const j=+k.dataset.kaf;wzi=wzi===j?null:j;draw();document.querySelector(`[data-kaf="${j}"]`)?.focus({preventScroll:true})}else if(wzi!=null&&t.closest('[data-pula]'))poloz(wzi,null)}
 /* Wstęp otwiera stronę, dopóki gracz nie naciśnie „Zaczynam”. Potem jest pod przyciskiem u góry. */
 let skad='';
-const route=()=>{const h=location.hash.slice(1);return h=='wstep'||STEPS.some(s=>s[0]==h)?h:karta.jest()?/^karta/.test(h)?h:'karta':d.wst?'plec':'wstep'};
+/* ostatni oglądany krok, także z innego urządzenia */
+const krok=()=>STEPS.some(s=>s[0]==d.krok)?d.krok:'plec';
+const route=()=>{const h=location.hash.slice(1);return h=='wstep'||STEPS.some(s=>s[0]==h)?h:karta.jest()?/^karta/.test(h)?h:'karta':d.wst?krok():'wstep'};
 const wstep=()=>{const w=W.wstep;return `<div class="wstep">${w.tekst.map(t=>`<p>${E(t)}</p>`).join('')}<h2>${E(w.zacheta)}</h2><ul>${w.pytania.map(t=>`<li>${E(t)}</li>`).join('')}</ul><p>${E(w.koniec)}</p><h2>Jeśli chcesz wiedzieć więcej</h2>${w.wiecej.map(x=>`<details><summary>${E(x.tytul)}</summary>${x.tekst.map(t=>Array.isArray(t)?`<p><b>${E(t[0])}.</b> ${E(t[1])}</p>`:`<p>${E(t)}</p>`).join('')}${x.lista?`<ul>${x.lista.map(t=>`<li>${E(t)}</li>`).join('')}</ul>`:''}</details>`).join('')}</div>`};
 function draw(){stale=false;const r=route(),i=STEPS.findIndex(s=>s[0]==r),y=scrollY,a=document.activeElement,f=a?.dataset?.a&&['a','k','n','i'].filter(k=>a.dataset[k]).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('');
  const we=karta.wejscie();document.body.classList.toggle('we',we);if(we)return;const nk=/^karta/.test(r);$('wst').hidden=nk||r=='wstep';$('dok').hidden=nk||!karta.jest();$('pas').parentNode.hidden=nk;document.body.classList.toggle('nk',nk);if(nk){const g=document.activeElement?.dataset,z=g?.kk&&`[data-kk="${CSS.escape(g.kk)}"]`+(g.k2?`[data-k2="${CSS.escape(g.k2)}"]`:'');karta.rysuj(r);scrollTo(0,y);if(z)document.querySelector(z)?.focus({preventScroll:true});return}karta.schowaj();if(r=='wstep'){$('ttl').textContent='Hobo 1921';$('krok').textContent=`${W.wstep.miejsce}, ${C.dzien} ${MIES[C.miesiac-1]} ${C.rok}`;$('pas').style.width=0;$('v').innerHTML=wstep();$('nv').innerHTML=`<button class="main" data-a="zacznij">${d.wst?'Wracam do postaci':'Zaczynam'}</button>`;return}
- $('ttl').textContent=STEPS[i][1];$('krok').textContent=`Krok ${i+1} z ${STEPS.length}`;$('pas').style.width=(i+1)/STEPS.length*100+'%';
+ if(konf){$('ttl').textContent='Którą postać kończysz?';$('krok').textContent='Hobo 1921';$('pas').style.width=0;$('v').innerHTML=dwa();$('nv').innerHTML='';return}d.krok=r;$('ttl').textContent=STEPS[i][1];$('krok').textContent=`Krok ${i+1} z ${STEPS.length}`;$('pas').style.width=(i+1)/STEPS.length*100+'%';
  $('v').innerHTML=V[r]();if(r=='ekwipunek')sklepOdswiez();
  $('nv').innerHTML=(i?`<button data-a="go" data-v="${STEPS[i-1][0]}">Wstecz</button>`:'')+(i<STEPS.length-1?`<button class="main" data-a="go" data-v="${STEPS[i+1][0]}">Dalej</button>`:'');
  scrollTo(0,y);if(f)document.querySelector(f)?.focus({preventScroll:true})}
 const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-const karta=window.KARTA({$,E,zl,num,rnd,rzut,toast,CH,PODST:{...BASE,...BRON},rysujWszystko:()=>draw()});
-const A={go:b=>{location.hash=b.dataset.v},wstep(){skad=route();location.hash='wstep'},dok(){location.hash='karta'},graj(){if(arm!='graj'){arm='graj';return}arm='';if(!karta.zacznij(out()))return toast('Nie udało się założyć karty.');d={...nowy(),player:d.player,wst:1};save();location.hash='karta';toast(karta.baza()?'Karta gotowa. Strażnik zobaczy ją u siebie.':'Karta gotowa. Jest zapisana w tej przeglądarce.')},zacznij(){d.wst=1;save();location.hash=skad||'plec'},plec(b){if(d.plec!=b.dataset.k)d.prop={...d.prop,imie:[],nazwisko:[]};d.plec=b.dataset.k},imie(b){d.imie=b.dataset.k},nazwisko(b){d.nazwisko=b.dataset.k},occ(b){if(d.occ!=b.dataset.k){d.occ=b.dataset.k;d.slots={};d.oz={}}},
+const karta=window.KARTA({$,E,zl,num,rnd,rzut,toast,CH,PODST:{...BASE,...BRON},rysujWszystko:()=>draw(),poWejsciu:()=>szkic()});
+const A={ktora(b){const r=konf;konf=null;if(b.dataset.k=='ta')m={...m,wer:r.wersja,kopia:true};else{pisz(KEY+'-kopia',d);przyjmij(r.dane);m={...m,wer:r.wersja,zm:false};lokalnie();draw();return}save();draw()},go:b=>{d.krok=b.dataset.v;if(cos(d))save();location.hash=b.dataset.v},wstep(){skad=route();location.hash='wstep'},dok(){location.hash='karta'},graj(){if(arm!='graj'){arm='graj';return}arm='';if(!karta.zacznij(out()))return toast('Nie udało się założyć karty.');d={...nowy(),player:d.player,wst:1};save();location.hash='karta';toast(karta.baza()?'Karta gotowa. Strażnik zobaczy ją u siebie.':'Karta gotowa. Jest zapisana w tej przeglądarce.')},zacznij(){d.wst=1;save();location.hash=skad||krok()},plec(b){if(d.plec!=b.dataset.k)d.prop={...d.prop,imie:[],nazwisko:[]};d.plec=b.dataset.k},imie(b){d.imie=b.dataset.k},nazwisko(b){d.nazwisko=b.dataset.k},occ(b){if(d.occ!=b.dataset.k){d.occ=b.dataset.k;d.slots={};d.oz={}}},
   czysc(){d.map=Array(8).fill(null);wzi=null},mix(){wzi=null;d.map=SET.map((_,x)=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])},dzien:losDzien,
  los(b){los=b.dataset.k;wyn=''},rzuc(b){const f=b.dataset.k;if(d.prop[f]){const t=trzyRzuty(f);return rzut(100,t.map(i=>i.r),()=>{d.prop[f]=t;los='';save();draw()})}/* wynik bez pozycji na liście to ponowny rzut, więc losujemy od razu spośród pozycji */const r=rnd(Math.min(kosc(f),lista(f).length));rzut(kosc(f),[r],()=>wpisz(f,r))},
  wynik(b){const f=b.dataset.k,s=wyn.trim(),r=s=='00'&&kosc(f)==100?100:/^\d+$/.test(s)?+s:0;if(r<1||r>kosc(f))return toast(`Wpisz wynik od 1 do ${kosc(f)}.`);d.prop[f]?dodaj(f,r):wpisz(f,r)},
@@ -190,7 +226,7 @@ const A={go:b=>{location.hash=b.dataset.v},wstep(){skad=route();location.hash='w
  ex(){const t=spec.t.trim();if(!t)return toast(wlasna(spec.k,spec)?'Wpisz, jaka to odmiana.':'Wybierz odmianę z listy.');const k=`${spec.k} (${t})`;if(!d.ex.includes(k))d.ex.push(k);spec={k:'',t:''};q='';toast(`Dodane: ${k}. Teraz rozdaj punkty.`);setTimeout(()=>document.querySelector(`[data-p=oi][data-k="${CSS.escape(k)}"]`)?.scrollIntoView({block:'center'}))},
  reset(){if(arm!='1'){arm='1';return}arm='';const o=d;d={...nowy(),player:o.player,wst:1};location.hash='plec';toast('Zaczynasz od nowa.','Cofnij',()=>{d=o;save();draw()})},
  copy(){const t=$('out'),bad=()=>{t.focus();t.select();toast('Zaznaczyłem tekst. Skopiuj go z menu telefonu.')};try{navigator.clipboard.writeText(t.value).then(()=>toast('Skopiowane. Wklej w wiadomości do Strażnika.'),bad)}catch(e){bad()}}};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!$('dice').hidden)return;const a=b.dataset.a;if(!['reset','graj'].includes(a))arm='';A[a](b);if(['copy','go','wstep','dok','zacznij','rzuc','kup','odm'].includes(a))return;save();draw();if(a=='los')$('wyn')?.scrollIntoView({block:'nearest'})});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!$('dice').hidden)return;const a=b.dataset.a;if(!['reset','graj'].includes(a))arm='';A[a](b);if(['copy','go','wstep','dok','ktora','zacznij','rzuc','kup','odm'].includes(a))return;save();draw();if(a=='los')$('wyn')?.scrollIntoView({block:'nearest'})});
 document.addEventListener('input',e=>{const t=e.target,s=t.dataset;
  if('t' in s){d[t.id]=t.value;if($('out'))$('out').value=out()}
  else if(s.wl)d[s.wl]={...d[s.wl],x:t.value};
@@ -212,6 +248,9 @@ document.addEventListener('change',e=>{const t=e.target,s=t.dataset;
  else return;save();if(s.sp){stale=true;return}draw();if(t.value=='*')document.querySelector(s.spw?`[data-sp="${s.spw}"]`:'#sx')?.focus()});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
 addEventListener('hashchange',()=>{koniec();wzi=null;arm='';los='';pod=false;/* komunikat pokazany razem z przejściem zostaje */if(Date.now()-tc>300)$('toast').hidden=true;draw();scrollTo(0,0)});
-const start=x=>{karta.start(x?.karty);let o=x?.d;try{o=o||JSON.parse(localStorage.getItem(KEY))}catch(e){}if(o?.id){const n=nowy();/* starszy zapis może nie mieć wszystkich losowań */d={...n,...o,prop:{...n.prop,...o.prop}};/* zmieniła się data gry: wiek zostaje, przesuwa się rok urodzenia (najstarsze zapisy są z 1.10.1925) */const z=o.czas||{rok:1925,miesiac:10,dzien:1};d.czas=C;if(urOk())ustawWiek(z.rok-d.ur.r-(poDniu(d.ur,z)?1:0));/* zawód, którego nie ma już na liście */d.prop.occ=d.prop.occ.filter(i=>lista('occ').includes(i.x));if(d.occ&&!O()){d.occ='';d.slots={};d.oz={}}for(const f in LOS)if(d[f].w&&!W[f].includes(d[f].w))d[f]={...d[f],w:''};for(const f of ['fobia','mania'])if(d[f].w&&d[f].w!=WL&&!lista(f).includes(d[f].w))d[f]={};if(d.osoba.p&&!powod(d.osoba.p))d.osoba={...d.osoba,p:''};/* te dwie umiejętności miały kiedyś odmiany: punkty przechodzą na zwykłą nazwę */const stara=/^(Pilotowanie|Sztuka przetrwania) \(.*/;for(const w of ['oz','oi']){const m={};for(const k in d[w]){const n=k.replace(stara,'$1');m[n]=num(m[n])+num(d[w][k])}d[w]=m}d.ex=d.ex.filter(k=>!stara.test(k));if(O())prune()}draw()};
+const przyjmij=o=>{const n=nowy();o={...o};delete o.pod;delete o.zn;/* starszy zapis może nie mieć wszystkich losowań */d={...n,...o,prop:{...n.prop,...o.prop}};/* zmieniła się data gry: wiek zostaje, przesuwa się rok urodzenia (najstarsze zapisy są z 1.10.1925) */const z=o.czas||{rok:1925,miesiac:10,dzien:1};d.czas=C;if(urOk())ustawWiek(z.rok-d.ur.r-(poDniu(d.ur,z)?1:0));/* zawód, którego nie ma już na liście */d.prop.occ=d.prop.occ.filter(i=>lista('occ').includes(i.x));if(d.occ&&!O()){d.occ='';d.slots={};d.oz={}}for(const f in LOS)if(d[f].w&&!W[f].includes(d[f].w))d[f]={...d[f],w:''};for(const f of ['fobia','mania'])if(d[f].w&&d[f].w!=WL&&!lista(f).includes(d[f].w))d[f]={};if(d.osoba.p&&!powod(d.osoba.p))d.osoba={...d.osoba,p:''};/* te dwie umiejętności miały kiedyś odmiany: punkty przechodzą na zwykłą nazwę */const stara=/^(Pilotowanie|Sztuka przetrwania) \(.*/;for(const w of ['oz','oi']){const m={};for(const k in d[w]){const n=k.replace(stara,'$1');m[n]=num(m[n])+num(d[w][k])}d[w]=m}d.ex=d.ex.filter(k=>!stara.test(k));if(O())prune()};
+const zPamieci=()=>{const o=czyt(KEY);if(o?.id)przyjmij(o);m=czyt(MK)||{zm:cos(d)}};
+const teraz=()=>{if(karta.baza()&&!konf)szkic()};
+const start=x=>{if(x?.d?.id){przyjmij(x.d);m=czyt(MK)||{}}else zPamieci();karta.start(x?.karty);draw();if(WS){teraz();setInterval(()=>{if(m.zm&&!document.hidden)teraz()},15000);addEventListener('online',teraz);document.addEventListener('visibilitychange',teraz);addEventListener('storage',e=>{if(e.key==KEY)wTrakcie?obca=true:zPamieci();else if(e.key==MK&&!wTrakcie)zPamieci();else return;if(!wTrakcie)odrys()})}};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({d,karty:karta.migawka()}));hot?.ready?hot.ready(start):start(hot?.data);
 }
