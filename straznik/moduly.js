@@ -795,7 +795,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const miejsca = () => { const z = zajete(); return [...all('mapa').map(o => ({ ...o, k: 'w' + o.id, r: o.r || 'w' })), ...(window.MAPA?.punkty || []).map((p, i) => ({ k: 'p' + i, r: p[0], n: p[2], o: p[5] })).filter(o => !z.has(o.n))].sort((a, z) => String(a.n || '').localeCompare(z.n || '', 'pl')); };
     const tutaj = k => k[0] === 'w' ? osoby().filter(o => o.msc === k.slice(1)) : [];
     const skrot = t => { t = String(t || ''); return t.length > 90 ? t.slice(0, 88).replace(/\s+\S*$/, '') + '…' : t; };
-    const wierszM = o => `<div class="wiersz" data-nz="${E([o.n, o.adr, o.o, o.mozna, o.kto].join(' '))}"><div><a href="#m-${E(o.k)}">${E(o.n || 'Bez nazwy')}</a><small>${E(skrot(o.o))}</small></div></div>`;
+    const wierszM = o => `<div class="wiersz" data-nz="${E([o.n, o.adr, o.o, o.mozna, o.kto].join(' '))}"><div><a href="#m-${E(o.k)}">${E(window.MAPA?.podp(o.n) || o.n || 'Bez nazwy')}</a><small>${E(skrot(o.o))}</small></div></div>`;
     function listaM() {
       const l = miejsca();
       return `${szukaj('Szukaj miejsca, ulicy albo hasła')}${RODZM().map(([k, t]) => [k, t, l.filter(o => o.r === k)]).filter(x => x[2].length).sort((a, z) => (z[0] === 'w') - (a[0] === 'w')).map(([k, t, q]) => `<div data-gr="mm-${k}"><button class="dzial" data-a="dzial" data-v="mm-${k}">${t}<span class="soft">${q.length}</span></button><div data-tr hidden>${q.map(wierszM).join('')}</div></div>`).join('')}
@@ -810,20 +810,21 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         ${l.length ? `<h2>Osoby z bazy NPC</h2>${l.map(q => `<div class="wiersz"><div><a href="#npc-${E(q.id)}">${E(q.n)}</a><small>${E(q.kim)}</small></div></div>`).join('')}` : ''}${akap('Moje notatki', o.notatki)}${przypiete('m', m => kluczM(m) === k)}${watkiO(t => (t.msc || []).some(m => kluczM(m) === k))}</div>
         <div class="chipy">${guzik('osobaTu', k, 'Stwórz tu osobę')}${guzik('popraw', k, 'Popraw opis')}${o.x == null ? '' : guzik('pokazM', k, 'Pokaż na mapie')}</div>`;
     }
+    const znakM = k => `<svg class="zn r-${k}" viewBox="-9 ${k === 'w' ? -21 : -9} 18 ${k === 'w' ? 22 : 18}" aria-hidden="true">${window.MAPA.ZNAK[k]}</svg>`;
     function kartaM() {
       if (M.tryb) return `<p><b>${M.tryb === 'nowe' ? 'Dotknij mapy w miejscu, które chcesz zaznaczyć.' : 'Dotknij nowego położenia.'}</b></p>${guzik('mapaTryb', '', 'Anuluj')}`;
       if (M.gdzie) return `<form class="new" data-f="miejsce">${val('mn', 'Nazwa miejsca', 'maxlength="80"')}<textarea id="mo" data-d aria-label="Opis" placeholder="Opis, może zostać pusty">${E(D.mo)}</textarea><button class="main">Zapisz miejsce</button>${guzik('mapaTryb', '', 'Anuluj', 'type="button"')}</form>`;
-      const o = M.wy && miejsce(M.wy); if (!o) return '<p class="soft">Dotknij punktu, żeby zobaczyć opis. Po przybliżeniu pojawia się więcej punktów i nazw.</p>';
+      const o = M.wy && miejsce(M.wy); if (!o) return '<p class="soft">Dotknij punktu albo nazwy, żeby zobaczyć opis. Po przybliżeniu pojawia się więcej miejsc.</p>';
       const w = M.wy[0] === 'w';
-      return `<h2 style="margin:0">${E(o.n)}</h2><p class="not" style="margin:6px 0 0">${E(w ? skrot(o.o) : o.o)}</p><div class="chipy"><a class="przyc" href="#m-${E(M.wy)}">Otwórz opis</a>${w ? guzik('mapaTryb', 'przenies', 'Przenieś') + guzik('usunMiejsce', M.wy.slice(1), o.p ? 'Przywróć krótki opis' : 'Usuń', 'class="link neg"') : ''}</div>`;
+      return `<h2 style="margin:0">${E(window.MAPA.podp(o.n))}</h2><p class="soft rodzM">${znakM(o.r || 'w')}${(RODZM().find(x => x[0] === (o.r || 'w')) || [])[1] || ''}</p><p class="not" style="margin:6px 0 0">${E(w ? skrot(o.o) : o.o)}</p><div class="chipy"><a class="przyc" href="#m-${E(M.wy)}">Otwórz opis</a>${w ? guzik('mapaTryb', 'przenies', 'Przenieś') + guzik('usunMiejsce', M.wy.slice(1), o.p ? 'Przywróć krótki opis' : 'Usuń', 'class="link neg"') : ''}</div>`;
     }
     function mapa() {
       if (!window.MAPA) return '<p>Nie udało się wczytać mapy. Odśwież stronę.</p>';
-      const A = window.MAPA, znak = k => `<svg class="zn r-${k}" viewBox="-9 ${k === 'w' ? -21 : -9} 18 ${k === 'w' ? 22 : 18}" aria-hidden="true">${A.ZNAK[k]}</svg>`, wszM = miejsca().filter(o => o.k[0] === 'p' || o.x != null);
+      const A = window.MAPA, znak = znakM, wszM = miejsca().filter(o => o.k[0] === 'p' || o.x != null);
       return `<div class="mapa ${M.duza ? 'duza' : ''} ${M.tryb ? 'celuj' : ''}">${A.rys(E)}<div class="mzoom"><button data-zoom="1.8" aria-label="Przybliż">+</button><button data-zoom="0.55" aria-label="Oddal">−</button>${guzik('mapaDuza', '', M.duza ? '✕' : '⛶', `aria-label="${M.duza ? 'Zamknij pełny ekran' : 'Pełny ekran'}"`)}</div><div class="mopis" id="mopis">${kartaM()}</div></div>
         ${M.tryb || M.gdzie ? '' : `<div class="chipy">${guzik('mapaTryb', 'nowe', 'Dodaj moje miejsce', 'class="main" id="nowem"')}</div>`}
         <div class="chipy filtr" role="group" aria-label="Co pokazywać">${A.RODZ.map(([k, t]) => guzik('mapaUkryj', k, znak(k) + t, `aria-pressed="${!M.uk.includes(k)}"`)).join('')}</div>
-        ${szukaj('Szukaj miejsca')}${A.RODZ.map(([k, t]) => [k, t, wszM.filter(o => o.r === k).map(o => [o.k, o.n || 'Bez nazwy'])]).filter(x => x[2].length).map(([k, t, l]) => `<div data-gr="mapa-${k}"><button class="dzial" data-a="dzial" data-v="mapa-${k}">${t}<span class="soft">${l.length}</span></button><div data-tr hidden>${l.map(([id, n]) => `<div class="wiersz" data-nz="${E(n)}"><button class="link" data-a="mapaPokaz" data-v="${E(id)}" style="text-align:left">${E(n)}</button></div>`).join('')}</div></div>`).join('')}
+        ${szukaj('Szukaj miejsca')}${A.RODZ.map(([k, t]) => [k, t, wszM.filter(o => o.r === k).map(o => [o.k, A.podp(o.n) || 'Bez nazwy'])]).filter(x => x[2].length).map(([k, t, l]) => `<div data-gr="mapa-${k}"><button class="dzial" data-a="dzial" data-v="mapa-${k}">${t}<span class="soft">${l.length}</span></button><div data-tr hidden>${l.map(([id, n]) => `<div class="wiersz" data-nz="${E(n)}"><button class="link" data-a="mapaPokaz" data-v="${E(id)}" style="text-align:left">${E(n)}</button></div>`).join('')}</div></div>`).join('')}
         <p class="soft" style="margin-top:16px">Mapa poglądowa, stan z 1921 roku. Brzegi są dzisiejsze i uproszczone, tory, ulice i punkty naniesione w przybliżeniu. Dane: NYC Department of City Planning, © autorzy OpenStreetMap.</p>`;
     }
     /* Opis pod mapą i podpisy zmieniają się bez rysowania całej strony. */
