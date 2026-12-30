@@ -15,19 +15,23 @@ create table kampania.obrazy (
 alter table kampania.obrazy enable row level security;
 revoke all on kampania.obrazy from public, anon, authenticated;
 
--- Inni gracze znają badacza tylko z ksywy; bez niej pomaga początek opisu wyglądu, nigdy nazwisko ani login.
+-- Samo imię, bez nazwiska; tytuł przed imieniem się pomija, a „pan Kowalski” nie ma imienia wcale.
+create or replace function kampania.imie1(t text) returns text language sql immutable set search_path = '' as
+$$ select btrim(case when w[1] ~* '^(dr|doktor|prof|profesor|pan|pani|panna|mr|mrs|miss|ks|ksiądz|ojciec|brat|siostra|sierż|sierżant|kapitan|kpt|porucznik|major|pułkownik|inspektor|detektyw)[.]?$' then case when cardinality(w) > 2 then w[2] else '' end else coalesce(w[1], '') end, '„”"') from (select regexp_split_to_array(btrim(coalesce(t, '')), '\s+') w) q $$;
+
+-- Inni gracze znają badacza z ksywy, bez niej z samego imienia, a bez obu z początku opisu wyglądu. Nigdy z nazwiska ani loginu.
 create or replace function kampania.imie(karta jsonb) returns text language sql immutable set search_path = '' as
-$$ select coalesce(nullif(btrim(karta#>>'{story,przydomek}'), ''), 'Bez ksywy' || coalesce(' (' || nullif(btrim(left(btrim(karta#>>'{story,wyglad}'), 40)), '') || ')', '')) $$;
+$$ select coalesce(nullif(btrim(karta#>>'{story,przydomek}'), ''), nullif(kampania.imie1(karta->>'name'), ''), 'Bez ksywy' || coalesce(' (' || nullif(btrim(left(btrim(karta#>>'{story,wyglad}'), 40)), '') || ')', '')) $$;
 
 create function kampania.znajomi(k uuid, b text) returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(q.w order by q.t, q.kat, q.n, q.id), '[]') from (
-    select 'b' t, '' kat, coalesce(btrim(o.karta#>>'{story,przydomek}'), '') n, o.id, jsonb_build_object('t', 'b', 'id', o.id, 'n', coalesce(btrim(o.karta#>>'{story,przydomek}'), ''), 'w', coalesce(o.karta#>>'{story,wyglad}', ''),
+    select 'b' t, '' kat, coalesce(nullif(btrim(o.karta#>>'{story,przydomek}'), ''), kampania.imie1(o.karta->>'name')) n, o.id, jsonb_build_object('t', 'b', 'id', o.id, 'n', coalesce(nullif(btrim(o.karta#>>'{story,przydomek}'), ''), kampania.imie1(o.karta->>'name')), 'w', coalesce(o.karta#>>'{story,wyglad}', ''),
       'f', f.wersja, 'd', coalesce(p.dane->>'d', ''), 'g', coalesce(p.dane->>'g', '')) w
     from kampania.badacze o left join kampania.obrazy f on f.kampania = k and f.rodzaj = 'badacz' and f.id = o.id
       left join kampania.zbiory p on p.kampania = k and p.rodzaj = 'pary' and p.id = least(o.id collate "C", b collate "C") || '_' || greatest(o.id collate "C", b collate "C")
     where o.kampania = k and o.id <> b and coalesce(p.dane->>'nie', '') <> 'true'
     union all
-    select 'n', coalesce(btrim(z.dane->>'kat'), ''), coalesce(btrim(z.dane->>'ps'), ''), z.id, jsonb_build_object('t', 'n', 'id', z.id, 'n', coalesce(btrim(z.dane->>'ps'), ''), 'w', coalesce(z.dane->>'wygG', ''), 'kat', coalesce(btrim(z.dane->>'kat'), ''),
+    select 'n', coalesce(btrim(z.dane->>'kat'), ''), coalesce(nullif(btrim(z.dane->>'ps'), ''), kampania.imie1(z.dane->>'n')), z.id, jsonb_build_object('t', 'n', 'id', z.id, 'n', coalesce(nullif(btrim(z.dane->>'ps'), ''), kampania.imie1(z.dane->>'n')), 'w', coalesce(z.dane->>'wygG', ''), 'kat', coalesce(btrim(z.dane->>'kat'), ''),
       'f', f.wersja, 'd', coalesce(z.dane#>>array['zna', b, 'd'], ''), 'g', coalesce(z.dane#>>array['zna', b, 'g'], ''))
     from kampania.zbiory z left join kampania.obrazy f on f.kampania = k and f.rodzaj = 'npc' and f.id = z.id
     where z.kampania = k and z.rodzaj = 'npc' and jsonb_typeof(z.dane#>array['zna', b]) = 'object' and not z.dane ? 'przyg' and coalesce(z.dane->>'typ', '') <> 'true') q $$;
@@ -126,7 +130,7 @@ begin
   if not kampania.jest_straznikiem(p_kampania) then raise exception 'brak dostępu'; end if;
   return kampania.zapisz_obraz(p_kampania, p_rodzaj, p_id, p_dane);
 end $$;
-revoke all on function kampania.znajomi(uuid, text), kampania.odkryte(uuid, text), kampania.dodatki(uuid, text), kampania.zapisz_obraz(uuid, text, text, text), public.kampania_obraz_zapisz(text, text, text), public.kampania_obraz(text, text, text), public.kampania_notatka(text, text, text, text),
+revoke all on function kampania.imie1(text), kampania.znajomi(uuid, text), kampania.odkryte(uuid, text), kampania.dodatki(uuid, text), kampania.zapisz_obraz(uuid, text, text, text), public.kampania_obraz_zapisz(text, text, text), public.kampania_obraz(text, text, text), public.kampania_notatka(text, text, text, text),
   public.kampania_obrazy_s(uuid), public.kampania_obraz_s(uuid, text, text), public.kampania_obraz_zapisz_s(uuid, text, text, text) from public, anon, authenticated;
 grant execute on function public.kampania_obraz_zapisz(text, text, text), public.kampania_obraz(text, text, text), public.kampania_notatka(text, text, text, text) to anon, authenticated;
 grant execute on function public.kampania_obrazy_s(uuid), public.kampania_obraz_s(uuid, text, text), public.kampania_obraz_zapisz_s(uuid, text, text, text) to authenticated;

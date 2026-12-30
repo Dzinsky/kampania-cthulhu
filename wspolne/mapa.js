@@ -36,95 +36,8 @@ window.MAPA = (() => {
     ['rzeka Hudson', -73.957, 40.876, 1.3, 'w'], ['East River', -73.9685, 40.7275, 4, 'w'], ['Harlem River', -73.9335, 40.830, 5, 'w'], ['Górna Zatoka', -74.050, 40.668, 1.6, 'w'], ['Dolna Zatoka', -74.045, 40.545, 1, 'w'], ['Zatoka Newark', -74.128, 40.683, 2.2, 'w'], ['Zatoka Jamaica', -73.850, 40.615, 1.8, 'w'], ['Cieśnina Narrows', -74.046, 40.608, 2.5, 'w'], ['Atlantyk', -73.88, 40.525, 1, 'w'],
     ['Harlem', -73.943, 40.812, 3], ['Washington Heights', -73.940, 40.846, 3], ['Yorkville', -73.951, 40.776, 4.5], ['Upper West Side', -73.976, 40.787, 4.5], ['San Juan Hill', -73.986, 40.773, 7], ['Hell’s Kitchen', -73.992, 40.761, 4.5], ['Dzielnica teatrów', -73.9855, 40.7585, 8], ['Chelsea', -74.000, 40.745, 4.5], ['Gashouse District', -73.978, 40.733, 7], ['Greenwich Village', -74.003, 40.7335, 4], ['Lower East Side', -73.983, 40.7175, 4], ['Chinatown', -73.9985, 40.7150, 9], ['Little Italy', -73.9965, 40.7205, 9], ['Dzielnica finansowa', -74.0095, 40.7060, 7], ['Red Hook', -74.010, 40.676, 3.5], ['Brooklyn Heights', -73.9955, 40.6960, 5], ['Williamsburg', -73.955, 40.711, 4], ['Greenpoint', -73.951, 40.7295, 4], ['Brownsville', -73.912, 40.663, 3], ['Bushwick', -73.922, 40.694, 3], ['Flatbush', -73.960, 40.640, 3], ['Bay Ridge', -74.028, 40.630, 3], ['Long Island City', -73.943, 40.7475, 5], ['Astoria', -73.923, 40.768, 3.5], ['Flushing', -73.825, 40.763, 2.5], ['South Bronx', -73.915, 40.815, 4], ['Rockaway', -73.835, 40.585, 2],
   ];
-  /* Punkty: rodzaj, ważność (1 najważniejsze), nazwa, długość, szerokość, opis. Rodzaje: k kolej, p promy i mosty, h dla hobo, u urzędy i szpitale, m miasto. */
-  const punkty = [
-    ['k', 1, 'Pennsylvania Station', -73.9935, 40.7506, 'Wielki dworzec Pennsylvania Railroad i Long Island Rail Road. Pociągi wjeżdżają tunelem pod Hudsonem, ciągną je lokomotywy elektryczne.'],
-    ['k', 1, 'Grand Central Terminal', -73.9772, 40.7527, 'Dworzec linii na północ i do Nowej Anglii. Perony są pod ziemią.'],
-    ['k', 1, 'Manhattan Transfer', -74.139, 40.741, 'Stacja przesiadkowa na bagnach w Harrison. Tu pociągi zmieniają lokomotywę parową na elektryczną. Nie ma wyjścia na ulicę.'],
-    ['k', 2, 'Dworzec w Hoboken', -74.0275, 40.7349, 'Kolej Lackawanna. Stąd promem albo koleją Hudson Tubes na Manhattan.'],
-    ['k', 2, 'Dworzec Pavonia', -74.0335, 40.7268, 'Kolej Erie, Jersey City. Prom do Chambers Street.'],
-    ['k', 2, 'Dworzec Exchange Place', -74.0335, 40.7164, 'Pennsylvania Railroad, Jersey City. Promy do Cortlandt i Desbrosses Street.'],
-    ['k', 2, 'Dworzec Communipaw', -74.0363, 40.7070, 'Central Railroad of New Jersey oraz Baltimore and Ohio. Rozległe tory i nabrzeża, prom do Liberty Street.'],
-    ['k', 2, 'Dworzec w Weehawken', -74.0180, 40.7660, 'Kolej West Shore, prom do 42. Ulicy.'],
-    ['k', 3, 'Dworzec w Newark', -74.1643, 40.7343, 'Pennsylvania Railroad, przy Market Street.'],
-    ['k', 2, 'Stacja Jamaica', -73.8080, 40.6997, 'Główny węzeł Long Island Rail Road.'],
-    ['k', 3, 'Dworzec w Long Island City', -73.9573, 40.7417, 'Long Island Rail Road, tuż nad East River.'],
-    ['k', 3, 'Dworzec przy Flatbush Avenue', -73.9777, 40.6846, 'Long Island Rail Road w śródmieściu Brooklynu, przesiadka do metra.'],
-    ['k', 3, 'Stacja 125. Ulica', -73.9390, 40.8053, 'Przystanek pociągów z Grand Central w Harlemie, na wiadukcie.'],
-    ['k', 2, 'Sunnyside Yard', -73.9270, 40.7485, 'Ogromna stacja postojowa, gdzie stoją i są czyszczone wagony z Penn Station.'],
-    ['k', 2, 'Tory przy 60. Ulicy', -73.9895, 40.7765, 'Stacja towarowa New York Central nad Hudsonem, między 60. a 72. Ulicą.'],
-    ['k', 3, 'Mott Haven Yard', -73.9240, 40.8205, 'Bocznice i warsztaty pociągów z Grand Central.'],
-    ['k', 2, '„Aleja Śmierci”', -74.0030, 40.7500, 'Pociągi towarowe jadą środkiem 10. i 11. Alei. Przed lokomotywą jedzie człowiek na koniu i ostrzega ludzi.'],
-    ['k', 3, 'Dworzec towarowy St. John’s Park', -74.0085, 40.7205, 'Południowy koniec towarowej linii New York Central.'],
-    ['k', 3, 'Greenville Yard', -74.0800, 40.6810, 'Tory, z których wagony towarowe płyną barkami do Brooklynu.'],
-    ['p', 1, 'Prom na Staten Island', -74.0130, 40.7010, 'Przystań South Ferry przy Battery. Miejskie promy do St. George.'],
-    ['p', 2, 'Przystań St. George', -74.0735, 40.6437, 'Prom z Manhattanu i początek kolei przez Staten Island.'],
-    ['p', 3, 'Przystań Chambers Street', -74.0130, 40.7163, 'Prom kolei Erie do Pavonii.'],
-    ['p', 3, 'Przystań Barclay Street', -74.0135, 40.7143, 'Prom kolei Lackawanna do Hoboken.'],
-    ['p', 3, 'Przystań Cortlandt Street', -74.0148, 40.7123, 'Promy do Exchange Place i Weehawken.'],
-    ['p', 3, 'Przystań Liberty Street', -74.0152, 40.7104, 'Prom kolei Jersey Central do Communipaw.'],
-    ['p', 3, 'Przystań Desbrosses Street', -74.0112, 40.7234, 'Prom Pennsylvania Railroad do Exchange Place.'],
-    ['p', 3, 'Przystań Christopher Street', -74.0112, 40.7325, 'Prom do Hoboken.'],
-    ['p', 3, 'Przystań 42. Ulica', -74.0025, 40.7614, 'Prom do Weehawken.'],
-    ['p', 3, 'Przystań 125. Ulica', -73.9605, 40.8185, 'Prom do Edgewater, gdzie są tramwaje do New Jersey.'],
-    ['p', 3, 'Przystań Dyckman Street', -73.9330, 40.8690, 'Prom samochodowy pod skały Palisades. Mostu przez Hudson jeszcze nie ma.'],
-    ['p', 1, 'Most Brookliński', -73.9969, 40.7061, 'Otwarty w 1883 roku. Kolejka, tramwaje i chodnik dla pieszych.'],
-    ['p', 3, 'Most Manhattański', -73.9908, 40.7075, 'Otwarty w 1909 roku, z torami metra.'],
-    ['p', 2, 'Most Williamsburski', -73.9722, 40.7134, 'Otwarty w 1903 roku, łączy Lower East Side z Williamsburgiem.'],
-    ['p', 2, 'Most Queensboro', -73.9548, 40.7570, 'Otwarty w 1909 roku, przechodzi nad Wyspą Blackwella.'],
-    ['p', 2, 'Most Hell Gate', -73.9220, 40.7820, 'Otwarty w 1916 roku wielki most kolejowy, tędy pociągi jadą z Penn Station do Nowej Anglii.'],
-    ['p', 3, 'High Bridge', -73.9302, 40.8423, 'Najstarszy most miasta, z 1848 roku. Niesie wodociąg i ścieżkę dla pieszych.'],
-    ['h', 1, 'Bowery', -73.9932, 40.7225, 'Ulica tanich noclegowni, jadłodajni i biur pośrednictwa. Nad nią hałasuje kolej nadziemna Trzeciej Alei. Dawne saloony zamknęła prohibicja.'],
-    ['h', 1, 'Miejski Dom Noclegowy', -73.9757, 40.7378, '432 East 25th Street. Przyjmuje za darmo: prysznic, lekarz, odkażanie ubrań, skromny posiłek i łóżko, najwyżej trzy noce. Kto wraca czwarty raz w miesiącu, może trafić do domu pracy.'],
-    ['h', 2, 'Bowery Mission', -73.9929, 40.7221, '227 Bowery. Misja z nabożeństwami i kolejką po chleb.'],
-    ['h', 2, 'Mills House nr 1', -74.0000, 40.7281, '160 Bleecker Street. Wielki tani hotel dla samotnych mężczyzn, setki maleńkich pokoi.'],
-    ['h', 2, 'Union Square', -73.9905, 40.7359, 'Miejsce wieców robotniczych, w pobliżu biura związków i lewicowych pism.'],
-    ['h', 3, 'Cooper Union', -73.9905, 40.7291, 'Bezpłatna szkoła z czytelnią i salą na wiece, na północnym końcu Bowery.'],
-    ['u', 1, 'Komenda Główna Policji', -73.9975, 40.7203, '240 Centre Street, okazały gmach z kopułą.'],
-    ['u', 2, 'The Tombs', -74.0013, 40.7163, 'Więzienie miejskie przy Centre Street, obok sądu karnego. Tu czeka się na proces.'],
-    ['u', 1, 'Szpital Bellevue', -73.9753, 40.7393, 'Miejski szpital dla ubogich nad East River. Ma oddział psychiatryczny, obok jest miejska kostnica.'],
-    ['u', 1, 'Ellis Island', -74.0396, 40.6995, 'Stacja imigracyjna. Od maja 1921 obowiązują limity przyjazdów.'],
-    ['u', 2, 'Wyspa Blackwella', -73.9510, 40.7610, 'Więzienie, dom pracy, przytułek i szpitale. W 1921 roku dostaje nazwę Welfare Island.'],
-    ['u', 2, 'Wyspa Warda', -73.9290, 40.7830, 'Wielki stanowy szpital psychiatryczny.'],
-    ['u', 2, 'Wyspa Hart', -73.7700, 40.8530, 'Miejski cmentarz bezimiennych i ubogich oraz dom poprawczy.'],
-    ['u', 3, 'Wyspa North Brother', -73.8980, 40.8010, 'Szpital zakaźny Riverside. Mieszka tu w izolacji Mary Mallon, „Tyfusowa Mary”.'],
-    ['u', 2, 'Ratusz', -74.0060, 40.7128, 'Siedziba burmistrza Johna Hylana. Obok wysoki gmach urzędów miejskich.'],
-    ['u', 3, 'Poczta Główna', -73.9955, 40.7514, 'Naprzeciw Penn Station, przy Ósmej Alei.'],
-    ['u', 3, 'Raymond Street Jail', -73.9775, 40.6915, 'Więzienie w Brooklynie.'],
-    ['m', 1, 'Times Square', -73.9862, 40.7560, 'Teatry, kina i świetlne reklamy.'],
-    ['m', 1, 'Biblioteka Publiczna', -73.9822, 40.7532, 'Główny gmach przy Piątej Alei i 42. Ulicy, otwarty w 1911 roku. Czytelnia dostępna dla każdego.'],
-    ['m', 1, 'Wall Street', -74.0107, 40.7069, 'Giełda i bank Morgana. Na murze banku są ślady po wybuchu bomby z września 1920 roku.'],
-    ['m', 2, 'Woolworth Building', -74.0082, 40.7124, 'Najwyższy budynek świata, 57 pięter.'],
-    ['m', 1, 'Central Park', -73.9665, 40.7812, 'Największy park Manhattanu.'],
-    ['m', 2, 'Metropolitan Museum', -73.9632, 40.7794, 'Muzeum sztuki, bogaty dział egipski.'],
-    ['m', 2, 'Muzeum Historii Naturalnej', -73.9740, 40.7813, 'Szkielety dinozaurów i zbiory z wypraw z całego świata.'],
-    ['m', 2, 'Uniwersytet Columbia', -73.9622, 40.8080, 'Biblioteki i uczeni wielu dziedzin.'],
-    ['m', 2, 'Madison Square Garden', -73.9857, 40.7430, 'Hala przy 26. Ulicy i Madison Avenue: boks, wyścigi kolarskie, cyrk.'],
-    ['m', 3, 'Flatiron Building', -73.9897, 40.7411, 'Wieżowiec w kształcie żelazka.'],
-    ['m', 3, 'Katedra Świętego Patryka', -73.9760, 40.7585, 'Katolicka katedra przy Piątej Alei.'],
-    ['m', 3, 'Trinity Church', -74.0121, 40.7081, 'Stary kościół z cmentarzem na wylocie Wall Street.'],
-    ['m', 3, 'Mulberry Bend', -73.9997, 40.7152, 'Park w miejscu dawnych slumsów Five Points, na granicy Chinatown i Little Italy.'],
-    ['m', 3, 'Washington Square', -73.9973, 40.7309, 'Łuk triumfalny i artystyczna Greenwich Village.'],
-    ['m', 3, 'Chelsea Piers', -74.0100, 40.7470, 'Nabrzeża wielkich liniowców oceanicznych.'],
-    ['m', 3, 'Targ rybny Fulton', -74.0025, 40.7060, 'Hurtowy targ nad East River, najruchliwszy przed świtem.'],
-    ['m', 2, 'Polo Grounds', -73.9375, 40.8311, 'Stadion baseballowy, grają tu Giants i Yankees.'],
-    ['m', 2, 'Zoo w Bronksie', -73.8765, 40.8505, 'Obok jest też ogród botaniczny.'],
-    ['m', 3, 'Cmentarz Woodlawn', -73.8730, 40.8890, 'Rozległy cmentarz na północy Bronksu.'],
-    ['m', 1, 'Coney Island', -73.9800, 40.5755, 'Plaża i lunaparki, od 1920 roku można tu dojechać metrem.'],
-    ['m', 2, 'Prospect Park', -73.9690, 40.6600, 'Największy park Brooklynu.'],
-    ['m', 3, 'Cmentarz Green-Wood', -73.9910, 40.6530, 'Wzgórza, stawy i okazałe grobowce.'],
-    ['m', 2, 'Stocznia marynarki', -73.9700, 40.7010, 'Brooklyn Navy Yard, okręty wojenne i tysiące robotników.'],
-    ['m', 2, 'Bush Terminal', -74.0120, 40.6570, 'Wielki zespół magazynów, fabryk i nabrzeży z własną koleją.'],
-    ['m', 3, 'Erie Basin', -74.0160, 40.6690, 'Port dla statków do remontu i barek w Red Hook.'],
-    ['m', 1, 'Statua Wolności', -74.0445, 40.6892, 'Na wyspie, która nazywa się jeszcze Bedloe’s Island.'],
-    ['m', 3, 'Governors Island', -74.0165, 40.6895, 'Baza wojskowa, wstęp tylko za zgodą.'],
-    ['m', 2, 'Wysypisko popiołu Corona', -73.8450, 40.7460, 'Bagna zasypywane popiołem i śmieciami z Brooklynu, przez środek jadą pociągi.'],
-    ['m', 3, 'Rockaway Beach', -73.8150, 40.5840, 'Letnisko: plaże, bungalowy i lunapark.'],
-  ];
-  /* Podpis mówi od razu, czym jest miejsce. Nazwa z listy wyżej jest kluczem w bazie, więc jej nie zmieniaj. */
-  const PODP = { 'Pennsylvania Station': 'Dworzec Pennsylvania', 'Grand Central Terminal': 'Dworzec Grand Central', 'Manhattan Transfer': 'Stacja Manhattan Transfer', 'Sunnyside Yard': 'Wagonownia Sunnyside', 'Tory przy 60. Ulicy': 'Stacja towarowa, 60. Ulica', 'Mott Haven Yard': 'Wagonownia Mott Haven', '„Aleja Śmierci”': 'Pociągi na ulicy („Aleja Śmierci”)', 'Dworzec towarowy St. John’s Park': 'Dworzec towarowy St. John’s', 'Greenville Yard': 'Stacja towarowa Greenville', 'High Bridge': 'Most High Bridge',
-    'Bowery': 'Bowery, ulica noclegowni', 'Bowery Mission': 'Misja Bowery', 'Mills House nr 1': 'Tani hotel Mills House', 'Union Square': 'Plac Union Square', 'Cooper Union': 'Szkoła Cooper Union', 'The Tombs': 'Więzienie The Tombs', 'Ellis Island': 'Ellis Island, imigranci', 'Wyspa Blackwella': 'Wyspa Blackwella, więzienie', 'Wyspa Warda': 'Wyspa Warda, szpital psychiatryczny', 'Wyspa Hart': 'Wyspa Hart, cmentarz ubogich', 'Wyspa North Brother': 'Wyspa North Brother, szpital zakaźny', 'Raymond Street Jail': 'Więzienie Raymond Street',
-    'Times Square': 'Times Square, teatry', 'Wall Street': 'Giełda, Wall Street', 'Woolworth Building': 'Wieżowiec Woolwortha', 'Metropolitan Museum': 'Muzeum sztuki Metropolitan', 'Madison Square Garden': 'Hala Madison Square Garden', 'Flatiron Building': 'Wieżowiec Flatiron', 'Trinity Church': 'Kościół Trinity', 'Mulberry Bend': 'Park Mulberry Bend', 'Washington Square': 'Plac Washington Square', 'Chelsea Piers': 'Port liniowców Chelsea', 'Polo Grounds': 'Stadion Polo Grounds', 'Coney Island': 'Plaża i lunaparki Coney Island', 'Bush Terminal': 'Magazyny Bush Terminal', 'Erie Basin': 'Port Erie Basin', 'Governors Island': 'Wyspa wojskowa Governors', 'Rockaway Beach': 'Plaża Rockaway' };
+  /* Gotowe punkty i podpisy są w straznik/punkty.js. Aplikacja gracza ich nie wczytuje i zna tylko miejsca z bazy. */
+  const { punkty = [], PODP = {} } = window.PUNKTY || {};
   const podp = n => Object.hasOwn(PODP, n) ? PODP[n] : n;
   /* Geografia na jednostki rysunku: szerokość 1000, wysokość 968. */
   const KX = 1000 / .6, KY = KX / .758, W = 1000, H = 968, xy = (l, s) => [(l + 74.30) * KX, (40.93 - s) * KY], geo = (x, y) => [x / KX - 74.30, 40.93 - y / KY];
@@ -139,7 +52,7 @@ window.MAPA = (() => {
   const linieR = new Map(), linieE = (n, w, l) => linieR.get(l) || linieR.set(l, l.map(p => p.map(q => xy(...q)))).get(l);
   const szer = (t, r) => t.length * r * .56;
   /* Podpina ruch do świeżo narysowanej mapy. st = {x, y, k} to środek i powiększenie, przechowywane poza rysunkiem. */
-  function ruch(svg, st, { moje, ukryte, wybrane, ulubione, tylkoU, stuk, E }) {
+  function ruch(svg, st, { moje, ukryte, wybrane, ulubione, tylkoU, stuk, E, gracz }) {
     const naz = svg.querySelector('#naz'), pal = new Map(); let przes = 0, plan = 0, start = null;
     const wym = () => { const b = svg.getBoundingClientRect(); return [b.width || 340, b.height || 480, b]; };
     /* przy k = 1 cała mapa mieści się na szerokość */
@@ -155,7 +68,7 @@ window.MAPA = (() => {
       if (!svg.isConnected) return;
       const [w, h] = wym(), u = jedn(), zaj = [[w - 60, 0, w, 176]], uk = ukryte(), wy = wybrane(), out = [], ek = (x, y) => [(x - st.x) / u + w / 2, (y - st.y) / u + h / 2];
       const wolne = b => b[2] > 2 && b[0] < w - 2 && b[3] > 0 && b[1] < h && !zaj.some(z => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]);
-      const MO = moje(), zas = new Set(MO.map(o => o.p).filter(Boolean)), P = [...MO.map(o => ({ id: 'w' + o.id, r: o.r || 'w', w: o.r && o.r !== 'w' ? (punkty.find(q => q[2] === o.p)?.[1] || 2) : 0, n: podp(o.n) || 'Bez nazwy', kl: o.n, x: o.x, y: o.y })), ...punkty.map(([r, wa, n, x, y], i) => ({ id: 'p' + i, r, w: wa, n: podp(n), kl: n, x, y })).filter(p => !zas.has(p.kl))].map(p => ulubione(p.id) ? { ...p, w: 0, u: true, n: '★ ' + p.n } : p).filter(p => p.id === wy || (tylkoU() ? p.u : !uk.includes(p.r))).map(p => { const [x, y] = xy(p.x, p.y); return { ...p, X: x, Y: y, e: ek(x, y) }; }).filter(p => p.e[0] > -20 && p.e[0] < w + 20 && p.e[1] > -20 && p.e[1] < h + 40).sort((a, z) => (z.id === wy) - (a.id === wy) || !!z.u - !!a.u || a.w - z.w);
+      const MO = moje(), zas = new Set(MO.map(o => o.p).filter(Boolean)), P = [...MO.map(o => ({ id: o.k || 'w' + o.id, r: o.r || 'w', w: !gracz && o.r && o.r !== 'w' ? (punkty.find(q => q[2] === o.p)?.[1] || 2) : 0, n: podp(o.n) || 'Bez nazwy', kl: o.n, x: o.x, y: o.y })), ...punkty.map(([r, wa, n, x, y], i) => ({ id: 'p' + i, r, w: wa, n: podp(n), kl: n, x, y })).filter(p => !zas.has(p.kl))].map(p => ulubione(p.id) ? { ...p, w: 0, u: true, n: '★ ' + p.n } : p).filter(p => p.id === wy || (tylkoU() ? p.u : !uk.includes(p.r))).map(p => { const [x, y] = xy(p.x, p.y); return { ...p, X: x, Y: y, e: ek(x, y) }; }).filter(p => p.e[0] > -20 && p.e[0] < w + 20 && p.e[1] > -20 && p.e[1] < h + 40).sort((a, z) => (z.id === wy) - (a.id === wy) || !!z.u - !!a.u || a.w - z.w);
       /* Drugorzędne punkty dopiero po przybliżeniu, żeby na początku było czytelnie. */
       const kand = P.filter(p => p.id === wy || p.w <= (st.k < 3 ? 1 : st.k < 5.5 ? 2 : 3));
       /* Punkt pokazuje się tylko razem z podpisem. Bez miejsca na podpis czeka na przybliżenie; zawsze widać wybrany i własne, a przy największym zbliżeniu wszystkie. */
