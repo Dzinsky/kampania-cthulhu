@@ -2,7 +2,7 @@
    index.html podaje swoje funkcje w `api`, a dostaje widoki, akcje przycisków (data-a) i formularze (data-f).
    Zbiory leżą w tabeli kampania.zbiory, której gracze nie widzą. W tym pliku nie ma treści kampanii. */
 window.MODULY = {
-  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle', 'ulubione'],
+  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle', 'ulubione', 'slownik'],
   start(api) {
     const { S, all, num, zl, E, save, edit, add, drop, toast, draw, open, here, pelne, zwany, calosc, rany, progW, przelicz, maR, ranyG, pytaU, zPW, msc, zloz, szt, doloz, ileT, duza, reka, val, pole, day, me, route, uid, zwin } = api;
     const D = new Proxy({}, { get: (_, k) => api.D()[k], set: (_, k, v) => { api.D()[k] = v; return true; } });
@@ -845,7 +845,14 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     }
 
     /* ---------- widoki ---------- */
-    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'tarcze, liczniki, informacje', all('bohaterowie').reduce((a, t) => a + ['liczniki', 'wpisy'].reduce((c, f) => c + (t[f] || []).length, 0) + (t.tarcze || []).filter(tarS).length, 0)], ['npc', 'NPC', 'konkretne osoby i kto je zna', osoby().length], ['generator', 'Generator ludzi', 'typy do walki i na nowych NPC', typy().length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'Twoje wpisy, święta i historia', wydarzenia().length], ['watki', 'Wątki', 'plotki i sprawy na wiele sesji', otwarteW().length], ['miejsca', 'Miejsca', 'opisy, adresy, co tu można', miejsca().length], ['mapa', 'Mapa', 'Nowy Jork w 1921, Twoje miejsca', all('mapa').length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
+    /* Słowniczek: wpis `slownik/hobo` {h: [[słowo, dosłownie, znaczenie, pochodzenie]]}. Treść leży tylko w bazie. */
+    const hasla = () => S.slownik.get('hobo')?.h || [];
+    function slownik() {
+      const gr = new Map(); hasla().forEach(x => { const l = x[0][0].toUpperCase(); gr.set(l, [...(gr.get(l) || []), x]); });
+      const wpis = ([e, p, d, t]) => `<div class="slo" data-nz="${E([e, p, d].join(' '))}"><p><b>${E(e)}</b>${p ? ` <i>${E(p)}</i>` : ''}</p><p>${E(d).replace('(obraźl.)', '<small>obraźliwe</small>')}</p>${t ? `<p class="soft">${E(t)}</p>` : ''}</div>`;
+      return gr.size ? `${szukaj('Szukaj po angielsku albo po polsku')}<p class="soft">Obok słowa jest jego dosłowne tłumaczenie, niżej znaczenie i pochodzenie.</p>${[...gr].map(([l, q]) => `<div data-gr="sl-${E(l)}"><button class="dzial" data-a="dzial" data-v="sl-${E(l)}">${E(l)}<span class="soft">${q.length}</span></button><div data-tr hidden>${q.map(wpis).join('')}</div></div>`).join('')}` : '<p class="soft">Słowniczek jest pusty.</p>';
+    }
+    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'tarcze, liczniki, informacje', all('bohaterowie').reduce((a, t) => a + ['liczniki', 'wpisy'].reduce((c, f) => c + (t[f] || []).length, 0) + (t.tarcze || []).filter(tarS).length, 0)], ['npc', 'NPC', 'konkretne osoby i kto je zna', osoby().length], ['generator', 'Generator ludzi', 'typy do walki i na nowych NPC', typy().length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'Twoje wpisy, święta i historia', wydarzenia().length], ['watki', 'Wątki', 'plotki i sprawy na wiele sesji', otwarteW().length], ['miejsca', 'Miejsca', 'opisy, adresy, co tu można', miejsca().length], ['mapa', 'Mapa', 'Nowy Jork w 1921, Twoje miejsca', all('mapa').length], ['slownik', 'Słowniczek hobo', 'gwara, tłumaczenie, znaczenie', hasla().length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
     /* Dwa widoki tych samych danych: poza sesją (bazy b, scenariusze c) i w sesji (s). Karta zostaje w tym widoku, z którego się ją otworzyło. */
     /* Po odświeżeniu strony karta wraca do tego samego widoku. */
     const pamCz = v => { try { return v ? sessionStorage.setItem('straznik-widok', v) : sessionStorage.getItem('straznik-widok'); } catch { return ''; } };
@@ -864,7 +871,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       if (m) return x(S[m[1]].get(m[2])?.n || TYPY[m[1]].jeden, karta(m[1], m[2]), wroc(skad(S.walki.has(S[m[1]].get(m[2])?.przyg) ? 'w-' + S[m[1]].get(m[2]).przyg : S[m[1]].get(m[2])?.typ ? 'generator' : m[1])));
       if (r === 'walka') { const w = trwajaca(); return w ? widok('w-' + w.id) : widok('walki'); }
       return { baza: () => x('Bazy', baza()), sesja: () => x(open() ? 'Sesja ' + num(open().no) : 'Sesja', sesja()), scenariusze: () => x('Scenariusze', listaSc()), watki: () => x('Wątki', listaW(), wroc(wSesjiN() ? 'sesja' : 'baza')), miejsca: () => x('Miejsca', listaM(), wroc(wSesjiN() ? 'sesja' : 'baza')), npc: () => x('NPC', listaNpc(), wroc(wSesjiN() ? 'sesja' : 'baza')), generator: () => x('Generator ludzi', generator(), wroc(wSesjiN() ? 'npc' : 'baza')), potwory: () => x('Potwory', listaKart('potwory'), wroc('baza')), bohaterowie: () => x('Tajne o bohaterach', bohaterowie(), wroc('baza')), ceny: () => x('Przedmioty', ceny(), wroc('baza')), bronie: () => x('Broń', bronie(), wroc('baza')),
-        kalendarz: () => x('Kalendarz', kalendarz(), W.cz === 's' && open() ? wroc('sesja') : ''), mapa: () => x('Nowy Jork, 1921', mapa(), wroc(W.cz === 's' && open() ? 'sesja' : 'baza')),
+        slownik: () => x('Słowniczek hobo', slownik(), wroc(wSesjiN() ? 'sesja' : 'baza')), kalendarz: () => x('Kalendarz', kalendarz(), W.cz === 's' && open() ? wroc('sesja') : ''), mapa: () => x('Nowy Jork, 1921', mapa(), wroc(W.cz === 's' && open() ? 'sesja' : 'baza')),
         nowa: () => open() ? x('Sesja trwa', '<p>Sesja już trwa. <a href="#sesja" style="color:inherit">Przejdź do sesji</a></p>') : x('Nowa sesja', nowaSesja(), wroc('sesja')), rozlicz: () => x('Koniec sesji', rozlicz(), wroc('sesja')), walki: () => x('Walka', listaWalk()), sklep: () => x('Sklep', sklep()) }[r]?.() || null;
     }
     /* Dolny pasek ma dwa zestawy: poza sesją bazy i przygotowania, w sesji tylko to, co potrzebne przy stole. */

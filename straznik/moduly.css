@@ -190,3 +190,4 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 /* walka: Poczytalność i Szczęście bohatera pod Wytrzymałością, wszystkie trzy w jednym okienku */
 .psz{display:flex;flex-wrap:wrap;gap:0 18px}.psz button{border:0;padding:4px 0;min-height:40px;font-weight:500;text-decoration:underline dotted;text-underline-offset:5px}.psz b{font-size:18px}.zmpw .trzy{flex:1 1 76px;font-size:14px}.zmpw .trzy input{width:100%;text-align:center}
 .rodzM{display:flex;align-items:center;gap:7px;margin:4px 0 0}
+.slo{padding:10px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.slo p{margin:0 0 3px}.slo b{font-size:18px}.slo i{margin-left:6px}.slo small{border:1px solid;border-radius:3px;padding:0 5px;color:var(--red)}
