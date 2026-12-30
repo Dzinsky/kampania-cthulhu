@@ -12,7 +12,7 @@ window.MODULY = {
     const ustaw = (k, id, ch, wolno) => S[k].has(id) ? edit(k, id, ch, wolno) : save(k, id, ch, wolno);
     /* Kopie zrobione na scenariusz (pole przyg) mają własne karty, ale na listach bazy ich nie ma. */
     const poNazwie = k => all(k).filter(o => !o.przyg).sort((a, z) => String(a.n || '').localeCompare(z.n || '', 'pl'));
-    const badacze = () => all('badacze').sort((a, z) => !!z.stale - !!a.stale || String(a.name).localeCompare(z.name, 'pl'));
+    const badacze = () => all('badacze').sort((a, z) => String(a.name).localeCompare(z.name, 'pl'));
     /* W trakcie sesji wszystko dotyczy tylko osób przy stole. */
     const grajacy = () => { const s = open(), h = here(s); return badacze().filter(b => !s || h.includes(b.id)); };
     const guzik = (a, v, t, x = '') => `<button data-a="${a}" data-v="${E(v)}" ${x}>${t}</button>`;
@@ -277,7 +277,9 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
 
     /* ---------- sesja ---------- */
     function nowaSesja() {
-      W.sklad ||= new Set(badacze().filter(b => b.stale).map(b => b.id));
+      /* Na początek zaznaczeni są ci, którzy grali ostatnio, a przed pierwszą sesją wszyscy. */
+      const ost = all('sesje').sort((a, z) => num(z.no) - num(a.no))[0], byli = ost ? here(ost) : [];
+      W.sklad ||= new Set(badacze().filter(b => !byli.length || byli.includes(b.id)).map(b => b.id));
       return `<p>Zaznacz, kto dziś gra. Karty, walka i sklep pokażą tylko te postacie. Skład możesz zmienić w trakcie.</p>
         <div class="chipy" style="flex-direction:column;align-items:stretch;max-width:520px">${badacze().map(b => `<button id="h-${E(b.id)}" data-a="zazn" data-v="${E(b.id)}" aria-pressed="${W.sklad.has(b.id)}" style="text-align:left">${W.sklad.has(b.id) ? '✓ ' : ''}${E(pelne(b))}<small style="display:block;font-weight:500">${E(b.player || 'Bez gracza')}</small></button>`).join('') || '<p class="soft">Najpierw dodaj badaczy w Bazach.</p>'}</div>
         ${plany().length ? `<p style="margin-top:14px">Co gracie?</p><div class="chipy">${plany().map(w => guzik('gramy', w.id, (w.gra ? '✓ ' : '') + E(w.n || 'Bez nazwy'), `aria-pressed="${!!w.gra}"`)).join('')}</div>` : ''}
