@@ -2,7 +2,7 @@
    index.html podaje swoje funkcje w `api`, a dostaje widoki, akcje przycisków (data-a) i formularze (data-f).
    Zbiory leżą w tabeli kampania.zbiory, której gracze nie widzą. W tym pliku nie ma treści kampanii. */
 window.MODULY = {
-  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle'],
+  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle', 'ulubione'],
   start(api) {
     const { S, all, num, zl, E, save, edit, add, drop, toast, draw, open, here, pelne, zwany, calosc, rany, progW, przelicz, maR, ranyG, pytaU, zPW, msc, zloz, szt, doloz, ileT, duza, reka, val, pole, day, me, route, uid, zwin } = api;
     const D = new Proxy({}, { get: (_, k) => api.D()[k], set: (_, k, v) => { api.D()[k] = v; return true; } });
@@ -794,11 +794,15 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const zajete = () => new Set(all('mapa').map(o => o.p).filter(Boolean)), RODZM = () => window.MAPA?.RODZ || [['w', 'Moje miejsca']];
     const miejsca = () => { const z = zajete(); return [...all('mapa').map(o => ({ ...o, k: 'w' + o.id, r: o.r || 'w' })), ...(window.MAPA?.punkty || []).map((p, i) => ({ k: 'p' + i, r: p[0], n: p[2], o: p[5] })).filter(o => !z.has(o.n))].sort((a, z) => String(a.n || '').localeCompare(z.n || '', 'pl')); };
     const tutaj = k => k[0] === 'w' ? osoby().filter(o => o.msc === k.slice(1)) : [];
+    /* Ulubione: wpis `ulubione/mapa` {l}, klucze jak przy przypinaniu: „p:Nazwa” gotowego punktu albo „w…” własnego miejsca. */
+    const ulK = k => k[0] === 'p' ? 'p:' + window.MAPA.punkty[+k.slice(1)]?.[2] : S.mapa.get(k.slice(1))?.p ? 'p:' + S.mapa.get(k.slice(1)).p : k;
+    const ulub = k => (S.ulubione.get('mapa')?.l || []).includes(ulK(k)), gwiazdka = k => guzik('ulub', k, ulub(k) ? '★ Ulubione' : '☆ Dodaj do ulubionych', `aria-pressed="${ulub(k)}"`);
     const skrot = t => { t = String(t || ''); return t.length > 90 ? t.slice(0, 88).replace(/\s+\S*$/, '') + '…' : t; };
     const wierszM = o => `<div class="wiersz" data-nz="${E([o.n, o.adr, o.o, o.mozna, o.kto].join(' '))}"><div><a href="#m-${E(o.k)}">${E(window.MAPA?.podp(o.n) || o.n || 'Bez nazwy')}</a><small>${E(skrot(o.o))}</small></div></div>`;
+    const grupaU = (g, l) => l.length ? `<div data-gr="${g}-ul" data-ul><button class="dzial" data-a="dzial" data-v="${g}-ul">★ Ulubione<span class="soft">${l.length}</span></button><div data-tr hidden>${l.join('')}</div></div>` : '';
     function listaM() {
       const l = miejsca();
-      return `${szukaj('Szukaj miejsca, ulicy albo hasła')}${RODZM().map(([k, t]) => [k, t, l.filter(o => o.r === k)]).filter(x => x[2].length).sort((a, z) => (z[0] === 'w') - (a[0] === 'w')).map(([k, t, q]) => `<div data-gr="mm-${k}"><button class="dzial" data-a="dzial" data-v="mm-${k}">${t}<span class="soft">${q.length}</span></button><div data-tr hidden>${q.map(wierszM).join('')}</div></div>`).join('')}
+      return `${szukaj('Szukaj miejsca, ulicy albo hasła')}${grupaU('mm', l.filter(o => ulub(o.k)).map(wierszM))}${RODZM().map(([k, t]) => [k, t, l.filter(o => o.r === k)]).filter(x => x[2].length).sort((a, z) => (z[0] === 'w') - (a[0] === 'w')).map(([k, t, q]) => `<div data-gr="mm-${k}"><button class="dzial" data-a="dzial" data-v="mm-${k}">${t}<span class="soft">${q.length}</span></button><div data-tr hidden>${q.map(wierszM).join('')}</div></div>`).join('')}
         ${zwin('noweM', 'Dodaj miejsce', `<form class="pay" data-f="noweM" style="grid-template-columns:1fr auto">${val('nm', 'Nazwa miejsca', 'maxlength="80"')}<button class="main">Dodaj</button></form>`)}<p style="margin-top:14px"><a href="#mapa" style="color:inherit">Otwórz mapę</a></p>`;
     }
     function kartaMsc(k) {
@@ -808,7 +812,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         <div class="chipy">${guzik('pokaz', 'popr', 'Gotowe', 'class="main"')}${guzik('naMapie', k, o.x == null ? 'Zaznacz na mapie' : 'Przesuń na mapie')}${guzik('usunMiejsce', x.id, o.p ? 'Przywróć krótki opis' : 'Usuń', 'class="link neg"')}</div>`;
       return `<div class="msc">${o.adr ? `<p class="soft">${E(o.adr)}</p>` : ''}${akap('', o.o) || '<p class="soft">Bez opisu.</p>'}${akap('Co tu można', o.mozna)}${akap('Kogo tu spotkać', o.kto)}
         ${l.length ? `<h2>Osoby z bazy NPC</h2>${l.map(q => `<div class="wiersz"><div><a href="#npc-${E(q.id)}">${E(q.n)}</a><small>${E(q.kim)}</small></div></div>`).join('')}` : ''}${akap('Moje notatki', o.notatki)}${przypiete('m', m => kluczM(m) === k)}${watkiO(t => (t.msc || []).some(m => kluczM(m) === k))}</div>
-        <div class="chipy">${guzik('osobaTu', k, 'Stwórz tu osobę')}${guzik('popraw', k, 'Popraw opis')}${o.x == null ? '' : guzik('pokazM', k, 'Pokaż na mapie')}</div>`;
+        <div class="chipy">${window.MAPA ? gwiazdka(k) : ''}${guzik('osobaTu', k, 'Stwórz tu osobę')}${guzik('popraw', k, 'Popraw opis')}${o.x == null ? '' : guzik('pokazM', k, 'Pokaż na mapie')}</div>`;
     }
     const znakM = k => `<svg class="zn r-${k}" viewBox="-9 ${k === 'w' ? -21 : -9} 18 ${k === 'w' ? 22 : 18}" aria-hidden="true">${window.MAPA.ZNAK[k]}</svg>`;
     function kartaM() {
@@ -816,16 +820,17 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       if (M.gdzie) return `<form class="new" data-f="miejsce">${val('mn', 'Nazwa miejsca', 'maxlength="80"')}<textarea id="mo" data-d aria-label="Opis" placeholder="Opis, może zostać pusty">${E(D.mo)}</textarea><button class="main">Zapisz miejsce</button>${guzik('mapaTryb', '', 'Anuluj', 'type="button"')}</form>`;
       const o = M.wy && miejsce(M.wy); if (!o) return '<p class="soft">Dotknij punktu albo nazwy, żeby zobaczyć opis. Po przybliżeniu pojawia się więcej miejsc.</p>';
       const w = M.wy[0] === 'w';
-      return `<h2 style="margin:0">${E(window.MAPA.podp(o.n))}</h2><p class="soft rodzM">${znakM(o.r || 'w')}${(RODZM().find(x => x[0] === (o.r || 'w')) || [])[1] || ''}</p><p class="not" style="margin:6px 0 0">${E(w ? skrot(o.o) : o.o)}</p><div class="chipy"><a class="przyc" href="#m-${E(M.wy)}">Otwórz opis</a>${w ? guzik('mapaTryb', 'przenies', 'Przenieś') + guzik('usunMiejsce', M.wy.slice(1), o.p ? 'Przywróć krótki opis' : 'Usuń', 'class="link neg"') : ''}</div>`;
+      return `<h2 style="margin:0">${E(window.MAPA.podp(o.n))}</h2><p class="soft rodzM">${znakM(o.r || 'w')}${(RODZM().find(x => x[0] === (o.r || 'w')) || [])[1] || ''}</p><p class="not" style="margin:6px 0 0">${E(w ? skrot(o.o) : o.o)}</p><div class="chipy"><a class="przyc" href="#m-${E(M.wy)}">Otwórz opis</a>${gwiazdka(M.wy)}${w ? guzik('mapaTryb', 'przenies', 'Przenieś') + guzik('usunMiejsce', M.wy.slice(1), o.p ? 'Przywróć krótki opis' : 'Usuń', 'class="link neg"') : ''}</div>`;
     }
+    const wierszP = ([id, n]) => `<div class="wiersz" data-nz="${E(n)}"><button class="link" data-a="mapaPokaz" data-v="${E(id)}" style="text-align:left">${E(n)}</button></div>`;
     function mapa() {
       if (!window.MAPA) return '<p>Nie udało się wczytać mapy. Odśwież stronę.</p>';
       const A = window.MAPA, znak = znakM, wszM = miejsca().filter(o => o.k[0] === 'p' || o.x != null);
       return `<div class="mapa ${M.duza ? 'duza' : ''} ${M.tryb ? 'celuj' : ''}">${A.rys(E)}<div class="mzoom"><button data-zoom="1.8" aria-label="Przybliż">+</button><button data-zoom="0.55" aria-label="Oddal">−</button>${guzik('mapaDuza', '', M.duza ? '✕' : '⛶', `aria-label="${M.duza ? 'Zamknij pełny ekran' : 'Pełny ekran'}"`)}</div><div class="mopis" id="mopis">${kartaM()}</div></div>
         ${M.tryb || M.gdzie ? '' : `<div class="chipy">${guzik('mapaTryb', 'nowe', 'Dodaj moje miejsce', 'class="main" id="nowem"')}</div>`}
-        <div class="chipy filtr" role="group" aria-label="Co pokazywać">${A.RODZ.map(([k, t]) => guzik('mapaUkryj', k, znak(k) + t, `aria-pressed="${!M.uk.includes(k)}"`)).join('')}</div>
-        ${szukaj('Szukaj miejsca')}${A.RODZ.map(([k, t]) => [k, t, wszM.filter(o => o.r === k).map(o => [o.k, A.podp(o.n) || 'Bez nazwy'])]).filter(x => x[2].length).map(([k, t, l]) => `<div data-gr="mapa-${k}"><button class="dzial" data-a="dzial" data-v="mapa-${k}">${t}<span class="soft">${l.length}</span></button><div data-tr hidden>${l.map(([id, n]) => `<div class="wiersz" data-nz="${E(n)}"><button class="link" data-a="mapaPokaz" data-v="${E(id)}" style="text-align:left">${E(n)}</button></div>`).join('')}</div></div>`).join('')}
-        <p class="soft" style="margin-top:16px">Mapa poglądowa, stan z 1921 roku. Brzegi są dzisiejsze i uproszczone, tory, ulice i punkty naniesione w przybliżeniu. Dane: NYC Department of City Planning, © autorzy OpenStreetMap.</p>`;
+        <div class="chipy filtr" role="group" aria-label="Co pokazywać">${guzik('mapaUl', '', '★ Tylko ulubione', `aria-pressed="${!!M.ul}"`)}${A.RODZ.map(([k, t]) => guzik('mapaUkryj', k, znak(k) + t, `aria-pressed="${!M.uk.includes(k)}"`)).join('')}</div>
+        ${szukaj('Szukaj miejsca')}${grupaU('mapa', wszM.filter(o => ulub(o.k)).map(o => wierszP([o.k, A.podp(o.n) || 'Bez nazwy'])))}${A.RODZ.map(([k, t]) => [k, t, wszM.filter(o => o.r === k).map(o => [o.k, A.podp(o.n) || 'Bez nazwy'])]).filter(x => x[2].length).map(([k, t, l]) => `<div data-gr="mapa-${k}"><button class="dzial" data-a="dzial" data-v="mapa-${k}">${t}<span class="soft">${l.length}</span></button><div data-tr hidden>${l.map(wierszP).join('')}</div></div>`).join('')}
+        <p class="soft" style="margin-top:16px">Mapa poglądowa, stan z 1921 roku. Brzegi są dzisiejsze i uproszczone, tory i punkty naniesione w przybliżeniu. Ulice mają dzisiejszy przebieg i nazwy z 1921 roku, bez tych, które wytyczono później. Dane: NYC Department of City Planning, Overture Maps, © autorzy OpenStreetMap.</p>`;
     }
     /* Opis pod mapą i podpisy zmieniają się bez rysowania całej strony. */
     const opisM = () => { const e = document.getElementById('mopis'); if (e) e.innerHTML = kartaM(); M.r?.podpisy(); };
@@ -833,7 +838,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       const svg = document.getElementById('mapa'); if (!svg) { M.duza = false; document.body.classList.remove('bezp'); return; } document.body.classList.toggle('bezp', !!M.duza); if (svg.dataset.ok) return; svg.dataset.ok = 1;
       const b = svg.getBoundingClientRect(); if (!M.k) { M.k = b.width > 700 ? 1.4 : 2.4; [M.x, M.y] = window.MAPA.xy(-73.985, 40.735); }
       document.querySelectorAll('[data-zoom]').forEach(g => { g.onclick = () => M.r.zoom(+g.dataset.zoom); });
-      M.r = window.MAPA.ruch(svg, M, { E, moje: () => all('mapa').filter(o => o.x != null), ukryte: () => M.uk, wybrane: () => M.wy, stuk(id, [x, y]) {
+      M.r = window.MAPA.ruch(svg, M, { E, moje: () => all('mapa').filter(o => o.x != null), ukryte: () => M.uk, wybrane: () => M.wy, ulubione: ulub, tylkoU: () => M.ul, stuk(id, [x, y]) {
         if (M.tryb === 'nowe') { M.tryb = ''; M.gdzie = [x, y]; return draw(); }
         if (M.tryb === 'przenies') { edit('mapa', M.wy.slice(1), { x, y }); M.tryb = ''; toast('Miejsce zaznaczone na mapie.'); return draw(); }
         if (M.gdzie) return; M.wy = id; opisM(); } });
@@ -880,7 +885,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       podepnijM();
       const q = bezOg(document.getElementById('szukaj')?.value).trim();
       document.querySelectorAll('[data-nz]').forEach(e => { e.hidden = !!q && !bezOg(e.dataset.nz).includes(q); });
-      document.querySelectorAll('[data-gr]').forEach(e => { const w = e.querySelector('[data-tr]'); w.hidden = q ? false : W.dzial !== e.dataset.gr; e.hidden = !!q && ![...w.children].some(c => !c.hidden); });
+      document.querySelectorAll('[data-gr]').forEach(e => { const w = e.querySelector('[data-tr]'); w.hidden = q ? false : W.dzial !== e.dataset.gr; e.hidden = !!q && ('ul' in e.dataset || ![...w.children].some(c => !c.hidden)); });
     }
 
     const roz = v => v.split('|');
@@ -1048,6 +1053,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       usunWalke(id) { const w = walka(id), l = kopie(id).map(({ r, id: k }) => [r, k, S[r].get(k)]); idz('walki'); l.forEach(([r, k]) => save(r, k, null)); save('walki', id, null); toast('Usunięte.', 'Cofnij', () => { save('walki', id, w); l.forEach(([r, k, o]) => save(r, k, o)); draw(); }); },
       /* mapa */
       mapaDuza() { M.duza = !M.duza; },
+      mapaUl() { M.ul = !M.ul; }, ulub(v) { const k = ulK(v), l = S.ulubione.get('mapa')?.l || [], jest = l.includes(k); save('ulubione', 'mapa', { l: jest ? l.filter(x => x !== k) : [...l, k] }); toast(jest ? 'Usunięte z ulubionych.' : 'Dodane do ulubionych.'); },
       mapaUkryj(v) { M.uk = M.uk.includes(v) ? M.uk.filter(x => x !== v) : [...M.uk, v]; },
       mapaTryb(v) { M.tryb = v; M.gdzie = null; if (v === 'nowe') M.wy = ''; if (v) setTimeout(() => document.querySelector('.mapa')?.scrollIntoView({ block: 'nearest' }), 0); },
       mapaPokaz(id) { const o = miejsce(id); if (!o) return; M.wy = id; M.tryb = ''; M.gdzie = null; [M.x, M.y] = window.MAPA.xy(o.x, o.y); M.k = Math.max(M.k, 7); setTimeout(() => document.querySelector('.mapa')?.scrollIntoView({ block: 'start' }), 0); },

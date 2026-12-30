@@ -21,12 +21,8 @@ window.MAPA = (() => {
     [[-74.0735, 40.6437], [-74.073, 40.627], [-74.085, 40.598], [-74.125, 40.565], [-74.180, 40.538], [-74.242, 40.505]],
     [[-74.0735, 40.6437], [-74.110, 40.6435], [-74.150, 40.638], [-74.185, 40.637], [-74.215, 40.642]],
   ];
-  const ulice = [
-    ['Broadway', [[-74.0140, 40.7045], [-74.0085, 40.7115], [-74.0005, 40.7205], [-73.9915, 40.7315], [-73.9905, 40.7360], [-73.9880, 40.7425], [-73.9870, 40.7560], [-73.9820, 40.7680], [-73.9810, 40.7785], [-73.9720, 40.7940], [-73.9640, 40.8080], [-73.9500, 40.8265], [-73.9390, 40.8420], [-73.9270, 40.8655], [-73.9110, 40.8740], [-73.899, 40.910]]],
-    ['Piąta Aleja', [[-73.9970, 40.7313], [-73.9730, 40.7644], [-73.9492, 40.7969], [-73.9355, 40.8155]]],
-    ['Bowery', [[-73.9977, 40.7137], [-73.9945, 40.7180], [-73.9925, 40.7240], [-73.9910, 40.7275]]],
-    ['14. Ulica', [[-74.0080, 40.7415], [-73.9730, 40.7265]]], ['42. Ulica', [[-74.0010, 40.7610], [-73.9685, 40.7475]]], ['125. Ulica', [[-73.9600, 40.8185], [-73.9535, 40.8125], [-73.9330, 40.8035]]], ['Canal Street', [[-74.0100, 40.7260], [-73.9940, 40.7150]]], ['Wall Street', [[-74.0125, 40.7080], [-74.0055, 40.7045]]],
-  ];
+  /* Ulice leżą w ulice.js, spakowane jako różnice w setnych tysięcznych stopnia. */
+  const ulice = (window.ULICE || []).map(([n, w, d]) => [n, w, d.split(';').map(q => { const l = q.match(/-?\d+/g).map(Number), o = [[l[0], l[1]]]; for (let i = 2; i < l.length; i += 2) o.push([o.at(-1)[0] + l[i], o.at(-1)[1] + l[i + 1]]); return o.map(([x, y]) => [x / 1e5 - 74.30, 40.93 - y / 1e5]); })]);
   const promy = [
     [[-74.0130, 40.7010], [-74.0735, 40.6437]], [[-74.0363, 40.7070], [-74.0155, 40.7105]], [[-74.0335, 40.7160], [-74.0155, 40.7125]], [[-74.0335, 40.7160], [-74.0115, 40.7235]], [[-74.0335, 40.7268], [-74.0135, 40.7165]], [[-74.0275, 40.7349], [-74.0140, 40.7140]], [[-74.0275, 40.7349], [-74.0115, 40.7325]], [[-74.0190, 40.7660], [-74.0030, 40.7615]], [[-73.9760, 40.8180], [-73.9610, 40.8185]], [[-73.9460, 40.8790], [-73.9335, 40.8690]],
   ];
@@ -138,18 +134,19 @@ window.MAPA = (() => {
   const ZNAK = { k: '<rect x="-6" y="-6" width="12" height="12"/>', p: '<path d="M0-8 8 0 0 8-8 0z"/>', h: '<path d="M0-8 8 6H-8z"/>', u: '<path d="M-2.6-8h5.2v5.4H8v5.2H2.6V8h-5.2V2.6H-8v-5.2h5.4z"/>', m: '<circle r="6"/>', s: '<path d="M-7-3H7L5 7H-5z"/><path d="M-3-3Q0-11 3-3" fill="none" style="fill:none;stroke:var(--zn);stroke-width:2px"/>', w: '<path d="M0 0C-9-11-8-20 0-20S9-11 0 0z"/>' };
   const rys = E => `<svg id="mapa" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="application" aria-label="Mapa Nowego Jorku. Przesuwaj palcem, przybliżaj dwoma palcami albo przyciskami."><rect x="-3000" y="-3000" width="7000" height="7000" class="woda"/>
     <g transform="scale(.1)"><path class="okol" d="${LAD.okolica}"/>${Object.keys(LAD).filter(k => k !== 'okolica').map(k => `<path class="miasto" d="${LAD[k]}"/>`).join('')}</g>
-    ${rzeki.map(p => `<path class="rzeka" d="${lin(p)}"/>`).join('')}${parki.map(p => `<path class="park" d="${lin(p, 'z')}"/>`).join('')}${ulice.map(([, p]) => `<path class="ul" d="${lin(p)}"/>`).join('')}
+    ${rzeki.map(p => `<path class="rzeka" d="${lin(p)}"/>`).join('')}${parki.map(p => `<path class="park" d="${lin(p, 'z')}"/>`).join('')}${[3, 2, 1].map(q => `<path class="ul ul${q}" d="${ulice.filter(l => l[1] === q).flatMap(l => l[2]).map(p => 'M' + p.map(z => xy(...z).map(v => v.toFixed(2)).join(' ')).join('L')).join('')}"/>`).join('')}
     ${kolej.map(p => `<path class="tor" d="${lin(p)}"/><path class="tor2" d="${lin(p)}"/>`).join('')}${promy.map(p => `<path class="prom" d="${lin(p)}"/>`).join('')}${mostyL.map(p => `<path class="most" d="${lin(p)}"/>`).join('')}<g id="naz"></g></svg>`;
+  const linieR = new Map(), linieE = (n, w, l) => linieR.get(l) || linieR.set(l, l.map(p => p.map(q => xy(...q)))).get(l);
   const szer = (t, r) => t.length * r * .56;
   /* Podpina ruch do świeżo narysowanej mapy. st = {x, y, k} to środek i powiększenie, przechowywane poza rysunkiem. */
-  function ruch(svg, st, { moje, ukryte, wybrane, stuk, E }) {
+  function ruch(svg, st, { moje, ukryte, wybrane, ulubione, tylkoU, stuk, E }) {
     const naz = svg.querySelector('#naz'), pal = new Map(); let przes = 0, plan = 0, start = null;
     const wym = () => { const b = svg.getBoundingClientRect(); return [b.width || 340, b.height || 480, b]; };
     /* przy k = 1 cała mapa mieści się na szerokość */
     const jedn = () => { const [w] = wym(); return W / w / st.k; };
-    const pilnuj = () => { const [w, h] = wym(); st.k = Math.min(40, Math.max(Math.min(1, w / h * H / W), st.k)); const u = jedn(), px = w * u / 2, py = h * u / 2; st.x = px * 2 > W ? W / 2 : Math.min(W - px, Math.max(px, st.x)); st.y = py * 2 > H ? H / 2 : Math.min(H - py, Math.max(py, st.y)); };
+    const pilnuj = () => { const [w, h] = wym(); st.k = Math.min(50 * W / w, Math.max(Math.min(1, w / h * H / W), st.k)); const u = jedn(), px = w * u / 2, py = h * u / 2; st.x = px * 2 > W ? W / 2 : Math.min(W - px, Math.max(px, st.x)); st.y = py * 2 > H ? H / 2 : Math.min(H - py, Math.max(py, st.y)); };
     function widok(pelny) {
-      pilnuj(); const [w, h] = wym(), u = jedn(); svg.setAttribute('viewBox', `${st.x - w * u / 2} ${st.y - h * u / 2} ${w * u} ${h * u}`); svg.style.setProperty('--u', u);
+      pilnuj(); const [w, h] = wym(), u = jedn(); svg.setAttribute('viewBox', `${st.x - w * u / 2} ${st.y - h * u / 2} ${w * u} ${h * u}`); svg.style.setProperty('--u', u); svg.dataset.ul = 1 / u < .5 ? 0 : 1 / u < 1.7 ? 1 : 1 / u < 4.5 ? 2 : 3;
       naz.querySelectorAll('[data-x]').forEach(g => g.setAttribute('transform', `translate(${g.dataset.x} ${g.dataset.y}) scale(${u})`));
       if (pelny) podpisy(); else if (!plan) plan = setTimeout(() => { plan = 0; podpisy(); }, 120);
     }
@@ -158,15 +155,30 @@ window.MAPA = (() => {
       if (!svg.isConnected) return;
       const [w, h] = wym(), u = jedn(), zaj = [[w - 60, 0, w, 176]], uk = ukryte(), wy = wybrane(), out = [], ek = (x, y) => [(x - st.x) / u + w / 2, (y - st.y) / u + h / 2];
       const wolne = b => b[2] > 2 && b[0] < w - 2 && b[3] > 0 && b[1] < h && !zaj.some(z => b[0] < z[2] && b[2] > z[0] && b[1] < z[3] && b[3] > z[1]);
-      const MO = moje(), zas = new Set(MO.map(o => o.p).filter(Boolean)), P = [...MO.map(o => ({ id: 'w' + o.id, r: o.r || 'w', w: o.r && o.r !== 'w' ? (punkty.find(q => q[2] === o.p)?.[1] || 2) : 0, n: podp(o.n) || 'Bez nazwy', kl: o.n, x: o.x, y: o.y })), ...punkty.map(([r, wa, n, x, y], i) => ({ id: 'p' + i, r, w: wa, n: podp(n), kl: n, x, y })).filter(p => !zas.has(p.kl))].filter(p => p.id === wy || !uk.includes(p.r)).map(p => { const [x, y] = xy(p.x, p.y); return { ...p, X: x, Y: y, e: ek(x, y) }; }).filter(p => p.e[0] > -20 && p.e[0] < w + 20 && p.e[1] > -20 && p.e[1] < h + 40).sort((a, z) => (z.id === wy) - (a.id === wy) || a.w - z.w);
+      const MO = moje(), zas = new Set(MO.map(o => o.p).filter(Boolean)), P = [...MO.map(o => ({ id: 'w' + o.id, r: o.r || 'w', w: o.r && o.r !== 'w' ? (punkty.find(q => q[2] === o.p)?.[1] || 2) : 0, n: podp(o.n) || 'Bez nazwy', kl: o.n, x: o.x, y: o.y })), ...punkty.map(([r, wa, n, x, y], i) => ({ id: 'p' + i, r, w: wa, n: podp(n), kl: n, x, y })).filter(p => !zas.has(p.kl))].map(p => ulubione(p.id) ? { ...p, w: 0, u: true, n: '★ ' + p.n } : p).filter(p => p.id === wy || (tylkoU() ? p.u : !uk.includes(p.r))).map(p => { const [x, y] = xy(p.x, p.y); return { ...p, X: x, Y: y, e: ek(x, y) }; }).filter(p => p.e[0] > -20 && p.e[0] < w + 20 && p.e[1] > -20 && p.e[1] < h + 40).sort((a, z) => (z.id === wy) - (a.id === wy) || !!z.u - !!a.u || a.w - z.w);
       /* Drugorzędne punkty dopiero po przybliżeniu, żeby na początku było czytelnie. */
       const kand = P.filter(p => p.id === wy || p.w <= (st.k < 3 ? 1 : st.k < 5.5 ? 2 : 3));
       /* Punkt pokazuje się tylko razem z podpisem. Bez miejsca na podpis czeka na przybliżenie; zawsze widać wybrany i własne, a przy największym zbliżeniu wszystkie. */
       const wid = [], znk = p => p.r === 'w' ? [p.e[0] - 9, p.e[1] - 20, p.e[0] + 9, p.e[1]] : [p.e[0] - 7, p.e[1] - 7, p.e[0] + 7, p.e[1] + 7];
       const obs = (min, max) => obszary.filter(o => o[3] >= min && o[3] < max && st.k >= o[3]).forEach(([n, x0, y0, , t]) => { const [x, y] = xy(x0, y0), [a, b] = ek(x, y), wl = n === n.toUpperCase(), r = wl ? 15 : 14, s = szer(n, r) * (wl ? 1.3 : 1) / 2, bx = [a - s, b - r, a + s, b + 4]; if (wolne(bx)) { zaj.push(bx); out.push(`<g data-x="${x.toFixed(2)}" data-y="${y.toFixed(2)}"><text class="ob ${t || ''} ${wl ? 'wl' : ''}" text-anchor="middle">${E(n)}</text></g>`); } });
-      const staw = l => l.forEach(p => { const zn = znk(p), mus = p.id === wy || p.r === 'w' || st.k > 30; if (!mus && zaj.some(z => zn[0] < z[2] && zn[2] > z[0] && zn[1] < z[3] && zn[3] > z[1])) return; const s = szer(p.n, 14) + 4, [a, b] = p.e, g = p.r === 'w' ? -10 : 0; p.t = [[10, 5 + g, 'start', [a + 9, b - 9 + g, a + 12 + s, b + 9 + g]], [-10, 5 + g, 'end', [a - 12 - s, b - 9 + g, a - 9, b + 9 + g]], [0, 22, 'middle', [a - s / 2, b + 8, a + s / 2, b + 26]], [0, -11 + g * 1.4, 'middle', [a - s / 2, b - 26 + g * 1.4, a + s / 2, b - 8 + g * 1.4]]].find(q => q[3][0] > 0 && q[3][2] < w && wolne(q[3])) || (p.id === wy ? [0, 24, 'middle', [a - s / 2, b + 8, a + s / 2, b + 28]] : null); if (!p.t && !mus) return; wid.push(p); zaj.push(zn); if (p.t) zaj.push(p.t[3]); });
+      const staw = l => l.forEach(p => { const zn = znk(p), mus = p.id === wy || p.r === 'w' || 1 / u > 40; if (!mus && zaj.some(z => zn[0] < z[2] && zn[2] > z[0] && zn[1] < z[3] && zn[3] > z[1])) return; const s = szer(p.n, 14) + 4, [a, b] = p.e, g = p.r === 'w' ? -10 : 0; p.t = [[10, 5 + g, 'start', [a + 9, b - 9 + g, a + 12 + s, b + 9 + g]], [-10, 5 + g, 'end', [a - 12 - s, b - 9 + g, a - 9, b + 9 + g]], [0, 22, 'middle', [a - s / 2, b + 8, a + s / 2, b + 26]], [0, -11 + g * 1.4, 'middle', [a - s / 2, b - 26 + g * 1.4, a + s / 2, b - 8 + g * 1.4]]].find(q => q[3][0] > 0 && q[3][2] < w && wolne(q[3])) || (p.id === wy ? [0, 24, 'middle', [a - s / 2, b + 8, a + s / 2, b + 28]] : null); if (!p.t && !mus) return; wid.push(p); zaj.push(zn); if (p.t) zaj.push(p.t[3]); });
       staw(kand.filter(p => p.id === wy || p.w < 2)); obs(0, 1.1); staw(kand.filter(p => p.id !== wy && p.w > 1)); obs(1.1, 99);
-      if (st.k > 7) ulice.forEach(([n, l]) => { const [x, y] = l.map(q => xy(...q)).sort((a, z) => Math.hypot(a[0] - st.x, a[1] - st.y) - Math.hypot(z[0] - st.x, z[1] - st.y))[0], [a, b] = ek(x, y), s = szer(n, 13) / 2, bx = [a - s, b - 12, a + s, b + 4]; if (wolne(bx)) { zaj.push(bx); out.push(`<g data-x="${x}" data-y="${y}"><text class="ob ulp" text-anchor="middle">${n}</text></g>`); } });
+      /* Nazwy ulic na końcu, wzdłuż ulicy, więc nigdy nie zabierają miejsca nazwom miejsc. */
+      const z = 1 / u;
+      ulice.forEach(([n, waga, linie]) => {
+        if (z < [0, 2, 5, 11][waga]) return; const s = szer(n, 13), kan = [];
+        for (const l of linieE(n, waga, linie)) for (let i = 1; i < l.length; i++) {
+          const [a, b] = ek(...l[i - 1]), [c, d] = ek(...l[i]), dl = Math.hypot(c - a, d - b); if (dl < s + 8) continue;
+          let t0 = 0, t1 = 1; for (const [p, q] of [[a - c, a], [c - a, w - a], [b - d, b], [d - b, h - b]]) { if (!p) { if (q < 0) t1 = -1; continue; } const r = q / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); }
+          if ((t1 - t0) * dl < s + 8) continue; let kat = Math.atan2(d - b, c - a) * 180 / Math.PI; if (kat > 90) kat -= 180; if (kat <= -90) kat += 180;
+          const m = (s / 2 + 4) / dl; for (const f of [.5, .25, .75, 0, 1]) { const t = t0 + m + (t1 - t0 - 2 * m) * f, X = a + (c - a) * t, Y = b + (d - b) * t; kan.push([Math.hypot(X - w / 2, Y - h / 2), X, Y, kat]); }
+        }
+        kan.sort((p, q) => p[0] - q[0]);
+        for (const [, X, Y, kat] of kan) {
+          const r = kat * Math.PI / 180, ile = Math.max(1, Math.ceil(s / 12)), bx = Array.from({ length: ile + 1 }, (_, i) => { const e = (i / ile - .5) * s, x = X + Math.cos(r) * e, y = Y + Math.sin(r) * e; return [x - 7, y - 7, x + 7, y + 7]; });
+          if (!bx.every(wolne)) continue; zaj.push(...bx); out.push(`<g data-x="${(st.x + (X - w / 2) * u).toFixed(3)}" data-y="${(st.y + (Y - h / 2) * u).toFixed(3)}"><text class="ob ulp" text-anchor="middle" y="4" transform="rotate(${kat.toFixed(1)})">${E(n)}</text></g>`); break;
+        }
+      });
       naz.innerHTML = out.join('') + wid.reverse().map(p => `<g class="pkt r-${p.r}${p.id === wy ? ' wyb' : ''}" data-id="${E(p.id)}" data-x="${p.X.toFixed(2)}" data-y="${p.Y.toFixed(2)}">${ZNAK[p.r]}${p.t ? `<text x="${p.t[0]}" y="${p.t[1]}" text-anchor="${p.t[2]}">${E(p.n)}</text>` : ''}</g>`).join('');
       naz.querySelectorAll('[data-x]').forEach(g => g.setAttribute('transform', `translate(${g.dataset.x} ${g.dataset.y}) scale(${u})`));
     }
