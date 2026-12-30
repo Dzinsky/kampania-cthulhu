@@ -4,5 +4,6 @@ drop function public.kampania_zaloz(text, text, text, text), public.kampania_wej
   public.kampania_moja(), public.kampania_pin(uuid, uuid, text), public.kampania_oddaj(uuid, text, uuid), public.kampania_usun_gracza(uuid, uuid), public.kampania_zapisz(uuid, text, text, jsonb), public.kampania_usun(uuid, text, text), public.kampania_stan(uuid);
 drop function if exists public.kampania_zbiory(uuid), public.kampania_zbior_zapisz(uuid, text, text, jsonb), public.kampania_zbior_usun(uuid, text, text);
 drop function if exists public.kampania_szkic(text, int), public.kampania_szkic_zapisz(text, jsonb, int, boolean), public.kampania_szkice(uuid);
+drop function if exists public.kampania_zaznacz(text, text, text, boolean), public.kampania_zaznacz_s(uuid, text, text, boolean);
 drop schema kampania cascade;
 commit;

@@ -46,6 +46,7 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       karty: znak => rpc('kampania_karty', { p_zeton: z(), p_znak: znak }),
       dodaj: (id, karta, kasa) => rpc('kampania_dodaj', { p_zeton: z(), p_id: id, p_karta: karta, p_kasa: kasa }),
       zmien: (id, zm) => rpc('kampania_zmien', { p_zeton: z(), p_id: id, p_zmiany: zm }),
+      zaznacz: (id, um, t) => rpc('kampania_zaznacz', { p_zeton: z(), p_id: id, p_um: um, p_t: t }),
       kasa: (id, w) => rpc('kampania_kasa', { p_zeton: z(), p_id: id, p_wpisy: w }),
       usun: (id, w) => rpc('kampania_kasa_usun', { p_zeton: z(), p_id: id, p_wpis: w }),
       nasluch: fn => {
@@ -120,6 +121,8 @@ gracze: () => Object.entries(dane?.gracze || {}).map(([id, login]) => ({ id, log
       pin: (g, pin) => rpc('kampania_pin', { p_kampania: k.id, p_gracz: g, p_pin: pin }),
       usunGracza: g => rpc('kampania_usun_gracza', { p_kampania: k.id, p_gracz: g }).then(odswiez),
       oddaj: (b, g) => rpc('kampania_oddaj', { p_kampania: k.id, p_id: b, p_gracz: g || null }).then(odswiez),
+      /* zaznaczenie do rozwoju idzie osobno, żeby nie nadpisać tego, co w tej chwili zaznacza gracz */
+      zaznacz: (b, um, t) => wKolejce(() => rpc('kampania_zaznacz_s', { p_kampania: k.id, p_id: b, p_um: um, p_t: t })).finally(odswiez),
       wyloguj: async () => { await sb.auth.signOut(); location.reload(); },
     };
   }

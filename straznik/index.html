@@ -305,7 +305,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if('d' in d)D
  else if(d.c){const v=parseInt(t.value);if(v>=0&&v<=999){edit('badacze',me(),{ch:{...S.badacze.get(me()).ch,[d.c]:v}},1);t.nextElementSibling.textContent=Math.floor(v/2)+'/'+Math.floor(v/5)}}
  else if(d.u){const v=parseInt(t.value),o=structuredClone(skills(S.badacze.get(me()))),x=o[d.u];if(v>=0&&v<=999&&x&&x.n==d.un){x.v=v;edit('badacze',me(),{skills:o},1);const [p,q]=t.parentNode.querySelectorAll('i');p.textContent=Math.floor(v/2);q.textContent=Math.floor(v/5)}}
  else if(d.sn)edit('sesje',d.sn,{note:t.value},1);
- else if(d.t){const o=structuredClone(skills(S.badacze.get(me())));o[d.t].t=t.checked;edit('badacze',me(),{skills:o},1);draw()}});
+ else if(d.t){const o=structuredClone(skills(S.badacze.get(me())));o[d.t].t=t.checked;if(window.WSPOLNA){S.badacze.set(me(),{...S.badacze.get(me()),skills:o});WSPOLNA.zaznacz(me(),o[d.t].n,t.checked).catch(()=>toast('Nie udało się zapisać zaznaczenia. Spróbuj jeszcze raz.'))}else edit('badacze',me(),{skills:o},1);draw()}});
 document.addEventListener('change',e=>{if(e.target.id=='rm')draw();if(e.target.id=='wy'){D.wi=null;draw()}if(e.target.dataset.u){const x=skills(S.badacze.get(me()))[e.target.dataset.u];if(x)e.target.value=num(x.v)}if('cz' in e.target.dataset)WSPOLNA.oddaj(me(),e.target.value).then(()=>toast('Zapisane.'),NIEU)});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())draw()},250));
 /* Po kliknięciu widok jest już narysowany. Drugie rysowanie mogłoby zgubić tekst wklejony tuż po przejściu. */
