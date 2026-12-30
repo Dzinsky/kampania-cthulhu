@@ -254,9 +254,26 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         ${zwin('licznik', 'Nowy licznik', `<form class="pay" data-f="licznik" data-b="${E(id)}" style="grid-template-columns:1fr 80px">${val('ln', 'Nazwa, np. Dni bez snu', 'maxlength="60"')}${val('lv', 'Ile', 'inputmode="numeric" maxlength="3"')}<label class="tick" style="grid-column:1/-1"><input type="checkbox" id="lw" data-d ${D.lw ? 'checked' : ''}>Dodaj wszystkim badaczom</label><button style="grid-column:1/-1">Dodaj licznik</button></form>`)}
         ${zwin('info', 'Nowa informacja', `<form class="pay" data-f="wpisB" data-b="${E(id)}" style="grid-template-columns:1fr">${val('wn', 'Nazwa, np. Blizna', 'maxlength="80"')}${val('wt', 'Szczegóły', 'maxlength="1000"')}<button>Dodaj informację</button></form>`)}</div></div></div>`;
     }
-    const bohaterowie = () => `<p class="soft">Szybki przegląd rzeczy, których gracze nie widzą. Dodajesz je na karcie badacza.</p>${grajacy().map(b => { const t = tj(b.id), d = doba(b.id);
-      return `<div class="sess"><div class="row"><a href="#b-${E(b.id)}" class="m" style="font-size:25px;color:inherit">${E(pelne(b))}</a><span>Poczytalność <b>${num(b.san)}</b>${d?.strata ? ` (−${d.strata})` : ''}</span></div>${d?.zle ? '<span class="znak">stracił jedną piątą Poczytalności w ciągu dnia</span>' : ''}
-      <ul>${(t.tarcze || []).filter(tarS).map(x => `<li><span>${E(x.n)}<small>Tarcza Poczytalności</small></span><b>${opisT(x)}</b></li>`).join('')}${(t.liczniki || []).map((l, i) => `<li><span>${E(l.n)}</span>${guzik('licz', `${b.id}|${i}|-1`, '−', `aria-label="${E(l.n)}, minus 1"`)}<b>${num(l.v)}${num(l.m) ? '/' + num(l.m) : ''}</b>${guzik('licz', `${b.id}|${i}|1`, '+', `aria-label="${E(l.n)}, plus 1"`)}</li>`).join('')}${(t.wpisy || []).map(w => `<li><span><b>${E(w.n)}</b><small>${E(w.t)}</small></span></li>`).join('')}</ul></div>`; }).join('') || '<p>Nie ma jeszcze badaczy.</p>'}`;
+    /* Kategorie zamiast listy bohaterów: w każdej widać wszystkich badaczy obok siebie, także nieobecnych. W.taj = wybrana kategoria. */
+    const TAJNE = [['tar', 'Tarcze Poczytalności'], ['lic', 'Liczniki'], ['inf', 'Informacje']];
+    /* Tabela: wiersze to rzeczy, kolumny to badacze; klucz porównuje się bez wielkości liter. */
+    function tabelaT(bs, rog, wiersze) {
+      return `<div class="tabt"><table><thead><tr><th scope="col">${rog}</th>${bs.map(b => `<th scope="col"><a href="#b-${E(b.id)}">${E(String(b.name || '').split(' ')[0])}</a></th>`).join('')}</tr></thead><tbody>${wiersze.map(([n, kom]) => `<tr><th scope="row">${E(n)}</th>${bs.map(b => `<td>${kom(b) || '<span class="soft">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+    function bohaterowie() {
+      const bs = badacze(), k = W.taj || 'tar'; if (!bs.length) return '<p>Nie ma jeszcze badaczy.</p>';
+      const nazwy = f => { const m = new Map(); bs.forEach(b => (tj(b.id)[f] || []).forEach(x => { const q = String(x.n || '').trim().toLowerCase(); if (!m.has(q)) m.set(q, x.n || 'Bez nazwy'); })); return [...m].sort((a, z) => a[1].localeCompare(z[1], 'pl')); };
+      let h = '';
+      if (k === 'tar') {
+        const l = []; bs.forEach(b => (tj(b.id).tarcze || []).filter(tarS).forEach(t => { if (!l.some(g => tenSam(g)(t))) l.push(t); })); l.sort((a, z) => a.n.localeCompare(z.n, 'pl'));
+        h = l.length ? `<p class="soft">Tyle punktów straty nic nie zabiera. „+1” to część stała, która nie spada.</p>${tabelaT(bs, 'Istota', l.map(g => [g.n, b => { const t = (tj(b.id).tarcze || []).find(tenSam(g)); return tarS(t) ? `<b>${tar(t)}</b>${stala(t) ? ` +${stala(t)}` : ''}` : ''; }]))}` : '<p>Nikt nie ma jeszcze tarczy. Pojawi się w tabeli, gdy ktoś straci Poczytalność przez jakąś istotę.</p>';
+      } else if (k === 'lic') {
+        const l = nazwy('liczniki'); h = l.length ? tabelaT(bs, 'Licznik', l.map(([q, n]) => [n, b => (tj(b.id).liczniki || []).map((x, i) => String(x.n || '').trim().toLowerCase() !== q ? '' : `<span class="lict">${guzik('licz', `${b.id}|${i}|1`, '+', `aria-label="${E(b.name)}, ${E(n)}, plus 1"`)}<b>${num(x.v)}${num(x.m) ? '/' + num(x.m) : ''}</b>${guzik('licz', `${b.id}|${i}|-1`, '−', `aria-label="${E(b.name)}, ${E(n)}, minus 1"`)}</span>`).join('')])) : '<p>Nie ma jeszcze liczników. Dodasz je na karcie badacza, w zakładce „Tajne”.</p>';
+      } else {
+        const l = nazwy('wpisy'); h = l.map(([q, n]) => `<section><h2>${E(n)}</h2>${bs.flatMap(b => (tj(b.id).wpisy || []).filter(x => String(x.n || '').trim().toLowerCase() === q).map(x => `<div class="wiersz"><div><a href="#b-${E(b.id)}">${E(b.name)}</a>${x.t ? `<small style="white-space:pre-wrap">${E(x.t)}</small>` : ''}</div></div>`)).join('')}</section>`).join('') || '<p>Nie ma jeszcze tajnych informacji. Dodasz je na karcie badacza, w zakładce „Tajne”.</p>';
+      }
+      return `<div class="chipy" role="group" aria-label="Kategoria">${TAJNE.map(([q, t]) => guzik('taj', q, t, `aria-pressed="${q === k}"`)).join('')}</div>${h}`;
+    }
 
     /* ---------- sesja ---------- */
     function nowaSesja() {
@@ -755,14 +772,16 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     }
 
     /* ---------- widoki ---------- */
-    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'liczniki i tajne informacje', all('badacze').length], ['npc', 'NPC', 'konkretne osoby i kto je zna', osoby().length], ['generator', 'Generator ludzi', 'typy do walki i na nowych NPC', typy().length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'Twoje wpisy, święta i historia', wydarzenia().length], ['watki', 'Wątki', 'plotki i sprawy na wiele sesji', otwarteW().length], ['miejsca', 'Miejsca', 'opisy, adresy, co tu można', miejsca().length], ['mapa', 'Mapa', 'Nowy Jork w 1921, Twoje miejsca', all('mapa').length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
+    const baza = () => `<div class="kafle">${[['druzyna', 'Bohaterowie', 'karty graczy', all('badacze').length], ['bohaterowie', 'Tajne o bohaterach', 'tarcze, liczniki, informacje', all('bohaterowie').reduce((a, t) => a + ['liczniki', 'wpisy'].reduce((c, f) => c + (t[f] || []).length, 0) + (t.tarcze || []).filter(tarS).length, 0)], ['npc', 'NPC', 'konkretne osoby i kto je zna', osoby().length], ['generator', 'Generator ludzi', 'typy do walki i na nowych NPC', typy().length], ['potwory', 'Potwory', 'statystyki i ataki', poNazwie('potwory').length], ['ceny', 'Przedmioty', 'cennik do sklepu', cennik().length], ['bronie', 'Broń', 'obrażenia, zasięg, ceny', bronPoz().length], ['kalendarz', 'Kalendarz', 'Twoje wpisy, święta i historia', wydarzenia().length], ['watki', 'Wątki', 'plotki i sprawy na wiele sesji', otwarteW().length], ['miejsca', 'Miejsca', 'opisy, adresy, co tu można', miejsca().length], ['mapa', 'Mapa', 'Nowy Jork w 1921, Twoje miejsca', all('mapa').length]].map(([h, t, o, n]) => `<a href="#${h}"><span class="m">${t}</span><b>${n}</b> <span class="soft">${o}</span></a>`).join('')}</div>`;
     /* Dwa widoki tych samych danych: poza sesją (bazy b, scenariusze c) i w sesji (s). Karta zostaje w tym widoku, z którego się ją otworzyło. */
-    const czescR = r => /^(sesj|rozlicz|nowa$|walk|sklep)/.test(r) ? 's' : r.startsWith('w-') ? (walka(r.slice(2))?.stan === 'plan' ? 'c' : 's') : r === 'scenariusze' ? 'c' : /^(baza|ceny|bronie|bohaterowie|potwory)$/.test(r) ? 'b' : W.cz || (open() ? 's' : 'b');
+    /* Po odświeżeniu strony karta wraca do tego samego widoku. */
+    const pamCz = v => { try { return v ? sessionStorage.setItem('straznik-widok', v) : sessionStorage.getItem('straznik-widok'); } catch { return ''; } };
+    const czescR = r => /^(sesj|rozlicz|nowa$|walk|sklep)/.test(r) ? 's' : r.startsWith('w-') ? (walka(r.slice(2))?.stan === 'plan' ? 'c' : 's') : r === 'scenariusze' ? 'c' : /^(baza|ceny|bronie|bohaterowie|potwory)$/.test(r) ? 'b' : W.cz || pamCz() || (open() ? 's' : 'b');
     /* „Wróć” z karty prowadzi tam, skąd się ją otworzyło: do sesji, walki albo scenariusza. */
     const skad = inaczej => /^(sesja|walka|(w|m|npc|t)-.+)$/.test(W.pop || '') ? W.pop : inaczej;
     function widok(r) {
       if (r !== 'npc') W.prop = null;
-      if (r === route()) { if (r !== W.tr) { W.pop = W.tr; W.tr = r; } W.cz = czescR(r); }
+      if (r === route()) { if (r !== W.tr) { W.pop = W.tr; W.tr = r; } const cz = czescR(r); if (cz !== W.cz) pamCz(W.cz = cz); }
       if (r !== 'sklep') { W.poj = null; W.koniecK = false; }
       const x = (t, h, hd = '') => ({ t, h, hd }), m = /^(npc|potwory|w|m|t)-(.+)$/.exec(r);
       if (m?.[1] === 'm') { if (W.popr === m[2] && r === route()) { W.popr = ''; D.o_popr = true; } return x(miejsce(m[2])?.n || 'Miejsce', kartaMsc(m[2]), wroc(skad('miejsca'))); }
@@ -841,6 +860,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         akcje.dzisUst(przesun(dzisG(), 1)); kto.forEach(([id]) => nowaDoba(id));
         toast(`Nowy dzień: ${napis(dzisG(), { weekday: 'long', day: 'numeric', month: 'long' })}. Dzienne straty Poczytalności liczą się od nowa.`, 'Cofnij', () => { save('kalendarz', 'dzis', o); kto.forEach(([id, d]) => ustaw('bohaterowie', id, { doba: d })); W.dzien = W.mies = ''; draw(); });
       },
+      taj(v) { W.taj = v; },
       licz(v) { const [id, i, d] = roz(v), l = structuredClone(tj(id).liczniki || []); if (!l[i]) return; l[i].v = Math.max(0, Math.min(num(l[i].m) || 999, num(l[i].v) + +d)); ustaw('bohaterowie', id, { liczniki: l }, 1); },
       strz(v) { W.strz = W.strz === v ? '' : v; W.strzR = {}; W.strzB = W.strz ? grajacy()[0]?.id || '' : ''; W.pp = D.ss = ''; }, strzB(v) { W.strzB = W.strzB === v ? '' : v; W.pp = D.ss = ''; },
       pp(v) { W.pp = W.pp === v ? '' : v; },
@@ -1066,6 +1086,6 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     });
     /* Po usunięciu badacza znikają też jego tajne informacje i zakupy. */
     const usunieto = ids => { ids.forEach(i => S.bohaterowie.has(i) && save('bohaterowie', i, null)); all('zakupy').filter(z => ids.includes(z.b)).forEach(z => save('zakupy', z.id, null)); };
-    return { widok, pasek, przelacznik, zegar, skad, po, akcje, formularze, tajne, znajomi, doba, bronK, opisB, wSesji, usunieto };
+    return { widok, pasek, przelacznik, zegar, wGrze, skad, po, akcje, formularze, tajne, znajomi, doba, bronK, opisB, wSesji, usunieto };
   },
 };
