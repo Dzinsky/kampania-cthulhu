@@ -37,10 +37,44 @@ await f(straznik,'zapisz',K,'sesje','s1',{no:1,date:'2026-12-28',open:true,prese
 {const il=async()=>(await f(G,'karty',ta,'')).karty.a;await f(G,'kasa',ta,'a',kasa('a9',-5));ok('gotówka bez zgody',!(await il()).kasa.some(w=>w.id==='a9')&&(await il()).got===false);await f(G,'zmien',ta,'a',{items:'Koc'});ok('ekwipunek w sesji',(await il()).karta.items==='Koc');
  await f(straznik,'zapisz',K,'sesje','s1',{no:1,date:'2026-12-28',open:false,present:['a','b'],at:1});await f(straznik,'zbior_zapisz',K,'gotowka','s1',{wl:true});await f(G,'zmien',ta,'a',{items:'Nic',hp:4});await f(G,'kasa',ta,'a',kasa('a9',-5));{const a=await il();ok('po sesji nic',a.karta.items==='Koc'&&a.karta.hp===4&&!a.got&&!a.kasa.some(w=>w.id==='a9'))}await f(G,'zmien',ta,'a',{hp:5});
  await f(straznik,'zapisz',K,'sesje','s1',{no:1,date:'2026-12-28',open:true,present:['a','b'],at:1});ok('gotówka za zgodą',(await il()).got===true)}
+/* przedmioty między badaczami, zamknięte schowki, przeszukiwanie i zaległości */
+{const kA=async()=>(await f(G,'karty',ta,'')).karty.a,ses=(open,present)=>f(straznik,'zapisz',K,'sesje','s1',{no:1,date:'2026-12-28',open,present,at:1}),it=async i=>(await f(straznik,'stan',K)).badacze[i].items,ust=(i,items)=>f(straznik,'zapisz',K,'badacze',i,{items});
+ await ust('a','Koc\n100 × Amunicja .25\nNóż | Walka | 1K4\n[Skrzynia]\nPieniądze: 1,50 $\nTAJLIST\n[Buda]\nLina');await ust('b','Koc\nTAJB\n[Buda]\nTAJB2');
+ {const a=await kA();ok('kto obok',a.obok.length===1&&a.obok[0].id==='b'&&Object.keys(a.obok[0]).sort().join()==='id,imie'&&!JSON.stringify(a).includes('TAJB'))}
+ ok('daje część',(await f(G,'daj',ta,'a','b','Amunicja .25',30)).ok&&(await it('a')).includes('70 × Amunicja .25')&&(await it('b'))==='Koc\nTAJB\n30 × Amunicja .25\n[Buda]\nTAJB2');
+ ok('dokłada do takich samych',(await f(G,'daj',ta,'a','b','Koc',1)).ok&&(await it('b')).startsWith('2 × Koc')&&!(await it('a')).includes('Koc'));
+ ok('ze statystykami',(await f(G,'daj',ta,'a','b','Nóż | Walka | 1K4',1)).ok&&(await it('b')).includes('Nóż | Walka | 1K4'));
+ for(const [o,...x] of [['za dużo','a','b','Amunicja .25',71],['ze schowka','a','b','Lina',1],['sobie','a','a','Amunicja .25',1],['ujemnie','a','b','Amunicja .25',-5],['czego nie ma','a','b','Złoto',1]])ok('nie da: '+o,(await f(G,'daj',ta,...x)).blad==='brak');
+ await nie('nie weźmie od innego',G,'daj',ta,'b','a','TAJB',1);ok('komu spoza sesji',(await f(G,'daj',ta,'a','c','Amunicja .25',1)).blad==='sesja');
+ /* schowek zamknięty */
+ const sch=(l)=>f(straznik,'zbior_zapisz',K,'schowki','a',{l});await f(straznik,'zbior_zapisz',K,'gotowka','s1',{wl:true});const suma=l=>l.reduce((a,w)=>a+w.c,0),przed=suma((await kA()).kasa);await sch(['skrzynia']);
+ {const a=await kA();ok('zamknięty: sama nazwa',a.karta.items==='70 × Amunicja .25\n[Skrzynia]\n[Buda]\nLina'&&!JSON.stringify(a).includes('TAJLIST')&&a.zam.join()==='skrzynia');ok('zamknięty: bez pieniędzy',suma(a.kasa)===przed-150)}
+ const pelny='[Skrzynia]\nPieniądze: 1,50 $\nTAJLIST';
+ ok('zapis nie kasuje ukrytego',await f(G,'rzeczy',ta,'a','70 × Amunicja .25\nLina\n[Skrzynia]\n[Buda]','70 × Amunicja .25\n[Skrzynia]\n[Buda]\nLina')===true&&(await it('a'))==='70 × Amunicja .25\nLina\n'+pelny+'\n[Buda]');
+ ok('usunięcie nazwy nie kasuje ukrytego',await f(G,'rzeczy',ta,'a','Lina','70 × Amunicja .25\nLina\n[Skrzynia]\n[Buda]')===true&&(await it('a'))==='Lina\n'+pelny);
+ ok('do zamkniętego nie włoży',await f(G,'rzeczy',ta,'a','[Skrzynia]\nLina','Lina\n[Skrzynia]')===false);ok('nieaktualny ekwipunek',await f(G,'rzeczy',ta,'a','X','Y')===false);
+ await f(G,'zmien',ta,'a',{items:'Lina\nKamień'});ok('stara aplikacja nie kasuje ukrytego',(await it('a'))==='Lina\nKamień\n'+pelny);
+ ok('daje przy zamkniętym',(await f(G,'daj',ta,'a','b','Kamień',1)).ok&&(await it('a'))==='Lina\n'+pelny);await sch([]);ok('otwarty znowu widać',(await kA()).karta.items==='Lina\n'+pelny);
+ /* przeszukiwanie */
+ const prz=(ch={})=>f(straznik,'zbior_zapisz',K,'przeszukanie','a_b',{s:'s1',kto:'a',czyj:'b',l:['Koc','TAJB2','Nóż','Nie ma'],...ch});await prz();
+ {const a=await kA();ok('widzi zaznaczone',JSON.stringify(a.szuka.map(x=>x.l))==='[[[2,"Koc"],[1,"Nóż"],[1,"TAJB2"]]]');ok('reszty nie widzi',!/TAJB"|Amunicja|1K4/.test(JSON.stringify(a.szuka)));ok('właściciel nie wie',!(await f(G,'karty',tb,'')).karty.b.szuka.length)}
+ await prz({s:'inna'});ok('tylko ta sesja',!(await kA()).szuka.length);await prz();await ses(true,['b']);{const a=await kA();ok('nieobecny nic nie widzi',!a.szuka.length&&!a.obok.length)}
+ await ses(false,['a','b']);{const a=await kA();ok('po sesji koniec',!a.szuka.length&&!a.obok.length)}ok('po sesji nie da',(await f(G,'daj',ta,'a','b','Lina',1)).blad==='sesja'&&await f(G,'rzeczy',ta,'a','','Lina\n'+pelny)===false);await f(straznik,'zbior_usun',K,'przeszukanie','a_b');
+ /* gotówka i zaległości */
+ const zal=d=>f(straznik,'zbior_zapisz',K,'zalegle','a',{s:'s1',...d});await zal({k:'ok',r:'ok'});{const a=await kA();ok('aktualna kwota po sesji',a.gw&&a.kasa.length>0&&!a.zal.length)}
+ ok('nie zaległe, nie zgłosi',await f(G,'nadrob',ta,'a','k',{c:5})===false);await zal({k:'odl',r:'odl'});{const a=await kA();ok('odłożona: bez kwoty',!a.gw&&!a.kasa.length&&a.zal.join()==='k,r')}
+ const st0=JSON.stringify((await f(straznik,'stan',K)).badacze.a);ok('zgłasza gotówkę',await f(G,'nadrob',ta,'a','k',{c:1250})===true);ok('zgłasza rozwój',await f(G,'nadrob',ta,'a','r',{Unik:7,Obca:50,Prawo:'zły'})===true);
+ {const a=await kA();ok('zgłoszenie widać',a.zgl.k.c===1250&&JSON.stringify(a.zgl.r)==='{"Unik":7}');ok('karta bez zmian',JSON.stringify((await f(straznik,'stan',K)).badacze.a)===st0)}
+ for(const x of [{c:-1},{c:'1.5'},{},[]])ok('zła kwota '+JSON.stringify(x),await f(G,'nadrob',ta,'a','k',x)===false);ok('zły rodzaj',await f(G,'nadrob',ta,'a','x',{c:1})===false&&await f(G,'nadrob',ta,'a',null,{c:1})===false);await nie('zgłasza za innego',G,'nadrob',tb,'a','k',{c:1});await nie('zgłasza bez logowania',G,'nadrob',z('9'),'a','k',{c:1});
+ await f(straznik,'zbior_zapisz',K,'zgloszenia','a',{s:'s1',r:{Unik:7},odr:['k']});ok('odrzucone wraca',(await kA()).zgl.odr.join()==='k');await f(G,'nadrob',ta,'a','k',{c:3});{const a=await kA();ok('poprawione',!a.zgl.odr.length&&a.zgl.k.c===3&&a.zgl.r.Unik===7)}
+ await zal({k:'odl',s:'s2'});ok('stare zgłoszenie nieważne',(await kA()).zgl==null);
+ await ses(true,['a','b']);ok('w sesji nie zgłasza',await f(G,'nadrob',ta,'a','k',{c:5})===false);{const a=await kA();ok('w sesji bez zaległości',!a.zal.length&&a.gw)}await f(straznik,'zbior_zapisz',K,'gotowka','s1',{wl:false});{const a=await kA();ok('papierowe: bez kwoty',!a.gw&&!a.kasa.length)}
+ await f(straznik,'zbior_zapisz',K,'gotowka','s1',{wl:true});for(const [r,i] of [['zalegle','a'],['zgloszenia','a'],['schowki','a']])await f(straznik,'zbior_usun',K,r,i)}
+for(const q of [`select kampania.podziel('x','{}')`,`select * from kampania.spis('x')`,`select kampania.zamkniete($1,'a')`])await odm('pomocnicze 06',G,q,q.includes('$1')?[K]:[]);
 await f(G,'kasa',ta,'a',kasa('a2',-50,'x',true));await f(G,'kasa',ta,'a',kasa('a2',-50));await nie('kasa cudzej karty',G,'kasa',tb,'a',kasa('o1',5));
 {const s=await f(straznik,'stan',K);ok('kasa bez powtórek',Object.values(s.kasa).reduce((a,x)=>a+x.c,0)===950);ok('wpis trafia do sesji',s.kasa.a2.s==='s1'&&!s.kasa.a2.start);ok('sesja poprawiona',s.sesje.s1.present.length===2&&s.notatki['sesja/s1']==='TAJNE3'&&s.notatki['badacz/a']==='TAJNE1')}
 await f(straznik,'zapisz',K,'badacze','c',{name:'C',notes:'TAJNE4'});await f(straznik,'zapisz',K,'kasa','k1',{b:'a',s:'s1',c:150,w:'x',at:1});await f(straznik,'zapisz',K,'postepy','p1',{b:'a',s:'',t:'x',at:1});
-{const t=JSON.stringify(await f(G,'karty',ta,''));ok('gracz nie dostaje tajemnic',!t.includes('TAJNE')&&!t.includes('"C"')&&!t.includes('"B"'))}
+{const t=JSON.stringify(await f(G,'karty',ta,'')).replace(/"obok":\[[^\]]*\]/,'');ok('gracz nie dostaje tajemnic',!t.includes('TAJNE')&&!t.includes('"C"')&&!t.includes('"B"'))}
 for(const id of ['k1','a1'])await f(G,'kasa_usun',ta,'a',id);await f(G,'kasa_usun',tb,'a','a2');ok('cudze wpisy zostają',Object.keys((await f(straznik,'stan',K)).kasa).length===3);await f(G,'kasa_usun',ta,'a','a2');ok('gracz wycofuje swój',!('a2' in (await f(straznik,'stan',K)).kasa));
 /* Strażnik oddaje kartę graczowi */
 {const s=await f(straznik,'stan',K),bid=Object.keys(s.gracze).find(i=>s.gracze[i]==='Bartek');await nie('obcy oddaje kartę',obcy,'oddaj',K,'c',bid);await nie('gracz oddaje kartę',G,'oddaj',K,'c',bid);await nie('nieznany gracz',straznik,'oddaj',K,'c',obcy);await f(straznik,'oddaj',K,'c',bid);ok('oddana karta',Object.keys((await f(G,'karty',tb,'')).karty).join()==='b,c');

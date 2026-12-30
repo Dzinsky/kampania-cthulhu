@@ -2,7 +2,7 @@
    index.html podaje swoje funkcje w `api`, a dostaje widoki, akcje przycisków (data-a) i formularze (data-f).
    Zbiory leżą w tabeli kampania.zbiory, której gracze nie widzą. W tym pliku nie ma treści kampanii. */
 window.MODULY = {
-  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle', 'ulubione', 'slownik', 'gotowka'],
+  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle', 'ulubione', 'slownik', 'gotowka', 'przeszukanie', 'schowki', 'zgloszenia'],
   start(api) {
     const { S, all, num, zl, E, save, edit, add, drop, toast, draw, open, here, pelne, zwany, calosc, rany, progW, przelicz, maR, ranyG, pytaU, zPW, msc, zloz, szt, doloz, ileT, duza, reka, val, pole, day, me, route, uid, zwin } = api;
     const D = new Proxy({}, { get: (_, k) => api.D()[k], set: (_, k, v) => { api.D()[k] = v; return true; } });
@@ -313,11 +313,17 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const zPodp = (pole, rodz, id, ph) => `<input id="${pole}" data-d data-podp="${rodz}|${E(id)}" value="${E(D[pole])}" maxlength="120" autocomplete="off" placeholder="${ph}" aria-label="${ph}"><div class="podp" id="podp-${pole}">${podpH(pole, rodz, id)}</div>`;
     document.addEventListener('input', e => { const v = e.target.dataset?.podp; if (v == null) return; const [r, id] = roz(v); D[e.target.id] = e.target.value; document.getElementById('podp-' + e.target.id).innerHTML = podpH(e.target.id, r, id); });
     /* Rzuty są na stole: Paweł wpisuje, o ile urosła umiejętność. */
-    const formRozw = (b, odl) => { const l = doRozw(b); return `${l.length ? `<form data-f="rozwoj" data-v="${E(b.id)}">${l.map(({ x, i }) => `<div class="gotowka"><label for="r-${E(b.id)}-${i}">${E(x.n)}<small class="soft" style="display:block;font-weight:500">Teraz ${num(x.v)}%</small></label><input id="r-${E(b.id)}-${i}" data-d value="${E(D['r-' + b.id + '-' + i])}" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="o ile"></div>`).join('')}
-      <div class="chipy"><button class="main">Zapisz rozwój</button>${odl ? guzik('odlozZ', b.id + '|r', 'Przed następną sesją', 'type="button"') : ''}</div></form>` : '<p class="soft">Żadna umiejętność nie jest zaznaczona.</p>'}
+    /* „zgloszenia”: co gracz sam wpisał o zaległościach. Podpowiada wartości w tych samych polach, a zapis Strażnika jest zatwierdzeniem. */
+    const zgl = (id, x) => { const g = S.zgloszenia.get(id), z = zal(id); return g && z[x] === 'odl' && g.s === z.s && g[x] || null; };
+    const zglX = (id, x, odr) => { const g = S.zgloszenia.get(id); if (!g?.[x]) return null; const { [x]: _, ...r } = g; save('zgloszenia', id, { ...r, odr: [...(g.odr || []).filter(q => q !== x), ...(odr ? [x] : [])] }); return g; };
+    const wpisZ = (pole, z) => D[pole] ?? (z == null ? '' : String(z));
+    const zglH = (id, x) => zgl(id, x) ? '<p style="margin-bottom:10px"><b>Gracz to wpisał.</b> Sprawdź, popraw albo odrzuć.</p>' : '';
+    const kwT = c => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`;
+    const formRozw = (b, odl) => { const l = doRozw(b), zg = zgl(b.id, 'r'); return `${zglH(b.id, 'r')}${l.length ? `<form data-f="rozwoj" data-v="${E(b.id)}">${l.map(({ x, i }) => `<div class="gotowka"><label for="r-${E(b.id)}-${i}">${E(x.n)}<small class="soft" style="display:block;font-weight:500">Teraz ${num(x.v)}%</small></label><input id="r-${E(b.id)}-${i}" data-d value="${E(wpisZ('r-' + b.id + '-' + i, zg?.[x.n] || null))}" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="o ile"></div>`).join('')}
+      <div class="chipy"><button class="main">${zg ? 'Zatwierdź' : 'Zapisz'} rozwój</button>${zg ? guzik('odrzuc', b.id + '|r', 'Odrzuć', 'type="button"') : ''}${odl ? guzik('odlozZ', b.id + '|r', 'Przed następną sesją', 'type="button"') : ''}</div></form>` : '<p class="soft">Żadna umiejętność nie jest zaznaczona.</p>'}
       <form class="dodr" data-f="dodajR" data-v="${E(b.id)}">${zPodp('nru', 'r', b.id, 'Dodaj inną umiejętność')}<button>Dodaj</button></form>`; };
-    const formGot = (b, sid, odl) => { const z = niezapl(b.id, sid); return `<form data-f="gotowka" data-v="${E(b.id)}"><div class="gotowka" style="border:0;padding:0"><label for="g-${E(b.id)}">Ma przy sobie<small class="soft" style="display:block;font-weight:500">Na karcie ${zl(reka(b.id))}${z ? `, niezapłacone zakupy za ${zl(z)}` : ''}</small></label><input id="g-${E(b.id)}" data-d value="${E(D['g-' + b.id])}" inputmode="decimal" autocomplete="off" placeholder="${zl(reka(b.id) - z).replace(' $', '')}"></div>
-      <div class="chipy"><button class="main">Zapisz gotówkę</button>${odl ? guzik('odlozZ', b.id + '|k', 'Przed następną sesją', 'type="button"') : ''}</div></form>`; };
+    const formGot = (b, sid, odl) => { const z = niezapl(b.id, sid), zg = zgl(b.id, 'k'); return `${zglH(b.id, 'k')}<form data-f="gotowka" data-v="${E(b.id)}"><div class="gotowka" style="border:0;padding:0"><label for="g-${E(b.id)}">Ma przy sobie<small class="soft" style="display:block;font-weight:500">Na karcie ${zl(reka(b.id))}${z ? `, niezapłacone zakupy za ${zl(z)}` : ''}</small></label><input id="g-${E(b.id)}" data-d value="${E(wpisZ('g-' + b.id, zg && kwT(num(zg.c))))}" inputmode="decimal" autocomplete="off" placeholder="${zl(reka(b.id) - z).replace(' $', '')}"></div>
+      <div class="chipy"><button class="main">${zg ? 'Zatwierdź' : 'Zapisz'} gotówkę</button>${zg ? guzik('odrzuc', b.id + '|k', 'Odrzuć', 'type="button"') : ''}${odl ? guzik('odlozZ', b.id + '|k', 'Przed następną sesją', 'type="button"') : ''}</div></form>`; };
     /* Nagroda: rodzaj, potem co i o ile. W.nag = {b: postać, k: rodzaj, x: wybrana cecha, punkty albo gotówka/przedmiot}. */
     const NAG = [['c', 'Cechy'], ['u', 'Umiejętności'], ['p', 'Punkty'], ['r', 'Przedmioty']], PUN = [['luck', 'Szczęście'], ['hp', 'Wytrzymałość'], ['san', 'Poczytalność']], RZE = [['kasa', 'Gotówka'], ['rzecz', 'Przedmiot']];
     function formNag(b, s) {
@@ -346,18 +352,22 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const wiekG = b => { const u = urodzony(b.born); if (!u) return 0; const [r, m, d] = dzisG().split('-').map(Number); return r - u[0] - (m < u[1] || m === u[1] && d < u[2] ? 1 : 0); };
     const mialaUr = b => num(b.age) > 0 && wiekG(b) > num(b.age) && wiekG(b) < 120;
     function sprawy(b, s) {
-      const z = zal(b.id), st = z.s && z.s !== s.id, n = wiekG(b), l = [];
+      const z = zal(b.id), st = z.s && z.s !== s?.id, n = wiekG(b), l = [];
       if (st && z.r === 'odl' && doRozw(b).length) l.push(['r', 'Rozwój po sesji ' + num(z.no), formRozw(b)]);
       if (st && z.k === 'odl') l.push(['k', 'Gotówka po sesji ' + num(z.no), formGot(b, z.s)]);
       if (mialaUr(b)) l.push(['u', `Urodziny: kończy ${n} ${latT(n)}`, `<p>Na karcie ma ${num(b.age)}. ${progW(n) > progW(b.age) ? 'Zaczyna też nową dekadę, więc potem pojawi się korekta cech.' : 'Cechy zostają bez zmian.'}</p>${guzik('urodz', b.id, `Zapisz ${n} ${latT(n)}`, 'class="main"')}`]);
       else if (num(b.age) && !b.kor) l.push(['w', b.wiekOd ? 'Korekta po urodzinach' : 'Korekta ze względu na wiek', `<p>${num(b.age)} ${latT(num(b.age))}. Cechy zmienisz na karcie, a reszta policzy się sama.</p>${guzik('korW', b.id, 'Otwórz kartę', 'class="main"')}`]);
       return l;
     }
+    /* Na karcie bohatera: gotówka i rozwój odłożone po sesji, do nadrobienia także między sesjami. */
+    const zaleglosci = id => { const b = S.badacze.get(id), l = b ? sprawy({ ...b, id }, open()).filter(([k]) => k === 'r' || k === 'k') : []; return l.length ? `<div class="blok" id="zaleg"><h2>Do nadrobienia</h2>${sprawyH(id, l)}</div>` : ''; };
+    const zalT = id => { const n = { k: 'gotówka', r: 'rozwój' }, b = S.badacze.get(id), l = b ? sprawy({ ...b, id }, open()).map(q => q[0]).filter(k => n[k]) : [], z = l.filter(k => zgl(id, k)); return l.length ? z.length ? 'Do zatwierdzenia: ' + z.map(k => n[k]).join(', ') : 'Zaległe: ' + l.map(k => n[k]).join(', ') : ''; };
+    const sprawyH = (id, q) => q.map(([k, t, f]) => { const v = id + '|' + k, o = W.spr === v; return `<button class="dzial" data-a="sprawa" data-v="${E(v)}" aria-expanded="${o}"><span>${E(t)}</span>${zgl(id, k) ? '<small>Do zatwierdzenia</small>' : ''}</button>${o ? `<div class="krokz">${f}</div>` : ''}`; }).join('');
     const zaczete = s => zal('sesja').s === s.id;
     function przygS(s) {
       const l = grajacy().map(b => ({ b, q: sprawy(b, s) })).filter(x => x.q.length), ile = l.reduce((a, x) => a + x.q.length, 0), po = zaczete(s);
       if (po && !ile) return ''; if (po && !W.przyg) return `<button class="zwin" id="przyg" data-a="przyg">Zaległości: ${ile}</button>`;
-      return `<section class="akt" id="przygot"><h2>${po ? 'Zaległości' : 'Przygotowanie'}</h2>${ile ? '' : '<p>Nikt nie ma zaległości.</p>'}${l.map(({ b, q }) => `<div class="blok"><h3>${E(zwany(b))}</h3>${q.map(([k, t, f]) => { const v = b.id + '|' + k, o = W.spr === v; return `<button class="dzial" data-a="sprawa" data-v="${E(v)}" aria-expanded="${o}"><span>${E(t)}</span></button>${o ? `<div class="krokz">${f}</div>` : ''}`; }).join('')}</div>`).join('')}
+      return `<section class="akt" id="przygot"><h2>${po ? 'Zaległości' : 'Przygotowanie'}</h2>${ile ? '' : '<p>Nikt nie ma zaległości.</p>'}${l.map(({ b, q }) => `<div class="blok"><h3>${E(zwany(b))}</h3>${sprawyH(b.id, q)}</div>`).join('')}
         ${po ? guzik('przyg', '', 'Schowaj') : guzik('gotoweP', s.id, ile ? 'Przejdź dalej, reszta później' : 'Przejdź do scenariusza', `id="gotowep" ${ile ? '' : 'class="main"'}`)}</section>`;
     }
 
@@ -519,11 +529,18 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     }
     /* ostatnie ruchy gotówki w tej sesji, tylko przy włączonym śledzeniu */
     const zmianyG = s => { const l = all('kasa').filter(x => x.s === s.id && S.badacze.has(x.b)).sort((a, z) => num(z.at) - num(a.at)); return zwin('zmg', `Ostatnie zmiany gotówki (${l.length})`, `<ul>${l.slice(0, 30).map(x => `<li><span>${E(zwany(S.badacze.get(x.b)))}<small>${[new Date(num(x.at)).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }), E(x.w)].filter(Boolean).join(', ')}</small></span><b class="${x.c < 0 ? 'neg' : ''}">${x.c > 0 ? '+' : ''}${zl(num(x.c))}</b></li>`).join('') || '<li class="soft">Jeszcze nic.</li>'}</ul>`); };
+    /* Przeszukiwanie: jeden badacz widzi u siebie wybrane rzeczy drugiego. Pilnuje tego baza, a koniec sesji kończy podgląd. */
+    const przeA = s => all('przeszukanie').filter(p => p.s === s.id && S.badacze.has(p.kto) && S.badacze.has(p.czyj));
+    const nazR = b => msc(b.items).map(m => [m.n, [...new Set(m.l.map(x => duza(szt(x)[1].split(' | ')[0].trim())))]]).filter(m => m[1].length);
+    const przesz = s => { const a = przeA(s), g = grajacy(), p = W.prz ||= { czyj: '', kto: '', l: [] }, b = g.some(x => x.id === p.czyj) && S.badacze.get(p.czyj), im = i => E(zwany(S.badacze.get(i))), r = b ? nazR(b) : [], ile = r.flatMap(m => m[1]);
+      const ch = (ak, w, l) => `<div class="chipy">${l.map(x => guzik(ak, x.id, E(zwany(x)), `type="button" aria-pressed="${w === x.id}"`)).join('')}</div>`;
+      return zwin('przesz', `Przeszukiwanie${a.length ? ` (${a.length})` : ''}`, `${a.map(x => `<div class="wiersz"><div><b>${im(x.kto)} widzi ekwipunek: ${im(x.czyj)}</b><small>${E((x.l || []).join(', '))}</small></div><div class="row" style="flex-wrap:nowrap">${guzik('przZ', x.id, 'Zmień')}${guzik('przX', x.id, 'Zakończ')}</div></div>`).join('')}
+        ${g.length < 2 ? '<p class="soft">Potrzeba co najmniej dwóch badaczy przy stole.</p>' : `<p style="margin-top:12px"><b>Kogo przeszukują?</b></p>${ch('przC', p.czyj, g)}${b ? `<p><b>Kto przeszukuje?</b></p>${ch('przK', p.kto, g.filter(x => x.id !== p.czyj))}<p><b>Co znajdzie?</b> <span class="soft">Bez pieniędzy.</span></p>${r.map(([n, l]) => `${n ? `<p class="soft">Schowek: ${E(n)}</p>` : ''}${l.map(x => `<label class="tick"><input type="checkbox" data-a="przP" data-v="${E(x)}" ${p.l.includes(x) ? 'checked' : ''}><span>${E(x)}</span></label>`).join('')}`).join('') || '<p class="soft">Nie ma żadnych przedmiotów.</p>'}<div class="chipy">${guzik('przW', '', ile.every(x => p.l.includes(x)) ? 'Odznacz wszystko' : 'Zaznacz wszystko')}${guzik('przU', '', 'Udostępnij', 'class="main"')}</div>` : ''}`}`); };
     function sesja() {
       const s = open(), tr = all('walki').filter(w => w.stan === 'trwa' || w.stan === 'start').sort((a, z) => num(z.at) - num(a.at)), g0 = grana(), wAkcie = g0 && (g0.akty || []).find(a => a.id === terazA(g0))?.wyd || [], trH = tr.filter(w => !s || W.obok === 'w' || !wAkcie.some(e => e.id === w.wyd)).map(w => `<div class="sess row"><span><b>${E(w.n || 'Walka')}</b> <span class="soft">${w.stan === 'trwa' ? 'runda ' + num(w.runda) : 'ustawianie'}</span></span>${guzik('go', 'w-' + w.id, 'Wróć do walki', 'class="main"')}</div>`).join('');
       if (!s) return `<p>Żadna sesja nie trwa. Gdy ją zaczniesz, znajdziesz tu grany scenariusz, karty graczy, walkę i sklep.</p><button id="start" class="main" data-a="nowa">Nowa sesja</button>${trH}<p style="margin-top:20px"><a href="#sesje" style="color:inherit">Poprzednie sesje</a></p>`;
       const w = grana(), pl = plany(), l = w ? wWyd(w, '') : [];
-      return `<div class="sklad">${grajacy().map(b => `<a href="#b-${E(b.id)}"><b>${E(zwany(b))}</b>${calosc(b) ? `<span>${E(b.name)}</span>` : ''}<span class="soft">${E(b.player || 'Bez gracza')}</span><span>PW ${num(b.hp)}/${num(b.hpM)}</span><span>Poczyt. ${num(b.san)}</span>${rany(b).map(t => `<span class="neg">${t}</span>`).join('')}</a>`).join('')}</div><div class="chipy" style="margin:14px 0 0">${guzik('go', 'kalendarz', 'Kalendarz', 'id="kalend"')}</div>${window.WSPOLNA ? `<label class="tick" style="margin-top:10px"><input type="checkbox" id="gots" data-a="gotS" ${S.gotowka.get(s.id)?.wl ? 'checked' : ''}><span>Gotówka śledzona w aplikacji<small class="soft" style="display:block">Gracze sami zapisują wydatki i wpływy</small></span></label>${S.gotowka.get(s.id)?.wl ? zmianyG(s) : ''}` : ''}${trH}
+      return `<div class="sklad">${grajacy().map(b => `<a href="#b-${E(b.id)}"><b>${E(zwany(b))}</b>${calosc(b) ? `<span>${E(b.name)}</span>` : ''}<span class="soft">${E(b.player || 'Bez gracza')}</span><span>PW ${num(b.hp)}/${num(b.hpM)}</span><span>Poczyt. ${num(b.san)}</span>${rany(b).map(t => `<span class="neg">${t}</span>`).join('')}</a>`).join('')}</div><div class="chipy" style="margin:14px 0 0">${guzik('go', 'kalendarz', 'Kalendarz', 'id="kalend"')}</div>${window.WSPOLNA ? `<label class="tick" style="margin-top:10px"><input type="checkbox" id="gots" data-a="gotS" ${S.gotowka.get(s.id)?.wl ? 'checked' : ''}><span>Gotówka śledzona w aplikacji<small class="soft" style="display:block">Gracze sami zapisują wydatki i wpływy</small></span></label>${S.gotowka.get(s.id)?.wl ? zmianyG(s) : ''}${przesz(s)}` : ''}${trH}
         ${przygS(s)}${zaczete(s) ? `${pl.length ? `<label style="margin-top:14px">Grany scenariusz<select data-gram><option value="">Bez scenariusza</option>${pl.map(x => `<option value="${E(x.id)}" ${x.gra ? 'selected' : ''}>${E(x.n || 'Bez nazwy')}</option>`).join('')}</select></label>` : '<p style="margin-top:14px">Nie masz jeszcze scenariusza. <a href="#scenariusze" style="color:inherit">Przygotuj scenariusz</a></p>'}
         <div class="chipy oboktab" role="group" aria-label="Co pokazać">${guzik('obok', 'a', 'Akty', `aria-pressed="${W.obok !== 'w'}"`)}${guzik('obok', 'w', `Wątki${otwarteW().length ? ` (${otwarteW().length})` : ''}`, `id="obokw" aria-pressed="${W.obok === 'w'}"`)}</div><div class="obok ${W.obok === 'w' ? 'wat' : ''}"><div class="oba">${w ? `${akty(w)}
         ${l.length ? `<section><h2>Pod ręką</h2><p>${l.map(({ r, id, o }) => `<a href="#${r}-${E(id)}" style="color:inherit">${E(o.n)}</a>${padl(id) ? ' (pokonany)' : ''}`).join(', ')}</p>${strachP(l.filter(x => x.r === 'potwory').map(x => x.id), 'r')}</section>` : ''}<p style="margin-top:14px"><a href="#w-${E(w.id)}" style="color:inherit">Popraw scenariusz</a></p>` : ''}</div><div class="obw"><section class="akt"><h2>Wątki</h2>${otwarteW().map(wierszW).join('') || '<p class="soft">Nie ma otwartych wątków.</p>'}<p style="margin-top:14px"><a href="#watki" style="color:inherit">Wszystkie wątki</a></p></section></div></div>` : ''}
@@ -914,7 +931,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const gram = id => all('walki').forEach(w => { if (!!w.gra !== (w.id === id)) edit('walki', w.id, { gra: w.id === id }); });
     /* Krok zrobiony: zaległy z poprzedniej sesji albo z tej, która się kończy. Po ostatnim kroku otwiera się następna postać. */
     const czyscN = () => { D.ni = D.nu = D.nkw = D.nsz = ''; D.nw = false; };
-    const zrobZ = (id, s, x) => zal(id)[x] === 'odl' && zal(id).s !== s.id ? edit('zalegle', id, { [x]: 'ok', ...(x === 'k' ? { dl: [] } : {}) }) : zapZ(id, s, { [x]: 'ok', ...(x === 'k' ? { dl: [] } : {}) });
+    const zrobZ = (id, s, x) => zal(id)[x] === 'odl' && zal(id).s !== s?.id ? edit('zalegle', id, { [x]: 'ok', ...(x === 'k' ? { dl: [] } : {}) }) : zapZ(id, s, { [x]: 'ok', ...(x === 'k' ? { dl: [] } : {}) });
     const poKroku = id => { W.spr = ''; const s = open(), b = S.badacze.get(id); if (route() === 'rozlicz') W.zakO = s && b && gotowyK({ ...b, id }, s) ? null : id; };
     const akcje = {
       /* sesja */
@@ -929,11 +946,12 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       nowaNag(v) { W.nag = v ? { b: v, k: '', x: '' } : null; czyscN(); }, nagK(k) { W.nag = { b: W.nag.b, k, x: '' }; czyscN(); }, nagX(x) { W.nag = { ...W.nag, x }; D.nu = ''; },
       nagIle(d) { const x = (parseInt(String(D.ni || '').replace(/[−–]/g, '-')) || 0) + +d; D.ni = x ? (x < 0 ? '−' : '+') + Math.abs(x) : ''; }, podp(v) { const i = v.indexOf('|'); D[v.slice(0, i)] = v.slice(i + 1); },
       odlozZ(v) { const [id, x] = roz(v), s = open(); if (!s) return; zapZ(id, s, { [x]: 'odl' }); poKroku(id); },
+      odrzuc(v) { const [id, x] = roz(v), g = zglX(id, x, true); if (!g) return; Object.keys(D).filter(k => k === 'g-' + id || x === 'r' && k.startsWith('r-' + id + '-')).forEach(k => delete D[k]); W.spr = ''; toast('Odrzucone. Gracz może wpisać to jeszcze raz.', 'Cofnij', () => { save('zgloszenia', id, g); draw(); }); },
       wrocZ(v) { const [id, x] = roz(v), s = open(); if (!s) return; zapZ(id, s, { [x]: '' }); W.zakO = id; },
       koniecS() {
         const s = open(); if (!s) return; const l = grajacy(), bez = l.filter(b => !stanK(b, s).n);
         if (bez.length && W.pewny !== s.id) { W.pewny = s.id; return toast(`Bez nagrody: ${bez.map(zwany).join(', ')}. Naciśnij jeszcze raz, żeby mimo to zakończyć.`); }
-        W.pewny = ''; for (const b of l) { const q = stanK(b, s); zapZ(b.id, s, { ...(q.r ? {} : { r: 'odl' }), ...(q.k ? {} : { k: 'odl' }) }); }
+        W.pewny = ''; for (const b of l) { const q = stanK(b, s); zapZ(b.id, s, { ...(q.r ? {} : { r: 'odl' }), /* śledzona w aplikacji jest już aktualna */ ...(q.k ? {} : { k: S.gotowka.get(s.id)?.wl && !niezapl(b.id, s.id) ? 'ok' : 'odl' }) }); }
         const n = l.reduce((a, b) => a + ['r', 'k'].filter(x => zal(b.id)[x] === 'odl').length, 0); edit('sesje', s.id, { open: false }); W.zakO = null; idz('sesje');
         toast(`Sesja zakończona.${n ? ` Na przed następną sesją zostało: ${n}.` : ''}`, 'Cofnij', () => { if (!open()) edit('sesje', s.id, { open: true }); draw(); });
       },
@@ -1081,6 +1099,12 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       klient(v) { W.kto = v; }, dzial(v) { W.dzial = W.dzial === v ? '' : v; },
       zamknijP() { W.poj = null; W.koniecK = false; }, dla(v) { W.dla = v; }, koniecK() { W.koniecK = true; },
       /* zgoda na zmianę gotówki przez graczy dotyczy tylko tej sesji, więc następna znów zaczyna bez niej */
+      przC(v) { W.prz = { czyj: v, kto: W.prz.kto === v ? '' : W.prz.kto, l: [] }; }, przK(v) { W.prz.kto = v; const s = open(), a = s && przeA(s).find(x => x.kto === v && x.czyj === W.prz.czyj); if (a && !W.prz.l.length) W.prz.l = [...a.l]; },
+      przP(v) { const l = W.prz.l; W.prz.l = l.includes(v) ? l.filter(x => x !== v) : [...l, v]; }, przW() { const l = nazR(S.badacze.get(W.prz.czyj)).flatMap(m => m[1]); W.prz.l = l.every(x => W.prz.l.includes(x)) ? [] : l; },
+      przU() { const s = open(), p = W.prz, o = S.badacze.get(p.czyj); if (!s || !o) return; if (!p.kto) return toast('Wybierz, kto przeszukuje.'); if (!p.l.length) return toast('Zaznacz co najmniej jeden przedmiot.');
+        /* stare zapisy ekwipunku porządkujemy, żeby baza znalazła rzeczy po nazwie */ const t = zloz(msc(o.items)); if (t !== (o.items || '')) edit('badacze', p.czyj, { items: t });
+        save('przeszukanie', p.kto + '_' + p.czyj, { s: s.id, kto: p.kto, czyj: p.czyj, l: p.l }); toast(`${zwany(S.badacze.get(p.kto))} widzi wybrane przedmioty: ${p.l.length}.`); W.prz = null; },
+      przZ(v) { const x = S.przeszukanie.get(v); if (x) W.prz = { czyj: x.czyj, kto: x.kto, l: [...x.l] }; }, przX(v) { save('przeszukanie', v, null); toast('Podgląd zakończony.'); },
       gotS() { const s = open(); if (s) ustaw('gotowka', s.id, { wl: !S.gotowka.get(s.id)?.wl }); },
       pob() { W.pob = !W.pob; },
       doK(v) { const p = cennik().find(p => p.id === v); if (p && klient()) otworzP({ ...wierszK(p), kosz: true }); },
@@ -1125,20 +1149,20 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         W.zakO = n.b; W.nag = null; czyscN(); toast(op.length > 2 ? `Nagroda dla wszystkich obecnych (${op.length}).` : op.join('. '), 'Cofnij', () => { cof.forEach(f => f()); draw(); });
       },
       rozwoj(e) {
-        const id = e.target.dataset.v, s = open(), b = S.badacze.get(id); if (!s || !b) return; const l = doRozw(b), o = structuredClone(b.skills), txt = [], wys = [], kr = S.zalegle.get(id) || null;
-        for (const { x, i } of l) { const t = (D[`r-${id}-${i}`] || '').trim(); if (t && !/^\d{1,2}$/.test(t)) return toast(`${x.n}: wpisz, o ile rośnie, albo zostaw puste.`); o[i].t = false; if (+t) { o[i].v = num(x.v) + +t; txt.push(`${x.n}: ${num(x.v)} → ${o[i].v}`); if (num(x.v) < 90 && o[i].v >= 90) wys.push(x.n); } }
+        const id = e.target.dataset.v, s = open(), b = S.badacze.get(id); if (!b || !s && zal(id).r !== 'odl') return; const l = doRozw(b), o = structuredClone(b.skills), txt = [], wys = [], kr = S.zalegle.get(id) || null;
+        const zg = zgl(id, 'r'); for (const { x, i } of l) { const t = wpisZ(`r-${id}-${i}`, zg?.[x.n] || null).trim(); if (t && !/^\d{1,2}$/.test(t)) return toast(`${x.n}: wpisz, o ile rośnie, albo zostaw puste.`); o[i].t = false; if (+t) { o[i].v = num(x.v) + +t; txt.push(`${x.n}: ${num(x.v)} → ${o[i].v}`); if (num(x.v) < 90 && o[i].v >= 90) wys.push(x.n); } }
         edit('badacze', id, { skills: o }); const ses = zal(id).r === 'odl' ? zal(id).s : s.id, w = add('postepy', { b: id, s: ses, t: 'Rozwój: ' + (txt.join(', ') || 'bez zmian') });
-        zrobZ(id, s, 'r'); for (const { i } of l) D[`r-${id}-${i}`] = ''; poKroku(id);
-        toast(`${zwany(b)}: ${txt.join(', ') || 'bez zmian'}${wys.length ? `. ${wys.join(', ')} ma co najmniej 90%, należy się 2K6 Poczytalności` : ''}`, 'Cofnij', () => { edit('badacze', id, { skills: b.skills }); save('postepy', w, null); save('zalegle', id, kr); draw(); });
+        zrobZ(id, s, 'r'); const gr = zglX(id, 'r'); for (const { i } of l) delete D[`r-${id}-${i}`]; poKroku(id);
+        toast(`${zwany(b)}: ${txt.join(', ') || 'bez zmian'}${wys.length ? `. ${wys.join(', ')} ma co najmniej 90%, należy się 2K6 Poczytalności` : ''}`, 'Cofnij', () => { edit('badacze', id, { skills: b.skills }); save('postepy', w, null); save('zalegle', id, kr); if (gr) save('zgloszenia', id, gr); draw(); });
       },
       dodajR(e) {
         const id = e.target.dataset.v, n = (D.nru || '').trim(), b = S.badacze.get(id); if (!b) return; if (!n) return toast('Wpisz umiejętność.'); if (/^(Majętność|Mity Cthulhu)$/i.test(n)) return toast('Ta umiejętność nie rozwija się rzutem.');
         const l = structuredClone(b.skills || []), q = l.find(x => x?.n?.toLowerCase() === n.toLowerCase()); q ? q.t = true : l.push({ n, v: BAZOWE[n] || 0, s: BAZOWE[n] || 0, t: true }); edit('badacze', id, { skills: l }); D.nru = ''; if (route() === 'rozlicz') W.zakO = id;
       },
       gotowka(e) {
-        const id = e.target.dataset.v, s = open(), b = S.badacze.get(id); if (!s || !b) return; const t = (D['g-' + id] || '').trim(), c = t ? kwota(t) : reka(id), kr = S.zalegle.get(id) || null; if (c == null) return toast(`${zwany(b)}: wpisz kwotę, np. 1,50.`);
-        const z = zal(id), zl0 = z.k === 'odl' && z.s !== s.id, r = c - reka(id), w = r && add('kasa', { b: id, s: zl0 ? z.s : s.id, c: r, w: 'Rozliczenie po sesji ' + num(zl0 ? z.no : s.no) });
-        zrobZ(id, s, 'k'); D['g-' + id] = ''; poKroku(id); toast(`${zwany(b)} ma ${zl(c)}.`, 'Cofnij', () => { if (w) save('kasa', w, null); save('zalegle', id, kr); draw(); });
+        const id = e.target.dataset.v, s = open(), b = S.badacze.get(id); if (!b || !s && zal(id).k !== 'odl') return; const zg = zgl(id, 'k'), t = wpisZ('g-' + id, zg && kwT(num(zg.c))).trim(), c = t ? kwota(t) : reka(id), kr = S.zalegle.get(id) || null; if (c == null) return toast(`${zwany(b)}: wpisz kwotę, np. 1,50.`);
+        const z = zal(id), zl0 = z.k === 'odl' && z.s !== s?.id, r = c - reka(id), w = r && add('kasa', { b: id, s: zl0 ? z.s : s.id, c: r, w: 'Rozliczenie po sesji ' + num(zl0 ? z.no : s.no) });
+        zrobZ(id, s, 'k'); const gr = zglX(id, 'k'); delete D['g-' + id]; poKroku(id); toast(`${zwany(b)} ma ${zl(c)}.`, 'Cofnij', () => { if (w) save('kasa', w, null); save('zalegle', id, kr); if (gr) save('zgloszenia', id, gr); draw(); });
       },
       wydarzenie() { const t = (D.kt || '').trim(); if (!t) return toast('Wpisz, co się wydarzyło.'); add('kalendarz', { d: W.dzien, t, o: '', s: open()?.id || '' }); D.kt = ''; },
       nowyW() { const n = (D.nwt || '').trim(); if (!n) return toast('Wpisz nazwę wątku.'); D.nwt = ''; idz('t-' + add('watki', { n, o: '', cel: '', zam: false, os: [], msc: [], kro: [] })); },
@@ -1222,7 +1246,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       if (e.target.id === 'proc') setTimeout(draw, 0);
     });
     /* Po usunięciu badacza znikają też jego tajne informacje i zakupy. */
-    const usunieto = ids => { ids.forEach(i => ['bohaterowie', 'zalegle'].forEach(r => S[r].has(i) && save(r, i, null))); all('zakupy').filter(z => ids.includes(z.b)).forEach(z => save('zakupy', z.id, null)); };
-    return { widok, pasek, przelacznik, zegar, wGrze, skad, po, akcje, formularze, tajne, znajomi, doba, bronK, opisB, wSesji, usunieto };
+    const usunieto = ids => { ids.forEach(i => ['bohaterowie', 'zalegle', 'schowki', 'zgloszenia'].forEach(r => S[r].has(i) && save(r, i, null))); all('zakupy').filter(z => ids.includes(z.b)).forEach(z => save('zakupy', z.id, null)); };
+    return { zaleglosci, zalT, widok, pasek, przelacznik, zegar, wGrze, skad, po, akcje, formularze, tajne, znajomi, doba, bronK, opisB, wSesji, usunieto };
   },
 };
