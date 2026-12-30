@@ -798,7 +798,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const wierszM = o => `<div class="wiersz" data-nz="${E([o.n, o.adr, o.o, o.mozna, o.kto].join(' '))}"><div><a href="#m-${E(o.k)}">${E(o.n || 'Bez nazwy')}</a><small>${E(skrot(o.o))}</small></div></div>`;
     function listaM() {
       const l = miejsca();
-      return `${szukaj('Szukaj miejsca, ulicy albo rzeczy')}${RODZM().map(([k, t]) => [k, t, l.filter(o => o.r === k)]).filter(x => x[2].length).sort((a, z) => (z[0] === 'w') - (a[0] === 'w')).map(([k, t, q]) => `<div data-gr="mm-${k}"><button class="dzial" data-a="dzial" data-v="mm-${k}">${t}<span class="soft">${q.length}</span></button><div data-tr hidden>${q.map(wierszM).join('')}</div></div>`).join('')}
+      return `${szukaj('Szukaj miejsca, ulicy albo hasła')}${RODZM().map(([k, t]) => [k, t, l.filter(o => o.r === k)]).filter(x => x[2].length).sort((a, z) => (z[0] === 'w') - (a[0] === 'w')).map(([k, t, q]) => `<div data-gr="mm-${k}"><button class="dzial" data-a="dzial" data-v="mm-${k}">${t}<span class="soft">${q.length}</span></button><div data-tr hidden>${q.map(wierszM).join('')}</div></div>`).join('')}
         ${zwin('noweM', 'Dodaj miejsce', `<form class="pay" data-f="noweM" style="grid-template-columns:1fr auto">${val('nm', 'Nazwa miejsca', 'maxlength="80"')}<button class="main">Dodaj</button></form>`)}<p style="margin-top:14px"><a href="#mapa" style="color:inherit">Otwórz mapę</a></p>`;
     }
     function kartaMsc(k) {
