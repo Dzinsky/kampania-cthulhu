@@ -363,6 +363,9 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const zaleglosci = id => { const b = S.badacze.get(id), l = b ? sprawy({ ...b, id }, open()).filter(([k]) => k === 'r' || k === 'k') : []; return l.length ? `<div class="blok" id="zaleg"><h2>Do nadrobienia</h2>${sprawyH(id, l)}</div>` : ''; };
     const zalT = id => { const n = { k: 'gotówka', r: 'rozwój' }, b = S.badacze.get(id), l = b ? sprawy({ ...b, id }, open()).map(q => q[0]).filter(k => n[k]) : [], z = l.filter(k => zgl(id, k)); return l.length ? z.length ? 'Do zatwierdzenia: ' + z.map(k => n[k]).join(', ') : 'Zaległe: ' + l.map(k => n[k]).join(', ') : ''; };
     const sprawyH = (id, q) => q.map(([k, t, f]) => { const v = id + '|' + k, o = W.spr === v; return `<button class="dzial" data-a="sprawa" data-v="${E(v)}" aria-expanded="${o}"><span>${E(t)}</span>${zgl(id, k) ? '<small>Do zatwierdzenia</small>' : ''}</button>${o ? `<div class="krokz">${f}</div>` : ''}`; }).join('');
+    /* Zdjęcie postaci albo NPC; bez wspólnej bazy go nie ma. */
+    const fotoB = (kl, opis) => { if (!window.WSPOLNA || !window.FOTO) return ''; const w = WSPOLNA.foto(kl); return `<div class="blok fotk"><h2>Zdjęcie</h2>${w ? FOTO.img(kl, w, 'Zdjęcie: ' + (opis || '')) : ''}<div class="chipy">${guzik('fotoD', kl, w ? 'Zmień zdjęcie' : 'Dodaj zdjęcie')}${w ? guzik('fotoU', kl, 'Usuń', 'class="link neg"') : ''}</div></div>`; };
+    const zapF = async (kl, d, t, ...x) => { try { await WSPOLNA.zapiszFoto(kl, d); toast(t, ...x); draw(); } catch { toast('Nie udało się zapisać zdjęcia.'); } };
     const zaczete = s => zal('sesja').s === s.id;
     function przygS(s) {
       const l = grajacy().map(b => ({ b, q: sprawy(b, s) })).filter(x => x.q.length), ile = l.reduce((a, x) => a + x.q.length, 0), po = zaczete(s);
@@ -946,6 +949,8 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       nowaNag(v) { W.nag = v ? { b: v, k: '', x: '' } : null; czyscN(); }, nagK(k) { W.nag = { b: W.nag.b, k, x: '' }; czyscN(); }, nagX(x) { W.nag = { ...W.nag, x }; D.nu = ''; },
       nagIle(d) { const x = (parseInt(String(D.ni || '').replace(/[−–]/g, '-')) || 0) + +d; D.ni = x ? (x < 0 ? '−' : '+') + Math.abs(x) : ''; }, podp(v) { const i = v.indexOf('|'); D[v.slice(0, i)] = v.slice(i + 1); },
       odlozZ(v) { const [id, x] = roz(v), s = open(); if (!s) return; zapZ(id, s, { [x]: 'odl' }); poKroku(id); },
+      fotoD(kl) { FOTO.wybierz().then(d => { if (d) { toast('Zapisuję zdjęcie…'); zapF(kl, d, 'Zdjęcie zapisane.'); } }, () => toast('Nie udało się odczytać tego pliku. Wybierz inne zdjęcie.')); },
+      fotoU(kl) { const d = FOTO.dane(kl, WSPOLNA.foto(kl)); zapF(kl, null, 'Zdjęcie usunięte.', ...(d ? ['Cofnij', () => zapF(kl, d, 'Zdjęcie przywrócone.')] : [])); },
       odrzuc(v) { const [id, x] = roz(v), g = zglX(id, x, true); if (!g) return; Object.keys(D).filter(k => k === 'g-' + id || x === 'r' && k.startsWith('r-' + id + '-')).forEach(k => delete D[k]); W.spr = ''; toast('Odrzucone. Gracz może wpisać to jeszcze raz.', 'Cofnij', () => { save('zgloszenia', id, g); draw(); }); },
       wrocZ(v) { const [id, x] = roz(v), s = open(); if (!s) return; zapZ(id, s, { [x]: '' }); W.zakO = id; },
       koniecS() {
@@ -1247,6 +1252,6 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     });
     /* Po usunięciu badacza znikają też jego tajne informacje i zakupy. */
     const usunieto = ids => { ids.forEach(i => ['bohaterowie', 'zalegle', 'schowki', 'zgloszenia'].forEach(r => S[r].has(i) && save(r, i, null))); all('zakupy').filter(z => ids.includes(z.b)).forEach(z => save('zakupy', z.id, null)); };
-    return { zaleglosci, zalT, widok, pasek, przelacznik, zegar, wGrze, skad, po, akcje, formularze, tajne, znajomi, doba, bronK, opisB, wSesji, usunieto };
+    return { fotoB, zaleglosci, zalT, widok, pasek, przelacznik, zegar, wGrze, skad, po, akcje, formularze, tajne, znajomi, doba, bronK, opisB, wSesji, usunieto };
   },
 };

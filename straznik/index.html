@@ -66,6 +66,7 @@ form{margin:0}.new{display:grid;gap:10px;max-width:520px;margin-top:16px}.sess{b
 <script src="ulice.js"></script>
 <script src="mapa.js"></script>
 <script src="moduly.js"></script>
+<script src="../wspolne/foto.js"></script>
 <script src="../wspolne/baza.js" data-rola="straznik"></script>
 <script src="zapis.js"></script>
 <script>
@@ -168,7 +169,7 @@ function sheet(id){const b=S.badacze.get(id);if(!b)return '<p>Nie ma takiego bad
  taj:`${MOD.tajne(id,zwin)}<div class="blok"><h2>Notatki Strażnika</h2><textarea id="notes" data-x="notes" aria-label="Notatki Strażnika">${E(b.notes)}</textarea></div>`,
  kto:`<p class="soft" style="margin-bottom:12px">${kto}</p>${b.zapiski?`<div class="blok"><h2>Notatki gracza</h2><p class="opow">${E(b.zapiski)}</p></div>`:''}
  <div class="blok"><h2>Postępy</h2><ul>${p.map(x=>`<li><span>${E(x.t)}<small>${ses(x)}</small></span><button class="x" id="g-${E(x.id)}" data-a="dp" data-v="${E(x.id)}" aria-label="Usuń postęp">✕</button></li>`).join('')||'<li class="soft">Jeszcze nic.</li>'}</ul>${zwin('post','Dopisz postęp',`<form class="pay" data-f="prog" style="grid-template-columns:1fr auto">${val('pt','Zaklęcie, trop, przełom…')}<button>Dopisz</button></form>`)}</div>
- ${b.story?`<div class="blok"><h2>Historia</h2>${HI.filter(([k])=>b.story[k]).map(([k,t])=>`<h3>${t}</h3><p class="opow">${E(b.story[k])}</p>`).join('')||'<p class="soft">Gracz jeszcze jej nie napisał.</p>'}</div>`:''}
+ ${MOD.fotoB('badacz/'+id,b.name)}${b.story?`<div class="blok"><h2>Historia</h2>${HI.filter(([k])=>b.story[k]).map(([k,t])=>`<h3>${t}</h3><p class="opow">${E(b.story[k])}</p>`).join('')||'<p class="soft">Gracz jeszcze jej nie napisał.</p>'}</div>`:''}
  ${MOD.znajomi(id)}
  ${zwin('dane','Dane badacza i konto',`<div class="blok"><div class="cols"><label>Imię<input id="e-name" data-x="name" value="${E(b.name)}"></label><label>Uliczny przydomek<input id="e-prz" data-prz maxlength="40" value="${E(b.story?.przydomek)}"></label><label>Gracz<input id="e-pl" data-x="player" value="${E(b.player)}"></label><label>Maks. Wytrzymałość<input id="e-hm" data-n="hpM" inputmode="numeric" value="${num(b.hpM)}"></label><label>Maks. Punkty Magii<input id="e-mm" data-n="mpM" inputmode="numeric" value="${num(b.mpM)}"></label></div>
  ${window.WSPOLNA?`<label style="max-width:520px;margin:8px 0">Konto gracza, który prowadzi tę kartę<select id="czyja" data-cz><option value="">Nikt</option>${WSPOLNA.gracze().map(g=>`<option value="${E(g.id)}" ${g.id==WSPOLNA.czyja(id)?'selected':''}>${E(g.login)}</option>`).join('')}</select></label>${WSPOLNA.czyja(id)?`<p><button id="npk" data-a="np" data-v="${E(WSPOLNA.czyja(id))}">Nowy PIN dla gracza</button></p>${D.pin==WSPOLNA.czyja(id)?pinF(D.pin):''}`:''}`:''}<button class="link neg" id="del" data-a="del">${arm=='del'?'Na pewno usunąć tego badacza?':'Usuń badacza'}</button></div>`)}`};

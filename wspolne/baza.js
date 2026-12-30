@@ -36,6 +36,7 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       if (r.login) { pamiec.set('-zeton', nowy); pamiec.set('-login', r.login); nowy = ''; }
       return r;
     };
+    if (window.FOTO) FOTO.skad = (r, i) => rpc('kampania_obraz', { p_zeton: z(), p_rodzaj: r, p_id: i });
     window.WSPOLNA = {
       kod: () => !!pamiec.get('-kod'), zLinku: t => { const k = kodZ(t); if (k) pamiec.set('-kod', k); return !!k; }, zalogowany: () => !!z(), login: () => pamiec.get('-login'),
       zaloz: (l, p) => wejdz('zaloz', l, p), wejdz: (l, p) => wejdz('wejdz', l, p),
@@ -43,6 +44,8 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       wyjdz: async () => { const t = z(); pamiec.set('-zeton', ''); pamiec.set('-login', ''); await rpc('kampania_wyjdz', { p_zeton: t }); },
       szkic: w => rpc('kampania_szkic', { p_zeton: z(), p_wersja: w }),
       zapiszSzkic: (d, w, kopia) => rpc('kampania_szkic_zapisz', { p_zeton: z(), p_dane: d, p_wersja: w, p_kopia: !!kopia }),
+      obraz: (id, d) => rpc('kampania_obraz_zapisz', { p_zeton: z(), p_id: id, p_dane: d }),
+      notatka: (id, o, t) => rpc('kampania_notatka', { p_zeton: z(), p_id: id, p_o: o, p_t: t }),
       karty: znak => rpc('kampania_karty', { p_zeton: z(), p_znak: znak }),
       dodaj: (id, karta, kasa) => rpc('kampania_dodaj', { p_zeton: z(), p_id: id, p_karta: karta, p_kasa: kasa }),
       zmien: (id, zm) => rpc('kampania_zmien', { p_zeton: z(), p_id: id, p_zmiany: zm }),
@@ -68,7 +71,8 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
     const wyslij = () => subs.forEach(s => s.next({ metadata: { fromCache: false }, docs: Object.entries(dane[s.r]).map(([id, d]) => ({ id, data: () => d })) }));
     const odswiez = () => wKolejce(async () => {
       /* podgląd zaczętych postaci jest dodatkiem: jego błąd nie zatrzymuje reszty */
-      const [s, z, szk] = await Promise.all([rpc('kampania_stan', { p_kampania: k.id }), rpc('kampania_zbiory', { p_kampania: k.id }), rpc('kampania_szkice', { p_kampania: k.id }).catch(() => null)]);
+      const [s, z, szk, obr] = await Promise.all([rpc('kampania_stan', { p_kampania: k.id }), rpc('kampania_zbiory', { p_kampania: k.id }), rpc('kampania_szkice', { p_kampania: k.id }).catch(() => null), rpc('kampania_obrazy_s', { p_kampania: k.id }).catch(() => null)]);
+      s.obrazy = obr || dane?.obrazy || {};
       s.szkice = szk || dane?.szkice || {};
       for (const r of Z) s[r] = z[r] || {};
       for (const r in NOT) for (const i in s[r]) s[r][i][NOT[r][1]] = s.notatki[NOT[r][0] + '/' + i] || '';
@@ -113,6 +117,7 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       document.getElementById('note').textContent = '';
       /* Strażnik otwiera aplikację gracza w tej samej przeglądarce bez szukania linku. */
       try { localStorage.setItem('kampania-gracz-kod', k.kod); } catch {}
+      if (window.FOTO) FOTO.skad = (r, i) => rpc('kampania_obraz_s', { p_kampania: k.id, p_rodzaj: r, p_id: i });
       setTimeout(() => nasluch(k.id, ['badacze', 'kasa', 'postepy', 'sesje', 'notatki', 'gracze', 'zbiory', 'szkice'], odswiez), 0);
       return db;
     } };
@@ -121,6 +126,8 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
 gracze: () => Object.entries(dane?.gracze || {}).map(([id, login]) => ({ id, login })).sort((a, z) => a.login.localeCompare(z.login, 'pl')),
       szkice: () => Object.entries(dane?.szkice || {}).map(([g, x]) => ({ ...x, login: dane.gracze[g] || '' })).filter(x => Array.isArray(x.pod?.pola)).sort((a, z) => a.login.localeCompare(z.login, 'pl')),
       czyja: b => dane?.czyje?.[b] || '',
+      foto: kl => dane?.obrazy?.[kl] || '',
+      zapiszFoto: async (kl, d) => { const [r, i] = kl.split('/'), w = await rpc('kampania_obraz_zapisz_s', { p_kampania: k.id, p_rodzaj: r, p_id: i, p_dane: d }); if (w) { await FOTO.wloz(kl, w, d); dane.obrazy[kl] = w; } else delete dane.obrazy[kl]; },
       pin: (g, pin) => rpc('kampania_pin', { p_kampania: k.id, p_gracz: g, p_pin: pin }),
       usunGracza: g => rpc('kampania_usun_gracza', { p_kampania: k.id, p_gracz: g }).then(odswiez),
       oddaj: (b, g) => rpc('kampania_oddaj', { p_kampania: k.id, p_id: b, p_gracz: g || null }).then(odswiez),
