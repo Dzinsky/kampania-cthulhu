@@ -154,3 +154,4 @@ main{padding-bottom:160px} /* ostatni przycisk musi się dać wysunąć nad pase
 #o-cechy:not([aria-expanded=true]){border:0;padding:4px 0;width:auto;margin:4px 0 -8px;text-decoration:underline;text-underline-offset:3px}
 @media(min-width:900px){.kpg .step{grid-template-columns:48px 1fr 48px}.kpg .step label{grid-column:1/-1}}
 .karta main{padding-bottom:170px}
+.blokp{border-left:5px solid var(--line);padding:4px 12px}#prop{max-width:620px}#prop .two{grid-column:auto}
