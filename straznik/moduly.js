@@ -2,9 +2,9 @@
    index.html podaje swoje funkcje w `api`, a dostaje widoki, akcje przycisków (data-a) i formularze (data-f).
    Zbiory leżą w tabeli kampania.zbiory, której gracze nie widzą. W tym pliku nie ma treści kampanii. */
 window.MODULY = {
-  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki'],
+  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle'],
   start(api) {
-    const { S, all, num, zl, E, save, edit, add, drop, toast, draw, open, here, pelne, zwany, calosc, rany, maR, ranyG, pytaU, zPW, msc, zloz, szt, doloz, ileT, duza, reka, val, pole, day, me, route, uid, zwin } = api;
+    const { S, all, num, zl, E, save, edit, add, drop, toast, draw, open, here, pelne, zwany, calosc, rany, progW, przelicz, maR, ranyG, pytaU, zPW, msc, zloz, szt, doloz, ileT, duza, reka, val, pole, day, me, route, uid, zwin } = api;
     const D = new Proxy({}, { get: (_, k) => api.D()[k], set: (_, k, v) => { api.D()[k] = v; return true; } });
     /* Wybory, które mają przetrwać przejście między widokami, ale nie muszą trafić do bazy. */
     const W = { sklad: null, kto: '', dzial: '', at: null, pw: '', san: '', otw: '', mies: '', dzien: '' };
@@ -297,11 +297,68 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       const z = zakupyS(s.id).filter(z => S.badacze.has(z.b)), w = all('walki').filter(w => w.s === s.id && w.stan === 'koniec');
       return (z.length ? `<h3>Zakupy</h3><ul>${z.map(x => `<li><span>${E(ileT(num(x.ile) || 1, x.n))}<small>${E(S.badacze.get(x.b).name)}</small></span><b>${zl(num(x.c))}</b></li>`).join('')}</ul>` : '') + (w.length ? `<h3>Walki</h3><p>${w.map(x => `${E(x.n || 'Walka')} (rundy: ${num(x.runda)})`).join(', ')}</p>` : '');
     }
+    /* ---------- koniec sesji i przygotowanie do następnej ----------
+       Zbiór „zalegle”, wpis na postać: {s: id sesji, no, nagr przyznane nagrody, r rozwój, k gotówka}. 'ok' zrobione, 'odl' odłożone na „przed następną sesją”.
+       Wpis „sesja” {s, ok} pamięta, że przygotowanie do tej sesji jest już za Wami. */
+    const zal = id => S.zalegle.get(id) || {}, krokZ = (id, s) => zal(id).s === s.id ? zal(id) : {};
+    const zapZ = (id, s, ch) => save('zalegle', id, { ...(krokZ(id, s).s ? krokZ(id, s) : { s: s.id, no: num(s.no), dl: zal(id).k === 'odl' ? [...(zal(id).dl || []), zal(id).s] : [] }), ...ch });
+    const doRozw = b => (b.skills || []).map((x, i) => ({ x, i })).filter(({ x }) => x?.t && !/^(Majętność|Mity Cthulhu)$/.test(x.n));
+    /* Gotówka odłożona przez kilka sesji: podpowiedź odejmuje niezapłacone zakupy ze wszystkich (dl). */
+    const niezapl = (id, sid) => suma([...new Set([sid, ...(zal(id).dl || []), ...(zal(id).k === 'odl' ? [zal(id).s] : [])])].flatMap(x => zakupyS(x, id)).filter(z => !z.pob));
+    const sanMax = b => 99 - num((b.skills || []).find(x => x?.n === 'Mity Cthulhu')?.v);
+    /* Podpowiedzi przy pisaniu: do sześciu nazw, dotknięcie wpisuje całą. rodz: 'u' umiejętności, 'r' umiejętności postaci bez zaznaczonych, 'p' przedmioty z cennika. */
+    const nazwyP = (rodz, id) => [...new Set(rodz === 'p' ? cennik().map(x => x.n) : rodz === 'r' ? (S.badacze.get(id)?.skills || []).filter(x => x?.n && !x.t).map(x => x.n) : [...all('badacze').flatMap(b => (b.skills || []).map(x => x?.n)), ...Object.keys(BAZOWE)].filter(Boolean))];
+    const podpH = (pole, rodz, id) => { const q = (D[pole] || '').trim().toLowerCase(); if (!q) return ''; const l = nazwyP(rodz, id); if (l.some(n => n.toLowerCase() === q)) return '';
+      return l.filter(n => n.toLowerCase().includes(q)).sort((a, z) => !a.toLowerCase().startsWith(q) - !z.toLowerCase().startsWith(q) || a.localeCompare(z, 'pl')).slice(0, 6).map(n => guzik('podp', pole + '|' + n, E(n), 'type="button"')).join(''); };
+    const zPodp = (pole, rodz, id, ph) => `<input id="${pole}" data-d data-podp="${rodz}|${E(id)}" value="${E(D[pole])}" maxlength="120" autocomplete="off" placeholder="${ph}" aria-label="${ph}"><div class="podp" id="podp-${pole}">${podpH(pole, rodz, id)}</div>`;
+    document.addEventListener('input', e => { const v = e.target.dataset?.podp; if (v == null) return; const [r, id] = roz(v); D[e.target.id] = e.target.value; document.getElementById('podp-' + e.target.id).innerHTML = podpH(e.target.id, r, id); });
+    /* Rzuty są na stole: Paweł wpisuje, o ile urosła umiejętność. */
+    const formRozw = (b, odl) => { const l = doRozw(b); return `${l.length ? `<form data-f="rozwoj" data-v="${E(b.id)}">${l.map(({ x, i }) => `<div class="gotowka"><label for="r-${E(b.id)}-${i}">${E(x.n)}<small class="soft" style="display:block;font-weight:500">Teraz ${num(x.v)}%</small></label><input id="r-${E(b.id)}-${i}" data-d value="${E(D['r-' + b.id + '-' + i])}" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="o ile"></div>`).join('')}
+      <div class="chipy"><button class="main">Zapisz rozwój</button>${odl ? guzik('odlozZ', b.id + '|r', 'Przed następną sesją', 'type="button"') : ''}</div></form>` : '<p class="soft">Żadna umiejętność nie jest zaznaczona.</p>'}
+      <form class="dodr" data-f="dodajR" data-v="${E(b.id)}">${zPodp('nru', 'r', b.id, 'Dodaj inną umiejętność')}<button>Dodaj</button></form>`; };
+    const formGot = (b, sid, odl) => { const z = niezapl(b.id, sid); return `<form data-f="gotowka" data-v="${E(b.id)}"><div class="gotowka" style="border:0;padding:0"><label for="g-${E(b.id)}">Ma przy sobie<small class="soft" style="display:block;font-weight:500">Na karcie ${zl(reka(b.id))}${z ? `, niezapłacone zakupy za ${zl(z)}` : ''}</small></label><input id="g-${E(b.id)}" data-d value="${E(D['g-' + b.id])}" inputmode="decimal" autocomplete="off" placeholder="${zl(reka(b.id) - z).replace(' $', '')}"></div>
+      <div class="chipy"><button class="main">Zapisz gotówkę</button>${odl ? guzik('odlozZ', b.id + '|k', 'Przed następną sesją', 'type="button"') : ''}</div></form>`; };
+    /* Nagroda: rodzaj, potem co i o ile. W.nag = {b: postać, k: rodzaj, x: wybrana cecha, punkty albo gotówka/przedmiot}. */
+    const NAG = [['c', 'Cechy'], ['u', 'Umiejętności'], ['p', 'Punkty'], ['r', 'Przedmioty']], PUN = [['luck', 'Szczęście'], ['hp', 'Wytrzymałość'], ['san', 'Poczytalność']], RZE = [['kasa', 'Gotówka'], ['rzecz', 'Przedmiot']];
+    function formNag(b, s) {
+      const n = W.nag?.b === b.id ? W.nag : null, dane = krokZ(b.id, s).nagr || [], ch = (l, akt, a) => `<div class="chipy">${l.map(([k, t]) => guzik(a, k, t, `type="button" aria-pressed="${akt === k}"`)).join('')}</div>`;
+      const lista = dane.map(t => `<p class="dana">✓ ${E(t)}</p>`).join(''); if (!n) return lista + guzik('nowaNag', b.id, dane.length ? 'Kolejna nagroda' : 'Nowa nagroda', 'class="nowan"');
+      const teraz = n.k === 'c' && n.x ? num(b.ch?.[n.x]) : n.k === 'p' && n.x ? num(b[n.x]) : null;
+      const ile = `<div class="ilen">${guzik('nagIle', '-1', '−', 'type="button" aria-label="Mniej"')}<input id="ni" data-d value="${E(D.ni)}" maxlength="4" autocomplete="off" placeholder="o ile" aria-label="O ile">${guzik('nagIle', '1', '+', 'type="button" aria-label="Więcej"')}${teraz == null ? '' : `<span class="soft">teraz ${teraz}</span>`}</div>`;
+      const co = { c: () => ch(CECHY.map(c => [c, c]), n.x, 'nagX') + (n.x ? ile : ''), u: () => zPodp('nu', 'u', b.id, 'Szukaj umiejętności') + ile, p: () => ch(PUN, n.x, 'nagX') + (n.x ? ile : ''),
+        r: () => ch(RZE, n.x, 'nagX') + (n.x === 'kasa' ? `<input id="nkw" data-d value="${E(D.nkw)}" inputmode="decimal" autocomplete="off" placeholder="Kwota, np. 1,50" aria-label="Kwota">` : n.x ? zPodp('nu', 'p', b.id, 'Nazwa przedmiotu') + `<label>Liczba sztuk<input id="nsz" data-d value="${E(D.nsz)}" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1"></label>` : '') }[n.k];
+      return `${lista}<form class="nagf" data-f="nagroda">${ch(NAG, n.k, 'nagK')}${co ? co() : ''}${co && (n.x || n.k === 'u') ? `<label class="tick"><input type="checkbox" id="nw" data-d ${D.nw ? 'checked' : ''}>Daj wszystkim obecnym</label>` : ''}<div class="chipy">${co && (n.x || n.k === 'u') ? '<button class="main">Zapisz nagrodę</button>' : ''}${guzik('nowaNag', '', 'Anuluj', 'type="button" class="link"')}</div></form>`;
+    }
+    const stanK = (b, s) => { const z = krokZ(b.id, s); return { n: (z.nagr || []).length, r: z.r || (doRozw(b).length ? '' : 'brak'), k: z.k }; };
+    const gotowyK = (b, s) => { const q = stanK(b, s); return !!(q.n && q.r && q.k); };
+    const SLOWO = { ok: '✓', odl: 'przed następną sesją', brak: 'nic nie zaznaczono' };
     function rozlicz() {
       const s = open(); if (!s) return '<p>Żadna sesja nie trwa.</p>';
-      return `<p>Policzcie papierowe pieniądze i wpisz, ile każdy ma przy sobie. Puste pole zostawia kwotę z karty bez zmian.</p><form data-f="rozlicz">${grajacy().map(b => { const z = suma(zakupyS(s.id, b.id).filter(z => !z.pob));
-        return `<div class="gotowka"><label for="g-${E(b.id)}">${E(pelne(b))}<small class="soft" style="display:block;font-weight:500">Na karcie ${zl(reka(b.id))}${z ? `, niezapłacone zakupy za ${zl(z)}` : ''}</small></label><input id="g-${E(b.id)}" data-d value="${E(D['g-' + b.id])}" inputmode="decimal" autocomplete="off" placeholder="${zl(reka(b.id) - z).replace(' $', '')}"></div>`; }).join('')}
-        <p class="soft" style="margin:10px 0">Szara liczba to podpowiedź: kwota z karty minus zakupy, za które sklep nie pobrał pieniędzy.</p><button class="main">Zapisz i zakończ sesję</button> <button type="button" class="link" data-a="bezRozl" data-v="${E(s.id)}">Zakończ bez rozliczenia</button></form>`;
+      const l = grajacy(), otw = l.some(b => b.id === W.zakO) ? W.zakO : W.zakO === '-' ? '' : l.find(b => !gotowyK(b, s))?.id;
+      const krok = (t, st, form, id) => `<div class="krokz"><h3>${t}${st ? ` <span class="soft">${SLOWO[st]}</span>` : ''}</h3>${!st ? form : st === 'odl' ? guzik('wrocZ', id, 'Zrób jednak teraz', 'class="link"') : ''}</div>`;
+      const nt = grana(), txt = (nt?.nagr || '').trim();
+      return `<section class="akt" id="nagrody"><h2>Nagrody</h2>${txt ? `<p class="not">${E(txt)}</p>` : `<p class="soft">${nt ? `Miejsce na nagrody i ich warianty jest na końcu <a href="#w-${E(nt.id)}" style="color:inherit">scenariusza</a>.` : 'Żaden scenariusz nie jest teraz grany.'}</p>`}</section>
+        ${l.map(b => { const q = stanK(b, s), o = otw === b.id;
+        return `<div class="blok zkon ${gotowyK(b, s) ? 'zrobione' : ''}" id="zak-${E(b.id)}"><button class="dzial" data-a="zakO" data-v="${E(b.id)}" aria-expanded="${o}"><span>${gotowyK(b, s) ? '✓ ' : ''}${E(zwany(b))}</span><small>Nagrody: ${q.n || 'czekają'}, gotówka: ${SLOWO[q.k] || 'czeka'}, rozwój: ${SLOWO[q.r] || 'czeka'}</small></button>${o ? `<div class="krokz">${formNag(b, s)}</div>` + krok('Gotówka', q.k, formGot(b, s.id, true), b.id + '|k') + krok('Rozwój', q.r === 'brak' ? '' : q.r, formRozw(b, true), b.id + '|r') : ''}</div>`; }).join('')}
+        <button class="main" id="koniecs" data-a="koniecS">Zakończ sesję</button><p class="soft" style="margin-top:8px">Niezrobiony rozwój i gotówka wrócą w przygotowaniu do następnej sesji.</p>`;
+    }
+    /* Przygotowanie: odłożone sprawy, korekta wieku nowej postaci i urodziny, które minęły w świecie gry. */
+    const wiekG = b => { const u = urodzony(b.born); if (!u) return 0; const [r, m, d] = dzisG().split('-').map(Number); return r - u[0] - (m < u[1] || m === u[1] && d < u[2] ? 1 : 0); };
+    const mialaUr = b => num(b.age) > 0 && wiekG(b) > num(b.age) && wiekG(b) < 120;
+    function sprawy(b, s) {
+      const z = zal(b.id), st = z.s && z.s !== s.id, n = wiekG(b), l = [];
+      if (st && z.r === 'odl' && doRozw(b).length) l.push(['r', 'Rozwój po sesji ' + num(z.no), formRozw(b)]);
+      if (st && z.k === 'odl') l.push(['k', 'Gotówka po sesji ' + num(z.no), formGot(b, z.s)]);
+      if (mialaUr(b)) l.push(['u', `Urodziny: kończy ${n} ${latT(n)}`, `<p>Na karcie ma ${num(b.age)}. ${progW(n) > progW(b.age) ? 'Zaczyna też nową dekadę, więc potem pojawi się korekta cech.' : 'Cechy zostają bez zmian.'}</p>${guzik('urodz', b.id, `Zapisz ${n} ${latT(n)}`, 'class="main"')}`]);
+      else if (num(b.age) && !b.kor) l.push(['w', b.wiekOd ? 'Korekta po urodzinach' : 'Korekta ze względu na wiek', `<p>${num(b.age)} ${latT(num(b.age))}. Cechy zmienisz na karcie, a reszta policzy się sama.</p>${guzik('korW', b.id, 'Otwórz kartę', 'class="main"')}`]);
+      return l;
+    }
+    const zaczete = s => zal('sesja').s === s.id;
+    function przygS(s) {
+      const l = grajacy().map(b => ({ b, q: sprawy(b, s) })).filter(x => x.q.length), ile = l.reduce((a, x) => a + x.q.length, 0), po = zaczete(s);
+      if (po && !ile) return ''; if (po && !W.przyg) return `<button class="zwin" id="przyg" data-a="przyg">Zaległości: ${ile}</button>`;
+      return `<section class="akt" id="przygot"><h2>${po ? 'Zaległości' : 'Przygotowanie'}</h2>${ile ? '' : '<p>Nikt nie ma zaległości.</p>'}${l.map(({ b, q }) => `<div class="blok"><h3>${E(zwany(b))}</h3>${q.map(([k, t, f]) => { const v = b.id + '|' + k, o = W.spr === v; return `<button class="dzial" data-a="sprawa" data-v="${E(v)}" aria-expanded="${o}"><span>${E(t)}</span></button>${o ? `<div class="krokz">${f}</div>` : ''}`; }).join('')}</div>`).join('')}
+        ${po ? guzik('przyg', '', 'Schowaj') : guzik('gotoweP', s.id, ile ? 'Przejdź dalej, reszta później' : 'Przejdź do scenariusza', `id="gotowep" ${ile ? '' : 'class="main"'}`)}</section>`;
     }
 
     /* ---------- walka ---------- */
@@ -391,6 +448,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         <section>${guzik('nowyAkt', w.id, akty.length ? 'Dodaj kolejny akt' : 'Dodaj akt', 'id="nowyakt"')}</section>
         <section><h2>Pod ręką przez cały czas</h2><p class="soft">Ci przeciwnicy nie należą do żadnego wydarzenia. W każdej walce dołączysz ich jednym dotknięciem.</p>${l.map(kopiaR).join('')}
         ${st.map(x => { const o = S[x.r].get(x.id), v = `${w.id}|${x.r}|${x.id}`; return `<div class="wiersz"><div>${num(x.ile)} × ${E(o.n)}<small>Prosto z bazy, wszyscy tacy sami</small></div>${guzik('osobne', v, 'Zrób osobne karty')}${guzik('bezP', v, '✕', `class="x" aria-label="Usuń ze scenariusza: ${E(o.n)}"`)}</div>`; }).join('')}${zBazy(w, '')}</section>
+        <section><h2>Nagrody</h2><p class="soft">Zobaczysz je na końcu sesji. Wpisz też warianty, na przykład co dostają, gdy kogoś uratują.</p>${tekstB('walki', w, 'nagr', 'Nagrody na koniec')}</section>
         <section>${guzik('usunPrzyg', w.id, 'Usuń scenariusz', 'class="link neg"')}</section>`;
     }
     const plany = () => all('walki').filter(w => w.stan === 'plan').sort((a, z) => !!z.gra - !!a.gra || num(z.at) - num(a.at));
@@ -463,10 +521,10 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       const s = open(), tr = all('walki').filter(w => w.stan === 'trwa' || w.stan === 'start').sort((a, z) => num(z.at) - num(a.at)), g0 = grana(), wAkcie = g0 && (g0.akty || []).find(a => a.id === terazA(g0))?.wyd || [], trH = tr.filter(w => !s || W.obok === 'w' || !wAkcie.some(e => e.id === w.wyd)).map(w => `<div class="sess row"><span><b>${E(w.n || 'Walka')}</b> <span class="soft">${w.stan === 'trwa' ? 'runda ' + num(w.runda) : 'ustawianie'}</span></span>${guzik('go', 'w-' + w.id, 'Wróć do walki', 'class="main"')}</div>`).join('');
       if (!s) return `<p>Żadna sesja nie trwa. Gdy ją zaczniesz, znajdziesz tu grany scenariusz, karty graczy, walkę i sklep.</p><button id="start" class="main" data-a="nowa">Nowa sesja</button>${trH}<p style="margin-top:20px"><a href="#sesje" style="color:inherit">Poprzednie sesje</a></p>`;
       const w = grana(), pl = plany(), l = w ? wWyd(w, '') : [];
-      return `<div class="sklad">${grajacy().map(b => `<a href="#b-${E(b.id)}"><b>${E(zwany(b))}</b>${calosc(b) ? `<span>${E(b.name)}</span>` : ''}<span class="soft">${E(b.player || 'Bez gracza')}</span><span>PW ${num(b.hp)}/${num(b.hpM)}</span><span>Poczyt. ${num(b.san)}</span>${rany(b).map(t => `<span class="neg">${t}</span>`).join('')}</a>`).join('')}</div><div class="row" style="margin-top:14px"><div class="pory" role="group" aria-label="Pora dnia w grze">${PORY.map((n, i) => guzik('pora', i, n[0].toUpperCase() + n.slice(1), `aria-pressed="${i === poraG()}"`)).join('')}</div><div class="chipy" style="margin:0">${guzik('nastDzien', '', 'Następny dzień', 'id="nastd"')}${guzik('go', 'kalendarz', 'Kalendarz', 'id="kalend"')}</div></div>${trH}
-        ${pl.length ? `<label style="margin-top:14px">Grany scenariusz<select data-gram><option value="">Bez scenariusza</option>${pl.map(x => `<option value="${E(x.id)}" ${x.gra ? 'selected' : ''}>${E(x.n || 'Bez nazwy')}</option>`).join('')}</select></label>` : '<p style="margin-top:14px">Nie masz jeszcze scenariusza. <a href="#scenariusze" style="color:inherit">Przygotuj scenariusz</a></p>'}
+      return `<div class="sklad">${grajacy().map(b => `<a href="#b-${E(b.id)}"><b>${E(zwany(b))}</b>${calosc(b) ? `<span>${E(b.name)}</span>` : ''}<span class="soft">${E(b.player || 'Bez gracza')}</span><span>PW ${num(b.hp)}/${num(b.hpM)}</span><span>Poczyt. ${num(b.san)}</span>${rany(b).map(t => `<span class="neg">${t}</span>`).join('')}</a>`).join('')}</div><div class="chipy" style="margin:14px 0 0">${guzik('go', 'kalendarz', 'Kalendarz', 'id="kalend"')}</div>${trH}
+        ${przygS(s)}${zaczete(s) ? `${pl.length ? `<label style="margin-top:14px">Grany scenariusz<select data-gram><option value="">Bez scenariusza</option>${pl.map(x => `<option value="${E(x.id)}" ${x.gra ? 'selected' : ''}>${E(x.n || 'Bez nazwy')}</option>`).join('')}</select></label>` : '<p style="margin-top:14px">Nie masz jeszcze scenariusza. <a href="#scenariusze" style="color:inherit">Przygotuj scenariusz</a></p>'}
         <div class="chipy oboktab" role="group" aria-label="Co pokazać">${guzik('obok', 'a', 'Akty', `aria-pressed="${W.obok !== 'w'}"`)}${guzik('obok', 'w', `Wątki${otwarteW().length ? ` (${otwarteW().length})` : ''}`, `id="obokw" aria-pressed="${W.obok === 'w'}"`)}</div><div class="obok ${W.obok === 'w' ? 'wat' : ''}"><div class="oba">${w ? `${akty(w)}
-        ${l.length ? `<section><h2>Pod ręką</h2><p>${l.map(({ r, id, o }) => `<a href="#${r}-${E(id)}" style="color:inherit">${E(o.n)}</a>${padl(id) ? ' (pokonany)' : ''}`).join(', ')}</p>${strachP(l.filter(x => x.r === 'potwory').map(x => x.id), 'r')}</section>` : ''}<p style="margin-top:14px"><a href="#w-${E(w.id)}" style="color:inherit">Popraw scenariusz</a></p>` : ''}</div><div class="obw"><section class="akt"><h2>Wątki</h2>${otwarteW().map(wierszW).join('') || '<p class="soft">Nie ma otwartych wątków.</p>'}<p style="margin-top:14px"><a href="#watki" style="color:inherit">Wszystkie wątki</a></p></section></div></div>
+        ${l.length ? `<section><h2>Pod ręką</h2><p>${l.map(({ r, id, o }) => `<a href="#${r}-${E(id)}" style="color:inherit">${E(o.n)}</a>${padl(id) ? ' (pokonany)' : ''}`).join(', ')}</p>${strachP(l.filter(x => x.r === 'potwory').map(x => x.id), 'r')}</section>` : ''}<p style="margin-top:14px"><a href="#w-${E(w.id)}" style="color:inherit">Popraw scenariusz</a></p>` : ''}</div><div class="obw"><section class="akt"><h2>Wątki</h2>${otwarteW().map(wierszW).join('') || '<p class="soft">Nie ma otwartych wątków.</p>'}<p style="margin-top:14px"><a href="#watki" style="color:inherit">Wszystkie wątki</a></p></section></div></div>` : ''}
         <section><h2>Notatki z sesji ${num(s.no)}</h2><textarea id="n-${E(s.id)}" data-sn="${E(s.id)}" aria-label="Co się wydarzyło">${E(s.note)}</textarea>
         <div class="row" style="justify-content:flex-start;margin-top:12px">${guzik('rozlicz', '', 'Zakończ sesję', 'id="end"')}<a href="#mapa" style="color:inherit">Mapa Nowego Jorku</a><a href="#sesje" style="color:inherit">Poprzednie sesje</a></div></section>`;
     }
@@ -686,8 +744,9 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
     const przesun = (d, n) => { const [r, m, q] = d.split('-').map(Number); return dataT(r, m, q + n); };
     const napis = (d, o) => new Date(d + 'T12:00Z').toLocaleDateString('pl', { timeZone: 'UTC', ...o });
     /* Zegar gry: dzień z kalendarza i pora dnia w tym samym wpisie „dzis” (p: 0–3). Po nocy zaczyna się następny dzień. */
-    const PORY = ['rano', 'południe', 'wieczór', 'noc'], poraG = () => Math.min(3, num(S.kalendarz.get('dzis')?.p));
-    const zegar = r => wGrze(r) ? `<a href="#kalendarz"><b>${PORY[poraG()]}</b>, ${napis(dzisG(), { weekday: 'long', day: 'numeric', month: 'long' })}</a>${guzik('dalejZ', '', poraG() === 3 ? 'Nowy dzień' : 'Następna pora', 'id="dalejz"')}` : '';
+    /* Zegar gry: data, dzień tygodnia i godzina. Godzina rzadko jest potrzebna, więc każdy nowy dzień zaczyna się od 00:00. */
+    const godzG = () => /^\d\d:\d\d$/.test(S.kalendarz.get('dzis')?.g) ? S.kalendarz.get('dzis').g : '00:00';
+    const zegar = r => wGrze(r) ? `<div class="data"><a href="#kalendarz"><b>${napis(dzisG(), { day: 'numeric', month: 'long', year: 'numeric' })}</b><span>${napis(dzisG(), { weekday: 'long' })}</span></a><input type="time" id="godz" data-godz value="${godzG()}" aria-label="Godzina w grze"></div>${guzik('nastDzien', '', 'Następny dzień', 'id="nastd"')}` : '';
     const dzisG = () => S.kalendarz.get('dzis')?.d || (c => dataT(c.rok, c.miesiac, c.dzien))(window.DANE?.czas || { rok: 1921, miesiac: 9, dzien: 1 });
     const wydarzenia = () => all('kalendarz').filter(w => w.id !== 'dzis').sort((a, z) => String(a.d).localeCompare(z.d) || num(a.at) - num(z.at));
     const wDniu = d => wydarzenia().filter(w => w.d === d);
@@ -838,6 +897,10 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       toast(t, 'Cofnij', () => { l.forEach(([r, k, o]) => save(r, k, o)); edit('walki', id, { akty: byl }); draw(); });
     }
     const gram = id => all('walki').forEach(w => { if (!!w.gra !== (w.id === id)) edit('walki', w.id, { gra: w.id === id }); });
+    /* Krok zrobiony: zaległy z poprzedniej sesji albo z tej, która się kończy. Po ostatnim kroku otwiera się następna postać. */
+    const czyscN = () => { D.ni = D.nu = D.nkw = D.nsz = ''; D.nw = false; };
+    const zrobZ = (id, s, x) => zal(id)[x] === 'odl' && zal(id).s !== s.id ? edit('zalegle', id, { [x]: 'ok', ...(x === 'k' ? { dl: [] } : {}) }) : zapZ(id, s, { [x]: 'ok', ...(x === 'k' ? { dl: [] } : {}) });
+    const poKroku = id => { W.spr = ''; const s = open(), b = S.badacze.get(id); if (route() === 'rozlicz') W.zakO = s && b && gotowyK({ ...b, id }, s) ? null : id; };
     const akcje = {
       /* sesja */
       nowa() { W.sklad = null; idz('nowa'); }, zazn(v) { W.sklad.has(v) ? W.sklad.delete(v) : W.sklad.add(v); },
@@ -846,8 +909,26 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         const no = Math.max(0, ...all('sesje').map(s => num(s.no))) + 1; add('sesje', { no, date: day(), present, note: '', open: true }); present.forEach(nowaDoba); const sp = spadek(); W.sklad = null; idz('sesja'); toast(`Zaczęta sesja ${no}.${sp ? ' Tarcze Poczytalności wszystkich spadły o 1.' : ''}`);
       },
       here(v) { const s = open(), h = here(s); if (!s) return; if (!h.includes(v) && tj(v).doba?.s !== s.id) nowaDoba(v); edit('sesje', s.id, { present: h.includes(v) ? h.filter(x => x !== v) : [...h, v] }); },
-      nieob() { D.nb = !D.nb; }, rozlicz() { idz('rozlicz'); },
-      bezRozl(v) { edit('sesje', v, { open: false }); idz('sesje'); toast('Sesja zakończona.', 'Cofnij', () => { if (!open()) edit('sesje', v, { open: true }); draw(); }); },
+      nieob() { D.nb = !D.nb; }, rozlicz() { W.zakO = W.nag = null; W.pewny = ''; idz('rozlicz'); },
+      zakO(v) { W.zakO = document.querySelector(`#zak-${CSS.escape(v)} .dzial`)?.getAttribute('aria-expanded') === 'true' ? '-' : v; },
+      nowaNag(v) { W.nag = v ? { b: v, k: '', x: '' } : null; czyscN(); }, nagK(k) { W.nag = { b: W.nag.b, k, x: '' }; czyscN(); }, nagX(x) { W.nag = { ...W.nag, x }; D.nu = ''; },
+      nagIle(d) { const x = (parseInt(String(D.ni || '').replace(/[−–]/g, '-')) || 0) + +d; D.ni = x ? (x < 0 ? '−' : '+') + Math.abs(x) : ''; }, podp(v) { const i = v.indexOf('|'); D[v.slice(0, i)] = v.slice(i + 1); },
+      odlozZ(v) { const [id, x] = roz(v), s = open(); if (!s) return; zapZ(id, s, { [x]: 'odl' }); poKroku(id); },
+      wrocZ(v) { const [id, x] = roz(v), s = open(); if (!s) return; zapZ(id, s, { [x]: '' }); W.zakO = id; },
+      koniecS() {
+        const s = open(); if (!s) return; const l = grajacy(), bez = l.filter(b => !stanK(b, s).n);
+        if (bez.length && W.pewny !== s.id) { W.pewny = s.id; return toast(`Bez nagrody: ${bez.map(zwany).join(', ')}. Naciśnij jeszcze raz, żeby mimo to zakończyć.`); }
+        W.pewny = ''; for (const b of l) { const q = stanK(b, s); zapZ(b.id, s, { ...(q.r ? {} : { r: 'odl' }), ...(q.k ? {} : { k: 'odl' }) }); }
+        const n = l.reduce((a, b) => a + ['r', 'k'].filter(x => zal(b.id)[x] === 'odl').length, 0); edit('sesje', s.id, { open: false }); W.zakO = null; idz('sesje');
+        toast(`Sesja zakończona.${n ? ` Na przed następną sesją zostało: ${n}.` : ''}`, 'Cofnij', () => { if (!open()) edit('sesje', s.id, { open: true }); draw(); });
+      },
+      /* przygotowanie do sesji */
+      przyg() { W.przyg = !W.przyg; W.spr = ''; }, sprawa(v) { W.spr = W.spr === v ? '' : v; }, gotoweP(v) { save('zalegle', 'sesja', { s: v }); W.przyg = false; W.spr = ''; scrollTo(0, 0); },
+      korW(id) { idz('b-' + id); draw(); D.zk = 'um'; D.o_cechy = true; },
+      urodz(id) {
+        const b = S.badacze.get(id), n = wiekG(b), byl = { age: b.age, kor: b.kor, wiekOd: b.wiekOd || 0 }; if (!mialaUr(b)) return;
+        edit('badacze', id, { age: n, ...(b.kor && progW(n) > progW(b.age) ? { kor: false, wiekOd: num(b.age) } : {}) }); W.spr = ''; toast(`${zwany(b)}: ${n} ${latT(n)}.`, 'Cofnij', () => { edit('badacze', id, byl); draw(); });
+      },
       /* karty */
       usunKarte(v) { const [r, id] = roz(v), p = S[r].get(id)?.przyg; idz(p ? skad('w-' + p) : S[r].get(id)?.typ ? 'generator' : r); drop(r, id, p ? 'Usunięte.' : 'Karta usunięta z bazy.'); },
       imiona() { if (W.im) W.im = null; else losujIm(); }, imL() { losujIm(); }, imP(p) { W.imP = p; losujIm(); },
@@ -978,8 +1059,7 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
       kalUkryj(v) { const u = ukryte(); localStorage['kal-ukryte'] = JSON.stringify(u.includes(v) ? u.filter(x => x !== v) : [...u, v]); },
       doMoich(v) { const u = ukryte(), x = wMiesiacu(W.dzien.slice(0, 7)).filter(q => q.d === W.dzien && q.k !== 'm' && !u.includes(q.k))[+v]; if (!x) return; const id = add('kalendarz', { d: x.d, t: x.n.slice(0, 160), o: [x.m, x.o].filter(Boolean).join('. '), s: open()?.id || '' }); toast('Dopisane do Twoich wpisów.', 'Cofnij', () => { save('kalendarz', id, null); draw(); }); },
       mies(v) { W.ileM = 1; const [r, m] = W.mies.split('-').map(Number); W.mies = dataT(r, m + +v, 1).slice(0, 7); },
-      pora(v) { ustaw('kalendarz', 'dzis', { d: dzisG(), p: +v }); }, dalejZ() { if (poraG() === 3) akcje.nastDzien(); else akcje.pora(poraG() + 1); },
-      dzisUst(v) { ustaw('kalendarz', 'dzis', { d: v, p: 0 }); akcje.dzien(v); }, dzisPlus(v) { if (+v === 1 && open()) return akcje.nastDzien(); akcje.dzisUst(przesun(dzisG(), +v)); },
+      dzisUst(v) { ustaw('kalendarz', 'dzis', { d: v, g: '00:00' }); akcje.dzien(v); }, dzisPlus(v) { if (+v === 1 && open()) return akcje.nastDzien(); akcje.dzisUst(przesun(dzisG(), +v)); },
       usunWyd(id) { drop('kalendarz', id, 'Wydarzenie usunięte.'); },
       /* sklep i ceny */
       klient(v) { W.kto = v; }, dzial(v) { W.dzial = W.dzial === v ? '' : v; },
@@ -1009,11 +1089,38 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         D.ln = D.lv = ''; D.lw = false;
       },
       wpisB(e) { const id = e.target.dataset.b, n = (D.wn || '').trim(); if (!n) return toast('Wpisz informację.'); ustaw('bohaterowie', id, { wpisy: [...(tj(id).wpisy || []), { n, t: (D.wt || '').trim() }] }); D.wn = D.wt = ''; },
-      rozlicz() {
-        const s = open(); if (!s) return; const zm = [];
-        for (const b of grajacy()) { const t = (D['g-' + b.id] || '').trim(); if (!t) continue; const c = kwota(t); if (c == null) return toast(`${b.name}: wpisz kwotę, np. 1,50.`); if (c !== reka(b.id)) zm.push([b.id, c - reka(b.id)]); }
-        const w = zm.map(([b, c]) => add('kasa', { b, s: s.id, c, w: 'Rozliczenie po sesji ' + num(s.no) })); edit('sesje', s.id, { open: false }); idz('sesje');
-        toast('Sesja zakończona' + (w.length ? `, zmienione kwoty: ${w.length}.` : '.'), 'Cofnij', () => { w.forEach(i => save('kasa', i, null)); if (!open()) edit('sesje', s.id, { open: true }); draw(); });
+      nagroda() {
+        const n = W.nag, s = open(); if (!n || !s) return; const ids = D.nw ? grajacy().map(b => b.id) : [n.b], ni = String(D.ni || '').trim().replace(/[−–]/g, '-'), ile = /^[+-]?\d{1,3}$/.test(ni) ? parseInt(ni) : 0;
+        const naz0 = (D.nu || '').replace(/[[\]|]/g, '').trim(), kw = kwota(D.nkw), szt0 = (D.nsz || '').trim() ? parseInt(D.nsz) : 1, gdy = (x, a, z) => Math.max(a, Math.min(z, x)), zn = (o, x) => `${o} → ${x}`;
+        if ((n.k === 'u' || n.x === 'rzecz') && !naz0) return toast(n.k === 'u' ? 'Wybierz umiejętność.' : 'Wpisz przedmiot.'); if (n.k !== 'r' && !ile) return toast('Wpisz, o ile, np. 5 albo −5.'); if (n.x === 'kasa' && !kw) return toast('Wpisz kwotę, np. 1,50.'); if (n.x === 'rzecz' && !(szt0 > 0 && szt0 < 10000)) return toast('Wpisz liczbę sztuk.');
+        const cof = [], op = []; for (const id of ids) {
+          const b = S.badacze.get(id); if (!b) continue; let zm = {}, t = '', w = null;
+          if (n.k === 'c') { const o = num(b.ch?.[n.x]), x = gdy(o + ile, 0, 99), c = { ...b, ch: { ...b.ch, [n.x]: x } }, p = b.kor && b.ch0 ? przelicz(c) : {}; zm = { ch: c.ch, ...p, ...(p.kor ? { wiekOd: b.wiekOd || 0 } : {}) }; t = `${n.x} ${zn(o, x)}`; }
+          if (n.k === 'u') { const l = structuredClone(b.skills || []), q = l.find(x => x?.n?.toLowerCase() === naz0.toLowerCase()), o = q ? num(q.v) : BAZOWE[naz0] || 0, x = gdy(o + ile, 0, 999); q ? q.v = x : l.push({ n: naz0, v: x, s: o, t: false }); zm = { skills: l }; t = `${q?.n || naz0} ${zn(o, x)}`; }
+          if (n.k === 'p') { const o = num(b[n.x]), x = gdy(o + ile, 0, n.x === 'hp' ? num(b.hpM) : n.x === 'san' ? sanMax(b) : 99); zm = n.x === 'hp' ? zPW(b, x) : { [n.x]: x }; t = `${PUN.find(p => p[0] === n.x)[1]} ${zn(o, x)}`; }
+          if (n.x === 'kasa') { w = add('kasa', { b: id, s: s.id, c: kw, w: 'Nagroda' }); t = zl(kw); }
+          if (n.x === 'rzecz') { const c = cennik().find(p => p.n.toLowerCase() === naz0.toLowerCase()), l = msc(b.items), [m, nz] = szt(c?.n || naz0); doloz(l[0].l, m * szt0, c?.b && !window.DANE?.bron?.[nz] ? nz + ' | ' + c.b : nz); zm = { items: zloz(l) }; t = ileT(m * szt0, nz); }
+          const byl = Object.fromEntries(Object.keys(zm).map(k => [k, b[k] ?? (k === 'rany' ? {} : k === 'items' ? '' : null)])), z0 = S.zalegle.get(id) || null; if (Object.keys(zm).length) edit('badacze', id, zm);
+          const pp = add('postepy', { b: id, s: s.id, t: 'Nagroda: ' + t }); zapZ(id, s, { nagr: [...(krokZ(id, s).nagr || []), t] }); op.push(`${zwany(b)}: ${t}`);
+          cof.push(() => { if (Object.keys(byl).length) edit('badacze', id, byl); if (w) save('kasa', w, null); save('postepy', pp, null); save('zalegle', id, z0); });
+        }
+        W.zakO = n.b; W.nag = null; czyscN(); toast(op.length > 2 ? `Nagroda dla wszystkich obecnych (${op.length}).` : op.join('. '), 'Cofnij', () => { cof.forEach(f => f()); draw(); });
+      },
+      rozwoj(e) {
+        const id = e.target.dataset.v, s = open(), b = S.badacze.get(id); if (!s || !b) return; const l = doRozw(b), o = structuredClone(b.skills), txt = [], wys = [], kr = S.zalegle.get(id) || null;
+        for (const { x, i } of l) { const t = (D[`r-${id}-${i}`] || '').trim(); if (t && !/^\d{1,2}$/.test(t)) return toast(`${x.n}: wpisz, o ile rośnie, albo zostaw puste.`); o[i].t = false; if (+t) { o[i].v = num(x.v) + +t; txt.push(`${x.n}: ${num(x.v)} → ${o[i].v}`); if (num(x.v) < 90 && o[i].v >= 90) wys.push(x.n); } }
+        edit('badacze', id, { skills: o }); const ses = zal(id).r === 'odl' ? zal(id).s : s.id, w = add('postepy', { b: id, s: ses, t: 'Rozwój: ' + (txt.join(', ') || 'bez zmian') });
+        zrobZ(id, s, 'r'); for (const { i } of l) D[`r-${id}-${i}`] = ''; poKroku(id);
+        toast(`${zwany(b)}: ${txt.join(', ') || 'bez zmian'}${wys.length ? `. ${wys.join(', ')} ma co najmniej 90%, należy się 2K6 Poczytalności` : ''}`, 'Cofnij', () => { edit('badacze', id, { skills: b.skills }); save('postepy', w, null); save('zalegle', id, kr); draw(); });
+      },
+      dodajR(e) {
+        const id = e.target.dataset.v, n = (D.nru || '').trim(), b = S.badacze.get(id); if (!b) return; if (!n) return toast('Wpisz umiejętność.'); if (/^(Majętność|Mity Cthulhu)$/i.test(n)) return toast('Ta umiejętność nie rozwija się rzutem.');
+        const l = structuredClone(b.skills || []), q = l.find(x => x?.n?.toLowerCase() === n.toLowerCase()); q ? q.t = true : l.push({ n, v: BAZOWE[n] || 0, s: BAZOWE[n] || 0, t: true }); edit('badacze', id, { skills: l }); D.nru = ''; if (route() === 'rozlicz') W.zakO = id;
+      },
+      gotowka(e) {
+        const id = e.target.dataset.v, s = open(), b = S.badacze.get(id); if (!s || !b) return; const t = (D['g-' + id] || '').trim(), c = t ? kwota(t) : reka(id), kr = S.zalegle.get(id) || null; if (c == null) return toast(`${zwany(b)}: wpisz kwotę, np. 1,50.`);
+        const z = zal(id), zl0 = z.k === 'odl' && z.s !== s.id, r = c - reka(id), w = r && add('kasa', { b: id, s: zl0 ? z.s : s.id, c: r, w: 'Rozliczenie po sesji ' + num(zl0 ? z.no : s.no) });
+        zrobZ(id, s, 'k'); D['g-' + id] = ''; poKroku(id); toast(`${zwany(b)} ma ${zl(c)}.`, 'Cofnij', () => { if (w) save('kasa', w, null); save('zalegle', id, kr); draw(); });
       },
       wydarzenie() { const t = (D.kt || '').trim(); if (!t) return toast('Wpisz, co się wydarzyło.'); add('kalendarz', { d: W.dzien, t, o: '', s: open()?.id || '' }); D.kt = ''; },
       nowyW() { const n = (D.nwt || '').trim(); if (!n) return toast('Wpisz nazwę wątku.'); D.nwt = ''; idz('t-' + add('watki', { n, o: '', cel: '', zam: false, os: [], msc: [], kro: [] })); },
@@ -1088,12 +1195,13 @@ ${baz ? poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t => (t.os || []
         if (w && /^\d{1,3}$/.test(t)) poRzutach(w, w.ucz.map(u => u.k === kk ? { ...u, ini: +t } : u));
         setTimeout(draw, 0);
       }
+      if ('godz' in d && e.target.value) ustaw('kalendarz', 'dzis', { d: dzisG(), g: e.target.value });
       if ('gram' in d) { gram(e.target.value); setTimeout(draw, 0); }
       if (d.dz && /^\d{4}-\d\d-\d\d$/.test(e.target.value)) { edit('kalendarz', d.dz, { d: e.target.value }); akcje.dzien(e.target.value); setTimeout(draw, 0); toast('Wydarzenie przeniesione.'); }
       if (e.target.id === 'proc') setTimeout(draw, 0);
     });
     /* Po usunięciu badacza znikają też jego tajne informacje i zakupy. */
-    const usunieto = ids => { ids.forEach(i => S.bohaterowie.has(i) && save('bohaterowie', i, null)); all('zakupy').filter(z => ids.includes(z.b)).forEach(z => save('zakupy', z.id, null)); };
+    const usunieto = ids => { ids.forEach(i => ['bohaterowie', 'zalegle'].forEach(r => S[r].has(i) && save(r, i, null))); all('zakupy').filter(z => ids.includes(z.b)).forEach(z => save('zakupy', z.id, null)); };
     return { widok, pasek, przelacznik, zegar, wGrze, skad, po, akcje, formularze, tajne, znajomi, doba, bronK, opisB, wSesji, usunieto };
   },
 };
