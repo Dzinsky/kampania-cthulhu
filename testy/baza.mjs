@@ -26,7 +26,7 @@ export async function baza(){const pg=new PGlite({extensions:{pgcrypto}});
  create trigger records_touch before update on public.records for each row execute function public.records_touch();alter publication supabase_realtime add table public.records;`);
  for(const id of Object.values(U))await pg.query('insert into auth.users values($1,$2)',[id,id+'@x']);
  await pg.query(`insert into public.records(user_id,data) values($1,'{"kawa":1}')`,[U.obcy]);
- const przed=await odcisk(pg);await pg.exec(plik('01_schemat.sql'));await pg.exec(plik('03_zbiory.sql'));await pg.exec(plik('04_szkice.sql'));await pg.exec(plik('05_karta_w_sesji.sql'));await pg.exec(plik('06_przekazywanie.sql'));await pg.exec(plik('07_znajomosci_i_mapa.sql'));await pg.exec(plik('08_zabieranie.sql'));
+ const przed=await odcisk(pg);await pg.exec(plik('01_schemat.sql'));await pg.exec(plik('03_zbiory.sql'));await pg.exec(plik('04_szkice.sql'));await pg.exec(plik('05_karta_w_sesji.sql'));await pg.exec(plik('06_przekazywanie.sql'));await pg.exec(plik('07_znajomosci_i_mapa.sql'));await pg.exec(plik('08_zabieranie.sql'));await pg.exec(plik('09_dlugie_teksty.sql'));
  await pg.query('insert into kampania.kampanie values($1,$2,$3,$4)',[K,'Próba',U.straznik,KOD]);
  const jako=(uid,sql,p=[])=>pg.transaction(async t=>{await t.query(`select set_config('app.uid',$1,true)`,[uid||'']);await t.exec('set local role '+(uid?'authenticated':'anon'));return (await t.query(sql,p.map(J)))});
  return{pg,jako,przed}}

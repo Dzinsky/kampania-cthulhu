@@ -66,7 +66,7 @@ form{margin:0}.new{display:grid;gap:10px;max-width:520px;margin-top:16px}.sess{b
 <script src="punkty.js?v=d165eb8d"></script>
 <script src="../wspolne/ulice.js?v=c3fb3ea9"></script>
 <script src="../wspolne/mapa.js?v=8ce96b5a"></script>
-<script src="moduly.js?v=c5a90aa5"></script>
+<script src="moduly.js?v=a5acb4e5"></script>
 <script src="../wspolne/foto.js?v=2cf79a74"></script>
 <script src="../wspolne/baza.js?v=5296121e" data-rola="straznik"></script>
 <script src="zapis.js?v=54bd080a"></script>
@@ -159,7 +159,7 @@ function sheet(id){const b=S.badacze.get(id);if(!b)return '<p>Nie ma takiego bad
  <div class="dwa umki">${listaU(wid.slice(0,pol))}${listaU(wid.slice(pol))}</div>
  
  ${!us&&sk.some(x=>x.z===false)?`<button class="link" id="allsk" data-a="allsk">${D.sk?'Pokaż tylko rozwinięte':'Pokaż wszystkie umiejętności'}</button>`:''}`,
- rz:`${D.wy!=null?wymiana({...b,id}):''}<div ${D.wy!=null?'hidden':''}>${czekaP(b)?`<div class="blok" id="niesp"><h2>Czeka na przedmiot osobisty</h2><p>Gracz prosi o niespodziankę. Wpisany przedmiot trafi na kartę do ekwipunku i historii.</p><form class="new" data-f="przedmiot">${val('op','Przedmiot','maxlength="200"')}<textarea id="oo" data-d maxlength="800" placeholder="Opis dla gracza, jeśli chcesz" aria-label="Opis dla gracza">${E(D.oo)}</textarea><button class="main">Daj przedmiot</button></form></div>`:''}
+ rz:`${D.wy!=null?wymiana({...b,id}):''}<div ${D.wy!=null?'hidden':''}>${czekaP(b)?`<div class="blok" id="niesp"><h2>Czeka na przedmiot osobisty</h2><p>Gracz prosi o niespodziankę. Wpisany przedmiot trafi na kartę do ekwipunku i historii.</p><form class="new" data-f="przedmiot">${val('op','Przedmiot','maxlength="200"')}<textarea id="oo" data-d placeholder="Opis dla gracza, jeśli chcesz" aria-label="Opis dla gracza">${E(D.oo)}</textarea><button class="main">Daj przedmiot</button></form></div>`:''}
  <div class="blok gora"><button class="cash big kwota ${c<0?'neg':''}" id="o-kasa" data-a="kwota" aria-expanded="${!!D.o_kasa}" aria-label="Pieniądze ${zl(c)}, zmień">${zl(c)}</button>${wSch(id)?`<p class="soft">Tyle ma przy sobie. W schowkach: ${zl(wSch(id))}.</p>`:''}
  ${D.o_kasa?`<form class="new" data-f="kwota">${pole('kw','Ile ma teraz, w dolarach','inputmode="decimal"')}${pole('kwo','Skąd zmiana? Możesz pominąć','maxlength="200"')}<button class="main">Zapisz kwotę</button></form>${gra?`<form class="pay" data-f="pay" style="margin-top:16px">${val('pc','Kwota','inputmode="decimal"')}${val('pw','Za co?')}<div class="two"><button type="button" id="p-1" data-a="pay" data-v="-1">Wydaje</button><button type="button" id="p1" data-a="pay" data-v="1">Dostaje</button></div></form>`:''}`:''}
  <div class="chipy">${all('badacze').length>1?'<button id="wym" data-a="wym">Wymiana z innym bohaterem</button>':''}</div></div>
@@ -256,7 +256,7 @@ const CH=['S','KON','BC','ZR','WYG','INT','MOC','WYK'],HI=[['ulica','Początek �
 function read(t){const m=/BADACZ1:([A-Za-z0-9+/=\s]+):KONIEC/.exec(t||'');if(!m)return null;
  try{const o=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(m[1].replace(/\s/g,'')),c=>c.charCodeAt())));const name=str(o.name,80).trim();if(!name||!Array.isArray(o.skills))return null;
  return{src:str(o.id,40),name,player:str(o.player,80),sex:str(o.sex,30),born:str(o.born,40),bplace:str(o.bplace,60),age:lim(o.age,120),occ:str(o.occ,80),ch:Object.fromEntries(CH.map(k=>[k,lim(o.ch?.[k],99)])),ch0:Object.fromEntries(CH.map(k=>[k,lim(o.ch?.[k],99)])),kor:false,hp:lim(o.hp,99),hpM:lim(o.hpM??o.hp,99),san:lim(o.san,99),mp:lim(o.mp,99),mpM:lim(o.mpM??o.mp,99),luck:lim(o.luck,99),mov:lim(o.mov,20),db:str(o.db,8),bld:lim(o.bld,9),how:str(o.how,900),
- skills:o.skills.slice(0,150).filter(Array.isArray).map(([n,v,z,s,t])=>({n:str(n,90),v:lim(v,99),s:lim(s??v,99),t:!!t,z:!!z})).filter(x=>x.n),story:Object.fromEntries([['przydomek'],...HI].map(([k])=>[k,str(o.story?.[k],3000)])),items:str(o.items,3000)||str(o.story?.dobytek,800),...(o.gra?{zapiski:str(o.zapiski,6000)}:{}),gra:!!o.gra,cash:Math.max(o.gra?-1e7:0,Math.min(o.gra?1e7:100000,Math.round(num(o.cash))))}}catch(e){return null}}
+ skills:o.skills.slice(0,150).filter(Array.isArray).map(([n,v,z,s,t])=>({n:str(n,90),v:lim(v,99),s:lim(s??v,99),t:!!t,z:!!z})).filter(x=>x.n),story:Object.fromEntries([['przydomek'],...HI].map(([k])=>[k,str(o.story?.[k],1e6)])),items:str(o.items,1e6)||str(o.story?.dobytek,1e6),...(o.gra?{zapiski:str(o.zapiski,1e6)}:{}),gra:!!o.gra,cash:Math.max(o.gra?-1e7:0,Math.min(o.gra?1e7:100000,Math.round(num(o.cash))))}}catch(e){return null}}
 /* Karta gracza w trakcie gry: bierzemy stan, umiejętności, dobytek i pieniądze. Cechy i statystyki po korektach zostają z Notesu. */
 function zKarty(old,b,c){const id=old.id,o=S.badacze.get(id),r=c-cash(id);if(arm!='gra'+id){arm='gra'+id;return toast(`${old.name} już jest w drużynie. Weźmiesz od gracza stan, umiejętności, dobytek, notatki i pieniądze${r?` (${zl(c)} zamiast ${zl(cash(id))})`:''}.`)}
  arm='';const {hp,san,luck,skills:sk,items,zapiski,story}=b;edit('badacze',id,{hp,san,luck,skills:sk,items,zapiski,story:hist(o,b)});const k=r&&add('kasa',{b:id,s:sid(),c:r,w:'Wyrównanie z kartą gracza'});toast('Karta zaktualizowana.','Cofnij',()=>{save('badacze',id,o);if(k)save('kasa',k,null);draw()});D={};location.hash='b-'+id}

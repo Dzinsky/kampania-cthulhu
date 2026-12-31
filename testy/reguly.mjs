@@ -24,7 +24,7 @@ await f(G,'dodaj',ta,'a',{name:'A',hp:9},kasa('a1',1000,'Na start',true));await 
 {const r=await f(G,'karty',ta,'');ok('swoja karta',Object.keys(r.karty).join()==='a'&&r.karty.a.karta.name==='A'&&r.karty.a.kasa[0].c===1000);ok('bez zmian: sam znak',!('karty' in await f(G,'karty',ta,r.znak)))}
 await f(G,'zmien',ta,'a',{hp:5});await f(straznik,'zapisz',K,'badacze','a',{ch0:{S:50},mp:3,notes:'TAJNE1'});
 {const s=await f(straznik,'stan',K),a=s.badacze.a;ok('łączenie pól',a.name==='A'&&a.hp===5&&a.mp===3&&a.ch0.S===50&&!('notes' in a)&&s.gracze[s.czyje.a]==='Ania')}
-await nie('cudza karta',G,'zmien',tb,'a',{hp:1});await nie('bez sesji',G,'zmien',z('9'),'a',{hp:1});await nie('pole spoza listy',G,'zmien',ta,'a',{stale:true});await nie('nie obiekt',G,'zmien',ta,'a','[1]');await nie('za duża karta',G,'zmien',ta,'a',{zapiski:'x'.repeat(70000)});
+await nie('cudza karta',G,'zmien',tb,'a',{hp:1});await nie('bez sesji',G,'zmien',z('9'),'a',{hp:1});await nie('pole spoza listy',G,'zmien',ta,'a',{stale:true});await nie('nie obiekt',G,'zmien',ta,'a','[1]');await nie('za duża karta',G,'zmien',ta,'a',{zapiski:'x'.repeat(1100000)});
 /* sesja i kasa */
 await f(straznik,'zapisz',K,'sesje','s1',{no:1,date:'2026-12-28',open:true,present:['a'],note:'TAJNE2',at:1});await f(straznik,'zapisz',K,'sesje','s1',{no:1,date:'2026-12-28',open:true,present:['a','b'],note:'TAJNE3',at:1});
 /* zaznaczanie do rozwoju: tylko własna karta i tylko w trwającej sesji */
