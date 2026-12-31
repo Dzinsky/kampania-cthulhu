@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(P);
     try {
-      const r = await fetch(klucz, { cache: 'no-cache' });
+      const r = await fetch(u.searchParams.has('v') ? u.href : klucz, { cache: 'no-cache' });
       if (r.ok && !r.redirected) await c.put(klucz, r.clone());
       return r;
     } catch (b) { const s = await c.match(klucz); if (s) return s; throw b; }

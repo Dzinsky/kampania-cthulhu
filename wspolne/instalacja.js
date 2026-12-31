@@ -24,3 +24,15 @@ if (!window.claude?.use) {
   };
   document.querySelector('header').before(p); pokaz();
 }
+/* Otwarta karta trzyma stary program, dopóki ktoś jej nie odświeży. Po powrocie do aplikacji sprawdzamy, czy strona się zmieniła, i pokazujemy przycisk. Sami nie odświeżamy, żeby nie przerwać pisania. */
+if (!window.claude?.use) {
+  const adres = location.origin + location.pathname; let znak = '', kiedy = 0, jest = false;
+  const stan = async () => { try { const r = await fetch(adres, { method: 'HEAD', cache: 'no-store' }); return r.ok && (r.headers.get('etag') || r.headers.get('last-modified')) || ''; } catch { return ''; } };
+  const sprawdz = async () => {
+    if (jest || document.visibilityState !== 'visible' || Date.now() - kiedy < 20000) return; kiedy = Date.now(); const n = await stan(); if (!n) return; if (!znak) { znak = n; return; } if (n === znak) return;
+    jest = true; const p = document.createElement('div'); p.id = 'nowa'; p.setAttribute('role', 'status'); p.style.cssText = 'position:sticky;top:0;z-index:20;background:var(--ink);color:var(--bg);padding:8px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-weight:600';
+    p.innerHTML = '<span>Jest nowa wersja aplikacji</span><button type="button" class="main">Odśwież</button>'; p.querySelector('button').onclick = () => location.reload(); document.body.prepend(p);
+  };
+  window.SPRAWDZ_WERSJE = () => { kiedy = 0; return sprawdz(); };
+  sprawdz(); document.addEventListener('visibilitychange', sprawdz); setInterval(sprawdz, 300000);
+}
