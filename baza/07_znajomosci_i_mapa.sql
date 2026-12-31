@@ -25,7 +25,7 @@ $$ select coalesce(nullif(btrim(karta#>>'{story,przydomek}'), ''), nullif(kampan
 
 create function kampania.znajomi(k uuid, b text) returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(q.w order by q.t, q.kat, q.n, q.id), '[]') from (
-    select 'b' t, '' kat, coalesce(nullif(btrim(o.karta#>>'{story,przydomek}'), ''), kampania.imie1(o.karta->>'name')) n, o.id, jsonb_build_object('t', 'b', 'id', o.id, 'n', coalesce(nullif(btrim(o.karta#>>'{story,przydomek}'), ''), kampania.imie1(o.karta->>'name')), 'w', coalesce(o.karta#>>'{story,wyglad}', ''),
+    select 'b' t, '' kat, coalesce(nullif(btrim(o.karta#>>'{story,przydomek}'), ''), kampania.imie1(o.karta->>'name')) n, o.id, jsonb_build_object('t', 'b', 'id', o.id, 'n', coalesce(nullif(btrim(o.karta#>>'{story,przydomek}'), ''), kampania.imie1(o.karta->>'name')), 'w', coalesce(o.karta#>>'{story,wyglad}', ''), 'gr', coalesce(btrim(o.karta->>'player'), ''),
       'f', f.wersja, 'd', coalesce(p.dane->>'d', ''), 'g', coalesce(p.dane->>'g', '')) w
     from kampania.badacze o left join kampania.obrazy f on f.kampania = k and f.rodzaj = 'badacz' and f.id = o.id
       left join kampania.zbiory p on p.kampania = k and p.rodzaj = 'pary' and p.id = least(o.id collate "C", b collate "C") || '_' || greatest(o.id collate "C", b collate "C")
