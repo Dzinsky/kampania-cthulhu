@@ -8,5 +8,6 @@ drop function if exists public.kampania_zaznacz(text, text, text, boolean), publ
 drop function if exists public.kampania_rzeczy(text, text, text, text), public.kampania_daj(text, text, text, text, int), public.kampania_nadrob(text, text, text, jsonb);
 drop function if exists public.kampania_wez(text, text, text, text, int);
 drop function if exists public.kampania_obraz_zapisz(text, text, text), public.kampania_obraz(text, text, text), public.kampania_notatka(text, text, text, text), public.kampania_obrazy_s(uuid), public.kampania_obraz_s(uuid, text, text), public.kampania_obraz_zapisz_s(uuid, text, text, text);
+drop function if exists public.kampania_kreator(text, text), public.kampania_zatwierdz(text, text, jsonb, int, jsonb, bigint);
 drop schema kampania cascade;
 commit;

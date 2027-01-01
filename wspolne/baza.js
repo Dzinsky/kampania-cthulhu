@@ -44,6 +44,8 @@ if (window.BAZA?.url && window.supabase && !window.claude?.use) {
       wyjdz: async () => { const t = z(); pamiec.set('-zeton', ''); pamiec.set('-login', ''); await rpc('kampania_wyjdz', { p_zeton: t }); },
       szkic: w => rpc('kampania_szkic', { p_zeton: z(), p_wersja: w }),
       zapiszSzkic: (d, w, kopia) => rpc('kampania_szkic_zapisz', { p_zeton: z(), p_dane: d, p_wersja: w, p_kopia: !!kopia }),
+      kreator: id => rpc('kampania_kreator', { p_zeton: z(), p_id: id }),
+      zatwierdz: (id, szkic, w, zm, kasa) => rpc('kampania_zatwierdz', { p_zeton: z(), p_id: id, p_szkic: szkic, p_wersja: w, p_zmiany: zm, p_kasa: kasa }),
       obraz: (id, d) => rpc('kampania_obraz_zapisz', { p_zeton: z(), p_id: id, p_dane: d }),
       notatka: (id, o, t) => rpc('kampania_notatka', { p_zeton: z(), p_id: id, p_o: o, p_t: t }),
       karty: znak => rpc('kampania_karty', { p_zeton: z(), p_znak: znak }),
