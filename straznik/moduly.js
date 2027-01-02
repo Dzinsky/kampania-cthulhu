@@ -2,7 +2,7 @@
    index.html podaje swoje funkcje w `api`, a dostaje widoki, akcje przycisków (data-a) i formularze (data-f).
    Zbiory leżą w tabeli kampania.zbiory, której gracze nie widzą. W tym pliku nie ma treści kampanii. */
 window.MODULY = {
-  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle', 'ulubione', 'slownik', 'gotowka', 'przeszukanie', 'schowki', 'zgloszenia', 'pary', 'odkryte'],
+  zbiory: ['npc', 'potwory', 'ceny', 'walki', 'bohaterowie', 'zakupy', 'kalendarz', 'mapa', 'watki', 'zalegle', 'ulubione', 'slownik', 'gotowka', 'przeszukanie', 'schowki', 'zgloszenia', 'pary', 'odkryte', 'lupy'],
   start(api) {
     const { S, all, num, zl, E, save, edit, add, drop, toast, draw, open, here, pelne, zwany, calosc, rany, progW, przelicz, maR, ranyG, pytaU, zPW, msc, zloz, szt, doloz, ileT, duza, reka, val, pole, day, me, route, uid, zwin } = api;
     const D = new Proxy({}, { get: (_, k) => api.D()[k], set: (_, k, v) => { api.D()[k] = v; return true; } });
@@ -63,7 +63,7 @@ window.MODULY = {
     const szansa = (u, um) => { const b = u.r === 'badacze' && S.badacze.get(u.id), x = b && (b.skills || []).find(q => q.n === um); return x ? num(x.v) : b ? BAZOWE[um] || 0 : num(wzor(u)?.ataki?.[0]?.v) || BAZOWE[um] || 0; };
     const zB = (u, n, b) => { const [um, o, , , , zaw, am] = polaB(b); return { n, um, o: o === '-' ? '' : o, v: szansa(u, um), zaw: num(zaw), am: am && am !== '-' ? am : '' }; };
     const ileNaboi = (u, am) => { const l = am.toLowerCase().split('/').map(x => x.trim()); return (msc(S.badacze.get(u.id)?.items)[0]?.l || []).map(szt).reduce((s, [n, x]) => s + (l.includes(x.toLowerCase()) || l.includes(/\(([^()]+)\)$/.exec(x.toLowerCase())?.[1]) ? n : 0), 0); };
-    const bronieB = u => [zB(u, 'Pięści i kopniaki', 'Walka wręcz (bijatyka) | 1K3+MO'), ...(msc(S.badacze.get(u.id)?.items)[0]?.l || []).map(t => { const x = szt(t)[1], n = naz(x), b = x.includes(' | ') ? x.slice(x.indexOf(' | ') + 3) : statB(n); return b && zB(u, n, b); }).filter(Boolean)];
+    const bronieB = u => [zB(u, 'Pięści i kopniaki', 'Walka wręcz (bijatyka) | 1K3+MO'), ...(msc(S.badacze.get(u.id)?.items)[0]?.l || []).map(t => { const x = szt(t)[1], n = naz(x), b = x.split(' | ').length > 2 ? x.slice(x.indexOf(' | ') + 3) : statB(n); return b && zB(u, n, b); }).filter(Boolean)];
     const wyborB = id => { const l = bronPoz(); return l.length ? `<select id="${id}" data-d aria-label="Broń z listy"><option value="">Wybierz broń z listy</option>${dzialy(l).map(g => `<optgroup label="${E(g)}">${l.filter(p => (p.k || 'Inne') === g).map(p => `<option value="${E(p.id)}" ${D[id] === p.id ? 'selected' : ''}>${E(p.n)} (${E(polaB(p.b)[1])})</option>`).join('')}</optgroup>`).join('')}</select>` : ''; };
     /* Długie listy z bazy są zwinięte w działy, szukanie rozwija je samo. */
     const grupy = (l, klucz, wier) => l.length <= 30 ? l.map(wier).join('') : [...new Set(l.map(klucz))].sort((a, z) => a.localeCompare(z, 'pl')).map(g => { const x = l.filter(o => klucz(o) === g); return `<div data-gr="${E(g)}"><button class="dzial" data-a="dzial" data-v="${E(g)}" aria-expanded="${W.dzial === g}"><span>${E(g)}</span><span class="soft">${x.length}</span></button><div data-tr>${x.map(wier).join('')}</div></div>`; }).join('');
@@ -258,7 +258,7 @@ ${baz ? dlaGraczy(o) + poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t
     function bronK(id) {
       const u = { r: 'badacze', id }, j = x => x && x !== '-', [p, ...l] = bronieB(u);
       return [...l, p].map(b => {
-        const [, , za, , mag] = polaB((msc(S.badacze.get(id)?.items)[0]?.l || []).map(t => szt(t)[1]).filter(x => naz(x) === b.n).map(x => x.includes(' | ') ? x.slice(x.indexOf(' | ') + 3) : statB(b.n))[0]);
+        const [, , za, , mag] = polaB((msc(S.badacze.get(id)?.items)[0]?.l || []).map(t => szt(t)[1]).filter(x => naz(x) === b.n).map(x => x.split(' | ').length > 2 ? x.slice(x.indexOf(' | ') + 3) : statB(b.n))[0]);
         return { n: b.n, o: zMO(b.o, S.badacze.get(id)?.db), t: [`${b.v}% (${Math.floor(b.v / 2)}/${Math.floor(b.v / 5)})`, j(za) && 'zasięg ' + za, j(mag) && 'magazynek ' + mag, b.am && 'zapas naboi ' + ileNaboi(u, b.am)].filter(Boolean).join(', ') };
       });
     }
@@ -469,7 +469,7 @@ ${baz ? dlaGraczy(o) + poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t
           <div style="margin-top:8px">${tekstB('walki', w, `akty.${i}.o`, 'Notatki do aktu')}</div>
           <h3>Wydarzenia</h3>${(a.wyd || []).map((e, j) => { const q = wWyd(w, e.id), otw = W.wyd === e.id, f = `akty.${i}.wyd.${j}`; return `<div class="wyd"><button class="tyt" data-a="wyd" data-v="${E(e.id)}" aria-expanded="${otw}"><span>${E(e.n || 'Bez nazwy')}</span>${q.length ? `<small>${ileP(q.length)}</small>` : ''}</button>${otw ? `<div class="sr">${poleB('walki', w, f + '.n', 'Co się dzieje', 'maxlength="120"')}${tekstB('walki', w, f + '.o', 'Notatki do wydarzenia')}
             <div class="pola"><div><b>Miejsce, nieobowiązkowe</b>${e.m && kluczM(e.m) ? `<div class="wiersz"><div>${linkM(e.m)}</div>${guzik('mscW', `${w.id}|${e.id}|`, '✕', 'class="x" aria-label="Usuń miejsce z wydarzenia"')}</div>` : ''}${wyborM('e-' + e.id, e.m && kluczM(e.m) ? 'Zmień miejsce' : 'Wybierz miejsce', 'mscW', `${w.id}|${e.id}`, k => k === e.m, '✓ Wybrane')}</div><label class="tick"><input type="checkbox" data-a="mgW" data-v="${E(w.id)}|${E(e.id)}" ${e.mg ? 'checked' : ''}><span>Dodaj graczom na mapę${e.mg && e.m && kluczM(e.m) ? `<small class="soft" style="display:block">Zobaczą nazwę „${E(odk(e.m).n)}”, gdy odhaczysz wydarzenie w sesji</small>` : ''}</span></label><label class="tick"><input type="checkbox" data-a="muW" data-v="${E(w.id)}|${E(e.id)}" ${e.mu ? 'checked' : ''}><span>Przycisk: dodaj graczom wszystkie ulubione miejsca${e.mu ? `<small class="soft" style="display:block">Pojawi się przy tym wydarzeniu w sesji. Teraz ulubionych: ${ulubL().length}</small>` : ''}</span></label><label>Osoba, nieobowiązkowa<select data-pole="walki|${E(w.id)}|${f}.kto">${opcjeO(e.kto)}</select></label></div>
-            <h3>Przeciwnicy</h3>${q.map(kopiaR).join('') || '<p class="soft">Jeśli to ma być walka, przygotuj tu przeciwników.</p>'}${zBazy(w, e.id)}
+            <h3>Przeciwnicy</h3>${q.map(kopiaR).join('') || '<p class="soft">Jeśli to ma być walka, przygotuj tu przeciwników.</p>'}${zBazy(w, e.id)}${lupyEd(e)}
             <div class="row" style="justify-content:flex-start">${strzalki('wydRuch', `${w.id}|${e.id}`, 'Wydarzenie')}${guzik('usunWydS', `${w.id}|${e.id}`, 'Usuń wydarzenie', 'class="link neg"')}</div></div>` : ''}</div>`; }).join('')}
           <form class="pay" data-f="noweWyd" data-v="${E(w.id)}|${i}" style="grid-template-columns:1fr auto">${val('nw' + i, 'Nowe wydarzenie', 'maxlength="120"')}<button>Dodaj</button></form></section>`).join('')}
         <section>${guzik('nowyAkt', w.id, akty.length ? 'Dodaj kolejny akt' : 'Dodaj akt', 'id="nowyakt"')}</section>
@@ -493,11 +493,23 @@ ${baz ? dlaGraczy(o) + poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t
     const odkryjW = (e, tak) => { if (!e.mg || !e.m || !kluczM(e.m)) return ''; const zna = odk(e.m).zna || {}; if (tak && !open()) return ' Miejsce nie trafiło na mapy, bo nie trwa sesja.'; const ids = tak ? grajacy().map(b => b.id).filter(i => !zna[i]) : Object.keys(zna).filter(i => zna[i].e === e.id); if (ids.length) odkryj(e.m, ids, tak, e.id); return tak && ids.length ? ` Na mapie graczy: ${odk(e.m).n}.` : ''; };
     const graczeM = k => { const s = staleM(k), o = odk(s), p = (f, t, tag) => `<label>${t}${tag ? `<textarea data-wpis="odkryte|${E(s)}|${f}" placeholder="Co wiedzą o tym miejscu">${E(o[f])}</textarea>` : `<input data-wpis="odkryte|${E(s)}|${f}" value="${E(o[f])}" maxlength="80" autocomplete="off">`}</label>`;
       return `<section id="gram"><h2>Dla graczy</h2><div class="pola" style="grid-template-columns:1fr">${p('o', 'Opis dla graczy', 1)}${p('n', 'Nazwa dla graczy')}</div>${badacze().length ? `<p style="margin-top:12px"><b>Kto zna to miejsce?</b> <span class="soft">Tylko te osoby widzą nazwę i opis${o.x == null ? ', na liście pod mapą, bo miejsce nie ma położenia' : ''}.</span></p><div class="chipy">${badacze().map(b => guzik('odkryj', s + '|' + b.id, zGr(b), `aria-pressed="${!!o.zna?.[b.id]}"`)).join('')}</div>` : ''}</section>`; };
+    /* ---------- łupy przy wydarzeniu ----------
+       Zbiór „lupy”, klucz to id wydarzenia: {l: [{id, n, o (opis, który zobaczy gracz), t (tylko dla Strażnika), q, dal: [{b, q}]}]}. Nazwa „4,60 $” to gotówka.
+       Na karcie gracza przedmiot z opisem to „Nazwa | opis”; statystyki broni mają zawsze więcej kresek. */
+    const lupyW = id => S.lupy.get(id)?.l || [], bezK = t => String(t || '').replace(/[[\]|]/g, '').replace(/\s+/g, ' ').trim(), kasaL = x => /^\d+([.,]\d{1,2})?\s*\$$/.test(bezK(x.n)) ? kwota(x.n) : 0;
+    const zostalo = x => Math.max(0, (num(x.q) || 1) - (proba ? [] : x.dal || []).reduce((a, d) => a + num(d.q), 0));
+    const maL = x => { const m = new Map(); (proba ? [] : x.dal || []).forEach(d => m.set(d.b, (m.get(d.b) || 0) + num(d.q))); return [...m].filter(([b]) => S.badacze.has(b)).map(([b, q]) => zwany(S.badacze.get(b)) + (q > 1 ? ` ×${q}` : '')).join(', '); };
+    const lupySes = e => { const l = lupyW(e.id), g = grajacy(), kto = g.find(b => b.id === W.lupB) || (g.length === 1 ? g[0] : null); if (!l.length) return '';
+      return `<div class="lupy"><h3>Łupy</h3>${g.length ? `<p class="soft">Wybierz, kto dostaje, potem naciskaj „Daj”.</p><div class="chipy" role="group" aria-label="Kto dostaje">${g.map(b => guzik('lupB', b.id, E(zwany(b)), `aria-pressed="${kto?.id === b.id}"`)).join('')}</div>` : '<p class="soft">Nie ma badaczy przy stole.</p>'}
+        ${l.map(x => { const r = zostalo(x), ma = maL(x); return `<div class="wiersz ${r ? '' : 'wziety'}"><div>${E(x.n)}${num(x.q) > 1 && r ? ` <b>×${r}</b>` : ''}${x.o ? `<small>${E(x.o)}</small>` : ''}${x.t ? `<small class="tylko">Dla Ciebie: ${E(x.t)}</small>` : ''}${ma ? `<small><b>✓ ${E(ma)}</b></small>` : ''}</div>${guzik('lupD', `${e.id}|${x.id}`, r ? 'Daj' : 'Daj jeszcze', `aria-label="${r ? 'Daj' : 'Daj jeszcze'}: ${E(x.n)}"`)}</div>`; }).join('')}</div>`; };
+    const lupyEd = e => { const l = lupyW(e.id); return zwin('lup' + e.id, `Łupy${l.length ? ` (${l.length})` : ''}`, `<h3>Łupy</h3><p class="soft">W sesji dasz je wybranemu bohaterowi jednym naciśnięciem. Gracz zobaczy nazwę i opis. Kwota, na przykład „4,60 $”, trafi do gotówki.</p>
+        ${l.map((x, i) => `<div class="wiersz"><div>${E(x.n || 'Bez nazwy')}${num(x.q) > 1 ? ` <b>×${num(x.q)}</b>` : ''}${W.lupE !== x.id && x.o ? `<small>${E(x.o)}</small>` : ''}</div>${guzik('lupE', x.id, W.lupE === x.id ? 'Gotowe' : 'Popraw', `aria-label="${W.lupE === x.id ? 'Gotowe' : 'Popraw'}: ${E(x.n)}"`)}${guzik('lupU', `${e.id}|${x.id}`, '✕', `class="x" aria-label="Usuń z łupów: ${E(x.n)}"`)}</div>${W.lupE === x.id ? (o => `<div class="ed">${poleB('lupy', o, `l.${i}.n`, 'Nazwa', 'maxlength="120"')}${poleB('lupy', o, `l.${i}.q`, 'Liczba sztuk', 'inputmode="numeric" maxlength="4"')}${tekstB('lupy', o, `l.${i}.o`, 'Opis, który zobaczy gracz')}${tekstB('lupy', o, `l.${i}.t`, 'Tylko dla Ciebie')}</div>`)({ ...S.lupy.get(e.id), id: e.id }) : ''}`).join('')}
+        <form class="pay" data-f="nowyL" data-v="${E(e.id)}" style="grid-template-columns:1fr auto">${val('nl' + e.id, 'Nowy przedmiot', 'maxlength="120"')}<button>Dodaj</button></form>`); };
     function naSesji(w, e, bez = '') {
       const q = wWyd(w, e.id), f = proba ? [] : all('walki').filter(x => x.wyd === e.id), tr = f.find(x => x.stan === 'trwa' || x.stan === 'start'), byla = f.some(x => x.stan === 'koniec');
       return `<div class="wyd ${e.zr ? 'zr' : ''}"><label class="tick"><input type="checkbox" data-a="zrob" data-v="${E(w.id)}|${E(e.id)}" ${e.zr ? 'checked' : ''}><span>${E(e.n || 'Bez nazwy')}</span></label>${e.zr && !tr ? '' : `<div class="sr">${gdzieKto(e, bez)}${ulubW(e)}${e.o ? `<p class="not">${E(e.o)}</p>` : ''}
         ${q.map(({ r, id, o }) => `<div class="wiersz"><div><a href="#${r}-${E(id)}">${E(o.n)}</a><small>${E(cechyP(o))}${num(o.pancerz) ? `, pancerz ${num(o.pancerz)}` : ''}${padl(id) ? '. Pokonany' : ''}</small>${atakiP(o) ? `<small>${E(atakiP(o))}</small>` : ''}</div></div>`).join('')}
-        ${strachP(q.filter(x => x.r === 'potwory').map(x => x.id), 'e-' + e.id)}
+        ${strachP(q.filter(x => x.r === 'potwory').map(x => x.id), 'e-' + e.id)}${lupySes(e)}
         ${tr ? guzik('go', 'w-' + tr.id, 'Wróć do walki', 'class="main"') : q.length ? guzik('walkaW', `${w.id}|${e.id}`, byla ? 'Rozpocznij walkę jeszcze raz' : 'Rozpocznij walkę', byla ? '' : 'class="main"') : ''}</div>`}</div>`;
     }
     /* ---------- przypinanie: wydarzenie ma pola m (miejsce) i kto (osoba z bazy NPC) ----------
@@ -577,7 +589,7 @@ ${baz ? dlaGraczy(o) + poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t
        Ten sam ekran co w sesji, ale na czystej kopii: postęp żyje tylko w W.podg, a akcje i formularze są podmienione, więc nic nie trafia do bazy. */
     let proba = false;
     const wPodg = id => { if (W.podg?.id !== id) W.podg = { id, akt: undefined, zr: [], zam: [] }; const w = walka(id), g = W.podg; return { ...w, akt: g.akt, akty: (w.akty || []).map(a => ({ ...a, zam: g.zam.includes(a.id), wyd: (a.wyd || []).map(e => ({ ...e, zr: g.zr.includes(e.id) })) })) }; };
-    const PODGA = { akt: 'podA', dalejA: 'podD', zrob: 'podZ', walkaW: 'podW', obok: 'obok', strz: 'strz', strzB: 'strzB', pp: 'pp' };
+    const PODGA = { akt: 'podA', dalejA: 'podD', zrob: 'podZ', walkaW: 'podW', obok: 'obok', strz: 'strz', strzB: 'strzB', pp: 'pp', lupB: 'lupB' };
     function podglad(w) {
       const v = wPodg(w.id); let h; proba = true; try { h = ekranG(v); } finally { proba = false; }
       h = h.replace(/data-a="(\w+)"/g, (_, a) => `data-a="${PODGA[a] || 'podN'}"`).replace(/data-f="\w+"/g, 'data-f="podN"');
@@ -974,8 +986,9 @@ ${baz ? dlaGraczy(o) + poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t
       toast(`Dodane do scenariusza: ${ile} × ${n}${nazwa ? ` (${o.n})` : ''}.`);
     }
     /* Usunięcie aktu albo wydarzenia zabiera też jego przeciwników, „Cofnij” przywraca wszystko. */
+    const lupyR = ids => ids.filter(i => S.lupy.has(i)).map(i => ['lupy', i, S.lupy.get(i)]);
     function usunZ(id, akty, wyd, t) {
-      const byl = walka(id).akty, l = kopie(id).filter(k => wyd.includes(k.o.wyd)).map(({ r, id: k }) => [r, k, S[r].get(k)]); l.forEach(([r, k]) => save(r, k, null)); edit('walki', id, { akty });
+      const byl = walka(id).akty, l = [...kopie(id).filter(k => wyd.includes(k.o.wyd)).map(({ r, id: k }) => [r, k, S[r].get(k)]), ...lupyR(wyd)]; l.forEach(([r, k]) => save(r, k, null)); edit('walki', id, { akty });
       toast(t, 'Cofnij', () => { l.forEach(([r, k, o]) => save(r, k, o)); edit('walki', id, { akty: byl }); draw(); });
     }
     const gram = id => all('walki').forEach(w => { if (!!w.gra !== (w.id === id)) edit('walki', w.id, { gra: w.id === id }); });
@@ -1060,10 +1073,20 @@ ${baz ? dlaGraczy(o) + poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t
       nowaZum(id) { edit('npc', id, { zum: [...(S.npc.get(id).zum || []), { n: '', a: '', b: '' }] }); },
       usunZum(v) { const [id, i] = roz(v), l = S.npc.get(id).zum; edit('npc', id, { zum: l.filter((_, j) => j !== +i) }); toast('Umiejętność usunięta.', 'Cofnij', () => { edit('npc', id, { zum: l }); draw(); }); },
       osobne(v) { const [id, r, p] = roz(v), x = walka(id).sklad.find(x => x.r === r && x.id === p); zrobKopie(id, r, p, Math.max(1, num(x.ile))); akcje.bezP(v); },
-      usunPrzyg(id) { const w = walka(id), l = kopie(id).map(({ r, id: k }) => [r, k, S[r].get(k)]); idz('scenariusze'); l.forEach(([r, k]) => save(r, k, null)); save('walki', id, null); toast('Scenariusz usunięty razem z przeciwnikami.', 'Cofnij', () => { save('walki', id, w); l.forEach(([r, k, o]) => save(r, k, o)); draw(); }); },
+      usunPrzyg(id) { const w = walka(id), l = [...kopie(id).map(({ r, id: k }) => [r, k, S[r].get(k)]), ...lupyR((w.akty || []).flatMap(a => (a.wyd || []).map(e => e.id)))]; idz('scenariusze'); l.forEach(([r, k]) => save(r, k, null)); save('walki', id, null); toast('Scenariusz usunięty razem z przeciwnikami.', 'Cofnij', () => { save('walki', id, w); l.forEach(([r, k, o]) => save(r, k, o)); draw(); }); },
       akt(v) { const [id, a] = roz(v), w = walka(id); edit('walki', id, { akt: a, akty: w.akty.map(x => x.id === a && x.zam ? { ...x, zam: false } : x) }); setTimeout(() => document.getElementById('akt-teraz')?.scrollIntoView({ block: 'start' }), 0); },
       dalejA(v) { const [id, k, n] = roz(v), w = walka(id), byl = { akt: w.akt || '', akty: w.akty }; edit('walki', id, { akt: n || k, akty: w.akty.map(x => x.id === k ? { ...x, zam: true } : x) }); if (k !== 'w') toast('Akt zakończony.', 'Cofnij', () => { edit('walki', id, byl); draw(); }); setTimeout(() => document.getElementById('akt-teraz')?.scrollIntoView({ block: 'start' }), 0); },
       obok(v) { W.obok = v; },
+      lupB(id) { W.lupB = W.lupB === id ? '' : id; }, lupE(id) { W.lupE = W.lupE === id ? '' : id; },
+      lupU(v) { const [e, i] = roz(v), byl = S.lupy.get(e), l = byl.l.filter(x => x.id !== i); save('lupy', e, l.length ? { ...byl, l } : null); toast('Usunięte z łupów.', 'Cofnij', () => { save('lupy', e, byl); draw(); }); },
+      lupD(v) {
+        const [e, i] = roz(v), x = lupyW(e).find(x => x.id === i), g = grajacy(), b = g.find(b => b.id === W.lupB) || (g.length === 1 ? g[0] : null); if (!x) return; if (!b) return toast('Najpierw wybierz, kto dostaje.');
+        const n = bezK(x.n), o = bezK(x.o), c = kasaL(x), zap = f => { const r = S.lupy.get(e); if (r) save('lupy', e, { ...r, l: r.l.map(y => y.id === i ? { ...y, dal: f(y.dal || []) } : y) }); }; if (!n) return toast('Ten przedmiot nie ma nazwy.'); const q = c ? num(x.q) || 1 : 1, d = { b: b.id, q, k: uid() };
+        const byl = S.badacze.get(b.id).items || ''; let w = null, po = byl;
+        if (c) w = add('kasa', { b: b.id, s: open()?.id || '', c: c * q, w: 'Znalezione' });
+        else { const m = msc(byl), wz = cennik().find(p => p.b && p.n.toLowerCase() === n.toLowerCase()), br = window.DANE?.bron?.[duza(n)] ? '' : wz?.b; doloz(m[0].l, 1, br ? `${n} | ${br}` : o ? `${n} | ${o}` : n); po = zloz(m); edit('badacze', b.id, { items: po }); }
+        zap(l => [...l, d]); toast(`${zwany(b)} dostaje: ${c ? zl(c * q) : n}`, 'Cofnij', () => { if (w) save('kasa', w, null); else { if ((S.badacze.get(b.id)?.items || '') !== po) return toast('Ekwipunek zdążył się zmienić, nie cofam.'); edit('badacze', b.id, { items: byl }); } zap(l => l.filter(y => y.k !== d.k)); draw(); });
+      },
       /* podgląd: zmienia wyłącznie W.podg */
       podS(id) { W.podg = null; W.obok = 'a'; W.strz = ''; idz('pod-' + id); }, podO() { W.podg = null; W.strz = ''; scrollTo(0, 0); },
       podA(v) { const a = roz(v)[1]; W.podg.akt = a; W.podg.zam = W.podg.zam.filter(x => x !== a); setTimeout(() => document.getElementById('akt-teraz')?.scrollIntoView({ block: 'start' }), 0); },
@@ -1244,6 +1267,7 @@ ${baz ? dlaGraczy(o) + poznali(o) + przypiete('kto', x => x === o.id) + watkiO(t
       noweM() { const n = (D.nm || '').trim(); if (!n) return toast('Wpisz nazwę miejsca.'); const k = 'w' + add('mapa', { n, o: '', r: 'w' }); W.popr = k; idz('m-' + k); },
       miejsce() { const n = (D.mn || '').trim(); if (!n) return toast('Wpisz nazwę miejsca.'); const [x, y] = M.gdzie; M.wy = 'w' + add('mapa', { n, o: (D.mo || '').trim(), r: 'w', x, y }); M.gdzie = null; D.mn = D.mo = ''; toast('Miejsce zapisane.'); },
       podN() { akcje.podN(); },
+      nowyL(e) { const id = e.target.dataset.v, k = 'nl' + id, n = bezK(D[k]); if (!n) return toast('Wpisz nazwę przedmiotu.'); const [q, x] = szt(n); ustaw('lupy', id, { l: [...lupyW(id), { id: W.lupE = uid(), n: duza(x), o: '', t: '', q: String(q) }] }); D[k] = ''; },
       scenariusz() { const n = (D.scn || '').trim(); if (!n) return toast('Wpisz nazwę.'); D.scn = ''; idz('w-' + add('walki', { stan: 'plan', n, gra: !grana(), sklad: [], notatki: '', akty: [{ id: uid(), n: '', o: '', wyd: [] }] })); },
       kopie(e) { const [id, r, p, wyd] = roz(e.target.dataset.v), n = num(D.ilk); if (!(n >= 1 && n <= 30)) return toast('Wpisz liczbę od 1 do 30.'); const o = S[r].get(p), moc = r === 'potwory' && cechaI(o) === 'MOC' ? num(D.mck) : 0; if (cechaI(o) === 'MOC' && !(moc > 0)) return toast('Wpisz MOC.'); W.dod = ''; zrobKopie(id, r, p, n, wyd, (D.nzk || '').trim(), moc); },
       noweWyd(e) { const [id, i] = roz(e.target.dataset.v), n = (D['nw' + i] || '').trim(), l = structuredClone(walka(id).akty), x = { id: uid(), n, o: '' }; if (!n) return toast('Wpisz, co się wydarzy.'); l[i].wyd = [...(l[i].wyd || []), x]; D['nw' + i] = ''; W.wyd = x.id; W.baz = ''; edit('walki', id, { akty: l }); },

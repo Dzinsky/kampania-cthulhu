@@ -41,7 +41,7 @@ if (!window.claude?.use) {
       try {
         const o = JSON.parse(t), d = o.dane;
         if (o.kampania !== 1 || !d || typeof d !== 'object' || Array.isArray(d)) return null;
-        for (const [p, x] of Object.entries(d)) if (!/^(badacze|kasa|postepy|sesje|npc|potwory|ceny|walki|bohaterowie|zakupy|kalendarz|mapa|watki|zalegle|ulubione|slownik|gotowka|przeszukanie|schowki|zgloszenia|pary)\/[A-Za-z0-9_-]+$|^odkryte\/[^/]{1,60}$/.test(p) || !x || typeof x !== 'object' || Array.isArray(x)) return null;
+        for (const [p, x] of Object.entries(d)) if (!/^(badacze|kasa|postepy|sesje|npc|potwory|ceny|walki|bohaterowie|zakupy|kalendarz|mapa|watki|zalegle|ulubione|slownik|gotowka|przeszukanie|schowki|zgloszenia|pary|lupy)\/[A-Za-z0-9_-]+$|^odkryte\/[^/]{1,60}$/.test(p) || !x || typeof x !== 'object' || Array.isArray(x)) return null;
         return { dane: d, ile: Object.keys(d).filter(p => p.startsWith('badacze/')).length };
       } catch { return null; }
     },
