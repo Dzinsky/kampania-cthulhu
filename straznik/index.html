@@ -68,7 +68,8 @@ form{margin:0}.new{display:grid;gap:10px;max-width:520px;margin-top:16px}.sess{b
 <script src="../wspolne/mapa.js?v=8ce96b5a"></script>
 <script src="moduly.js?v=96ae9f34"></script>
 <script src="../wspolne/foto.js?v=2cf79a74"></script>
-<script src="../wspolne/baza.js?v=e47d82a4" data-rola="straznik"></script>
+<script src="../wspolne/druk.js?v=4a6fb030"></script>
+<script src="../wspolne/baza.js?v=b26cc0bf" data-rola="straznik"></script>
 <script src="zapis.js?v=dc19c497"></script>
 <script>
 {
@@ -171,6 +172,7 @@ function sheet(id){const b=S.badacze.get(id);if(!b)return '<p>Nie ma takiego bad
  kto:`<p class="soft" style="margin-bottom:12px">${kto}</p>${b.zapiski?`<div class="blok"><h2>Notatki gracza</h2><p class="opow">${E(b.zapiski)}</p></div>`:''}
  <div class="blok"><h2>Postępy</h2><ul>${p.map(x=>`<li><span>${E(x.t)}<small>${ses(x)}</small></span><button class="x" id="g-${E(x.id)}" data-a="dp" data-v="${E(x.id)}" aria-label="Usuń postęp">✕</button></li>`).join('')||'<li class="soft">Jeszcze nic.</li>'}</ul>${zwin('post','Dopisz postęp',`<form class="pay" data-f="prog" style="grid-template-columns:1fr auto">${val('pt','Zaklęcie, trop, przełom…')}<button>Dopisz</button></form>`)}</div>
  ${MOD.fotoB('badacz/'+id,b.name)}${b.story?`<div class="blok"><h2>Historia</h2>${HI.filter(([k])=>b.story[k]).map(([k,t])=>`<h3>${t}</h3><p class="opow">${E(b.story[k])}</p>`).join('')||'<p class="soft">Gracz jeszcze jej nie napisał.</p>'}</div>`:''}
+ ${window.WSPOLNA&&window.DRUK?'<button id="druk-k" data-a="druk" style="margin-bottom:12px">Karta do druku</button>':''}
  ${MOD.znajomi(id)}
  ${zwin('dane','Dane badacza i konto',`<div class="blok"><div class="cols"><label>Imię<input id="e-name" data-x="name" value="${E(b.name)}"></label><label>Uliczny przydomek<input id="e-prz" data-prz maxlength="40" value="${E(b.story?.przydomek)}"></label><label>Gracz<input id="e-pl" data-x="player" value="${E(b.player)}"></label><label>Maks. Wytrzymałość<input id="e-hm" data-n="hpM" inputmode="numeric" value="${num(b.hpM)}"></label><label>Maks. Punkty Magii<input id="e-mm" data-n="mpM" inputmode="numeric" value="${num(b.mpM)}"></label></div>
  ${window.WSPOLNA?`<label style="max-width:520px;margin:8px 0">Konto gracza, który prowadzi tę kartę<select id="czyja" data-cz><option value="">Nikt</option>${WSPOLNA.gracze().map(g=>`<option value="${E(g.id)}" ${g.id==WSPOLNA.czyja(id)?'selected':''}>${E(g.login)}</option>`).join('')}</select></label>${WSPOLNA.czyja(id)?`<p><button id="npk" data-a="np" data-v="${E(WSPOLNA.czyja(id))}">Nowy PIN dla gracza</button></p>${D.pin==WSPOLNA.czyja(id)?pinF(D.pin):''}`:''}`:''}<button class="link neg" id="del" data-a="del">${arm=='del'?'Na pewno usunąć tego badacza?':'Usuń badacza'}</button></div>`)}`};
@@ -205,6 +207,7 @@ const A={
  edS(p){const m=msc(S.badacze.get(me()).items)[p];if(!m)return;if(ED(m.n,null)){D.ed=null;return}D.ed={m:m.n,t:null};D.esn=m.n;D.esm=zl(m.z).replace(/[^\d,]/g,'')},
  usunR(){const e=edyt();if(!e)return;const x=szt(e.m.l.splice(e.i,1)[0])[1];eq(e.w,'Usunięte: '+naz(x))},
  usunS(){const e=edyt();if(!e)return;e.m.l.forEach(t=>doloz(e.w[0].l,...szt(t)));const z=zamk(me());if(z.length)zamZ(me(),z.filter(x=>x!=e.m.n.toLowerCase()));eq(e.w.filter(m=>m!=e.m),'Schowek usunięty. Wszystko z niego jest w plecaku.',z)},
+ druk(){const id=me(),b=S.badacze.get(id),w=WSPOLNA.foto('badacz/'+id);DRUK.otworz(b,{foto:w&&window.FOTO?.dane('badacz/'+id,w),kasa:zl(reka(id)),pomin:zamk(id),znajomi:all('badacze').filter(o=>o.id!=id&&!S.pary.get([id,o.id].sort((a,z)=>a<z?-1:1).join('_'))?.nie).map(o=>({n:zwany(o),gr:o.player}))},toast)},
  nowyS(){D.nsch=true},tekst(){D.tx=!D.tx},
  go:v=>location.hash=v,lg(){kopiuj(WSPOLNA.linkGraczy())},np(g){D.pin=D.pin==g?'':g;D.pn=''},ug(g){if(arm!='g'+g){arm='g'+g;return}arm='';WSPOLNA.usunGracza(g).then(()=>toast('Gracz usunięty. Jego karty zostały.'),NIEU)},wyl(){WSPOLNA.wyloguj()},kopia(){kopia.zapisz()},wczytaj:wybierz,allsk(){D.sk=!D.sk},korx(){edit('badacze',me(),{kor:false})},kor(){const id=me(),o=S.badacze.get(id);edit('badacze',id,przelicz(o));toast('Statystyki przeliczone.','Cofnij',()=>{save('badacze',id,o);draw()})},
  st(v){const [f,d]=v.split(','),b=S.badacze.get(me()),m=f=='hp'||f=='mp'?num(b[f+'M'])||99:99;const n=Math.max(0,Math.min(m,num(b[f])+ +d));edit('badacze',me(),f=='hp'?zPW(b,n):{[f]:n},1)},
