@@ -44,7 +44,7 @@ window.DRUK = (() => {
     /* ---- strona 1 ---- */
     const ps = str(k.story?.przydomek), ch = k.ch || {};
     dwa(str(k.name) + (ps ? ` „${ps}”` : ''), 187, 136, 120); pisz(k.player, 143, 165, 164); dwa(k.occ, 152, 194, 155);
-    pisz(num(k.age) || '', 137, 223, 66); pisz(k.sex, 242, 223, 65, 14); pisz(k.bplace, 194, 279, 113);
+    pisz(num(k.age) || '', 137, 223, 66); pisz(k.sex, 242, 223, 65, 14); dwa(k.bplace, 194, 279, 113);
     [['S', 'ZR', 'MOC'], ['KON', 'WYG', 'WYK'], ['BC', 'INT']].forEach((l, r) => l.forEach((c, i) => { const a = [393, 547, 710][i]; okno(ch[c], a, 45, a + 46, 38, 152 + 56 * r, 25); }));
     pisz(num(k.mov) || '', 711, 273, 49, 25, 'center', 700);
     if (foto) { const sk = Math.max(172 / foto.naturalWidth, 210 / foto.naturalHeight), w = 172 / sk, h = 210 / sk; x.drawImage(foto, (foto.naturalWidth - w) / 2, (foto.naturalHeight - h) / 2, w, h, 814.5, 84.5, 172, 210); }
@@ -61,10 +61,12 @@ window.DRUK = (() => {
     const wart = n => { const s = um.find(s => maly(s.n) === maly(n)); return s ? num(s.v) : n === 'Unik' ? Math.floor(num(ch.ZR) / 2) : BAZA[n] ?? 0; };
     const trzy = (v, y) => [[234, 45, v], [291, 61, Math.floor(v / 2)], [363, 48, Math.floor(v / 5)]].forEach(([a, b, c]) => pisz(c, a, y, b, 16, 'center'));
     const pl = miejsca(k.items, o.pomin || []), BR = Object.fromEntries(Object.entries(window.DANE.bron).map(([n, s]) => [maly(n), s]));
-    const bron = pl.flatMap(m => m.l).map(t => { const p = sztuki(t)[1].split(' | ').map(str), s = p.length > 2 ? p.slice(1) : BR[maly(p[0])]?.split(' | '); return s && [duza(p[0]), ...s]; }).filter(Boolean);
+    const bron = pl.flatMap(m => m.l).flatMap(t => { const p = sztuki(t)[1].split(' | ').map(str), s = p.length > 2 ? p.slice(1) : BR[maly(p[0])]?.split(' | '); if (!s) return [];
+      /* obrażenia zależne od pocisku, „1K2 (kamyk)/1K3 (kamień)”, idą w osobnych wierszach */
+      const wr = [...str(s[1]).matchAll(/([^/(]+)\(([^)]+)\)(?:\/|$)/g)]; return wr.length > 1 ? wr.map(m => [`${duza(p[0])}: ${m[2]}`, s[0], m[1].trim(), ...s.slice(2)]) : [[duza(p[0]), ...s]]; });
     trzy(wart('Walka wręcz (bijatyka)'), 1200);
     const ileB = bron.length > 8 ? 7 : 8;
-    bron.slice(0, ileB).forEach(([n, u, ob, z, a, mg, zw], i) => { const y = 1226 + i * 26.1; pisz(n, 105, y, 117, 15); trzy(wart(u), y); pisz(ob, 424, y, 82, 15, 'center'); pisz(/^S\/5/.test(z || '') ? Math.floor(num(ch.S) / 5) + ' m' : jest(z), 521, y, 59, 15, 'center'); pisz(jest(a), 593, y, 52, 15, 'center'); pisz(jest(mg), 659, y, 66, 15, 'center'); pisz(jest(zw), 739, y, 53, 15, 'center'); });
+    bron.slice(0, ileB).forEach(([n, u, ob, z, a, mg, zw], i) => { const y = 1226 + i * 26.1; dwa(n, 105, y, 117, 15); trzy(wart(u), y); pisz(ob, 424, y, 82, 15, 'center'); pisz(/^S\/5/.test(z || '') ? Math.floor(num(ch.S) / 5) + ' m' : jest(z), 521, y, 59, 15, 'center'); pisz(jest(a), 593, y, 52, 15, 'center'); pisz(jest(mg), 659, y, 66, 15, 'center'); pisz(jest(zw), 739, y, 53, 15, 'center'); });
     if (bron.length > ileB) { pisz('dalej na stronie 3', 105, 1226 + ileB * 26.1, 117, 13); reszta.push(['Broń', bron.slice(ileB).map(([n, u, ob, z, a, mg, zw]) => `${n}: ${wart(u)}%, obrażenia ${ob}, zasięg ${jest(z)}, ataki ${jest(a)}, amunicja ${jest(mg)}, zawodność ${jest(zw)}`).join('\n')]); }
     pisz(k.db || '0', 828, 1232, 146, 25, 'center', 700); pisz(num(k.bld), 828, 1316, 146, 25, 'center', 700); okno(wart('Unik'), 828, 108, 938, 36, 1392, 25);
 
